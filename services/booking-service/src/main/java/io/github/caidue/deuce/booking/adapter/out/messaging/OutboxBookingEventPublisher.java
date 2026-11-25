@@ -1,0 +1,74 @@
+package io.github.caidue.deuce.booking.adapter.out.messaging;
+
+import com.fasterxml.jackson.databind.ObjectMapper;
+import io.debezium.outbox.quarkus.ExportedEvent;
+import io.github.caidue.deuce.booking.adapter.out.messaging.contract.BookingCancelledV1;
+import io.github.caidue.deuce.booking.adapter.out.messaging.contract.BookingConfirmedV1;
+import io.github.caidue.deuce.booking.adapter.out.messaging.contract.BookingHeldV1;
+import io.github.caidue.deuce.booking.application.command.port.BookingEventPublisher;
+import io.github.caidue.deuce.booking.domain.BookingEvent;
+import io.github.caidue.deuce.booking.domain.BookingEvent.BookingCancelled;
+import io.github.caidue.deuce.booking.domain.BookingEvent.BookingConfirmed;
+import io.github.caidue.deuce.booking.domain.BookingEvent.BookingHeld;
+import jakarta.enterprise.context.ApplicationScoped;
+import jakarta.enterprise.event.Event;
+import java.util.List;
+
+/**
+ * Maps domain events to the contracts in contracts/events/booking and writes them to the outbox table
+ * in the caller's transaction ({@code debezium-quarkus-outbox} observes the CDI event and inserts the row).
+ * The event type is the contract name plus major version, e.g. {@code BookingHeld.v1}.
+ */
+@ApplicationScoped
+class OutboxBookingEventPublisher implements BookingEventPublisher {
+
+    private final Event<ExportedEvent<?, ?>> outbox;
+    private final ObjectMapper json;
+
+    OutboxBookingEventPublisher(Event<ExportedEvent<?, ?>> outbox, ObjectMapper json) {
+        this.outbox = outbox;
+        this.json = json;
+    }
+
+    @Override
+    public void publish(List<BookingEvent> events) {
+        events.forEach(event -> outbox.fire(toOutboxEvent(event)));
+    }
+
+    private BookingOutboxEvent toOutboxEvent(BookingEvent event) {
+        Object payload = switch (event) {
+            case BookingHeld held -> new BookingHeldV1()
+                    .withBookingId(held.bookingId().value())
+                    .withCourtId(held.slot().court().value())
+                    .withPlayerId(held.player().value())
+                    .withStartsAt(held.slot().startsAt())
+                    .withEndsAt(held.slot().endsAt())
+                    .withHoldExpiresAt(held.holdExpiresAt())
+                    .withOccurredAt(held.occurredAt());
+            case BookingConfirmed confirmed -> new BookingConfirmedV1()
+                    .withBookingId(confirmed.bookingId().value())
+                    .withCourtId(confirmed.slot().court().value())
+                    .withPlayerId(confirmed.player().value())
+                    .withStartsAt(confirmed.slot().startsAt())
+                    .withEndsAt(confirmed.slot().endsAt())
+                    .withOccurredAt(confirmed.occurredAt());
+            case BookingCancelled cancelled -> new BookingCancelledV1()
+                    .withBookingId(cancelled.bookingId().value())
+                    .withCourtId(cancelled.slot().court().value())
+                    .withPlayerId(cancelled.player().value())
+                    .withStartsAt(cancelled.slot().startsAt())
+                    .withEndsAt(cancelled.slot().endsAt())
+                    .withOccurredAt(cancelled.occurredAt());
+        };
+        return new BookingOutboxEvent(
+                event.bookingId().toString(), eventType(event), event.occurredAt(), json.valueToTree(payload));
+    }
+
+    static String eventType(BookingEvent event) {
+        return switch (event) {
+            case BookingHeld ignored -> "BookingHeld.v1";
+            case BookingConfirmed ignored -> "BookingConfirmed.v1";
+            case BookingCancelled ignored -> "BookingCancelled.v1";
+        };
+    }
+}
