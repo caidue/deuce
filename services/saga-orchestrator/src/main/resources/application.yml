@@ -1,0 +1,19 @@
+spring:
+  application:
+    name: saga-orchestrator
+  threads:
+    virtual:
+      enabled: true
+
+server:
+  port: 8104
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+  endpoint:
+    health:
+      probes:
+        enabled: true
