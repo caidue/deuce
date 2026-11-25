@@ -150,6 +150,7 @@
                         <includeGeneratedAnnotation>false</includeGeneratedAnnotation>
                         <includeJsr303Annotations>false</includeJsr303Annotations>
                         <dateTimeType>java.time.Instant</dateTimeType>
+                        <useLongIntegers>true</useLongIntegers>
                         <generateBuilders>true</generateBuilders>
                         <removeOldOutput>true</removeOldOutput>
                     </configuration>
