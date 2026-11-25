@@ -7,7 +7,7 @@ status: stable
 resource: http://localhost:8083
 generated:
   by: claude-code/claude-opus-5-5
-  at: "2026-11-25T16:30:00Z"
+  at: "2026-11-25T17:15:00Z"
 ---
 
 # Why
@@ -24,4 +24,4 @@ Publishing from the service process (for example a polling publisher). Debezium 
 
 # Write side in the services
 
-Services insert outbox rows through Debezium's Quarkus outbox extension if it supports Quarkus 4 by phase 1, otherwise through a plain outbox entity in the persistence adapter (ADR 0005).
+Services insert outbox rows with Debezium's Quarkus outbox extension (`io.debezium:debezium-quarkus-outbox` 3.7.1): the persistence adapter fires an exported event and the extension writes the row in the same transaction as the aggregate (ADR 0005).

@@ -6,7 +6,7 @@ tags: [architecture, services]
 status: stable
 generated:
   by: claude-code/claude-opus-5-5
-  at: "2026-11-25T16:30:00Z"
+  at: "2026-11-25T17:15:00Z"
 ---
 
 # Services
@@ -22,7 +22,7 @@ generated:
 | weather-service | 8106 | Simulated weather feed, rain events | skeleton |
 | lab-service | 8107 | Scenarios, fault controls, telemetry, run recording, SSE to the UI | skeleton |
 
-All services are [Quarkus](../technology/quarkus.md) 4 on Java 25 with a health endpoint at `/q/health`. Inside, each service is a [hexagon with one use case per endpoint](hexagonal-architecture.md) and uses [CQRS on its own database](cqrs.md).
+All services are [Quarkus](../technology/quarkus.md) 3.33 LTS on Java 25 with a health endpoint at `/q/health`. Inside, each service is a [hexagon with one use case per endpoint](hexagonal-architecture.md) and uses [CQRS on its own database](cqrs.md).
 
 # Communication
 

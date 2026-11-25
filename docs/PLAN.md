@@ -28,11 +28,11 @@
 ### Backend (Java)
 | Concern | Choice | Notes |
 |---|---|---|
-| Language / framework | **Java 25 (LTS)**, **Quarkus 4** | Blocking endpoints on virtual threads (`@RunOnVirtualThread`). Dev Services start containers for tests and dev mode |
+| Language / framework | **Java 25 (LTS)**, **Quarkus 3.33 LTS** | Blocking endpoints on virtual threads (`@RunOnVirtualThread`). Dev Services start containers for tests and dev mode |
 | Build | **Maven** (wrapper, 3.9), multi-module, Quarkus BOM in the root POM | One monorepo. Maven Enforcer guards the build environment and service isolation |
 | Service architecture | **Hexagonal** (ports and adapters), **one use case + one command per endpoint**, **CQRS on the same database** | See §2.1, ADR-0006, ADR-0007. Enforced by ArchUnit |
 | Messaging | **Apache Kafka 4.x (KRaft, no ZooKeeper)** + **Quarkus Messaging Kafka** (SmallRye Reactive Messaging) | Kafka UI: `kafbat/kafka-ui` |
-| Transactional outbox | **Debezium Outbox Event Router** on Kafka Connect (CDC from Postgres) | Services only insert into an `outbox` table in the same transaction; Debezium publishes the rows to Kafka. The write side uses Debezium's Quarkus outbox extension if it supports Quarkus 4 by Phase 1, otherwise a plain outbox entity |
+| Transactional outbox | **Debezium Outbox Event Router** on Kafka Connect (CDC from Postgres) | Services only insert into an `outbox` table in the same transaction; Debezium publishes the rows to Kafka. The write side uses Debezium's Quarkus outbox extension (`debezium-quarkus-outbox`) |
 | Idempotent consumer (inbox) | `processed_message` table with a unique constraint | A few lines per service. It is the one mechanism we write ourselves, on purpose |
 | Saga orchestration | **Temporal** (Java SDK + Quarkiverse `quarkus-temporal`) | Durable orchestrator for the orchestrated variants. Alternatives considered (ADR): Camunda 8 (licence), Axon (event-sourcing focus), hand-rolled state machine |
 | Sync calls | **Quarkus REST Client** (declarative interfaces) | Lives in outbound adapters only |

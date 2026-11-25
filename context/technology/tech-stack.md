@@ -6,7 +6,7 @@ tags: [technology, versions]
 status: stable
 generated:
   by: claude-code/claude-opus-5-5
-  at: "2026-11-25T16:30:00Z"
+  at: "2026-11-25T17:15:00Z"
 ---
 
 # Backend
@@ -17,11 +17,11 @@ Defined in the root `pom.xml` (see [Maven build](maven.md)); most library versio
 |---|---|
 | Java (JDK must be installed) | 25 LTS |
 | Maven (wrapper) | 3.9.16 |
-| [Quarkus](quarkus.md) platform BOM | 4.0.1 |
-| JUnit (from the Quarkus BOM) | 6.1 |
+| [Quarkus](quarkus.md) platform BOM (LTS until 2027-03) | 3.33.4.2 |
+| JUnit (from the Quarkus BOM) | 6.0 |
 | ArchUnit | 1.5.1 |
 
-Planned for later phases: Quarkiverse `quarkus-temporal` 4.0.0 (Temporal SDK 1.40), Quarkus LangChain4j 2.0 (currently CR), Quarkus MCP Server 2.1. Debezium's Quarkus outbox extension 3.7 targets Quarkus 3.33; check Quarkus 4 support in phase 1 (ADR 0005).
+Planned for later phases: Debezium Quarkus outbox 3.7.1 (built for Quarkus 3.33), Quarkiverse `quarkus-temporal` 1.0.x (built for 3.33), Quarkus LangChain4j 1.15 and Quarkus MCP Server 2.1 (both built for 3.40; Quarkus version revisited before phase 7). Quarkus 4.0 was tried and dropped because these extensions do not support it yet (ADR 0005).
 
 # Infrastructure
 

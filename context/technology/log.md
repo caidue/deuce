@@ -2,6 +2,8 @@
 
 ## 2026-11-25
 
+**Switched** Quarkus from 4.0.1 to 3.33.4.2 LTS, so the Debezium outbox and Temporal extensions can be used (ADR 0005). **Updated** tech stack, Quarkus and Debezium.
+
 **Switched** backend from Spring Boot and Gradle to Quarkus 4.0.1 and Maven 3.9.16 (ADR 0005). **Added** Quarkus and Maven build. **Updated** tech stack, Debezium and Redis.
 
 **Created** tech stack and one concept per core technology. Versions verified against Maven Central, npm and Docker Hub on this date.

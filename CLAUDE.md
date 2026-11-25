@@ -16,7 +16,7 @@ cd frontend && npx ng test --watch=false              # frontend tests (Vitest)
 
 ## Layout
 
-- `services/*`: Quarkus 4 services (Java 25). Base package `io.github.caidue.deuce.<service>`.
+- `services/*`: Quarkus 3.33 LTS services (Java 25). Base package `io.github.caidue.deuce.<service>`.
 - `libs/test-support`: shared ArchUnit rules (`DeuceArchitectureRules`) plus a reference hexagon and broken fixtures in its tests.
 - `pom.xml`: Quarkus BOM and all backend versions. `services/pom.xml`: common extensions and the service isolation rule. Container image versions are pinned in `infra/compose/compose.yaml`.
 - `frontend`: Angular 22 + Phaser 4. Phaser renders only the world (`src/app/world`), Angular renders all panels.
@@ -30,7 +30,7 @@ cd frontend && npx ng test --watch=false              # frontend tests (Vitest)
 - Application services never call each other; only inbound adapters call them; endpoints never touch ports.
 - CQRS on one database (ADR 0007): the write side uses aggregates + Hibernate entities, the read side plain SQL into views and never touches the domain.
 - Ports: `application.command.port` (write), `application.query.port` (read). No package cycles.
-- Prefer established libraries for mechanisms (Debezium outbox, Temporal, SmallRye Fault Tolerance, Quarkus Redis client). Saga steps, compensations and idempotency rules are written by hand on purpose.
+- Prefer established libraries for mechanisms (Debezium outbox + `debezium-quarkus-outbox`, Temporal, SmallRye Fault Tolerance, Quarkus Redis client). Saga steps, compensations and idempotency rules are written by hand on purpose.
 - New significant decision → new ADR from `docs/adr/0000-template.md`.
 - Pixel art: original or CC0 only, recorded in `frontend/public/assets/pixel/CREDITS.md`. Nothing copied from existing games.
 
