@@ -74,7 +74,7 @@ class BookingApiTest {
     }
 
     @Test
-    void rejectsSlotsOutsideOpeningHoursOrOffTheHour() {
+    void rejectsInvalidSlots() {
         LocalDate day = TestSlots.freshDay();
         given().contentType(ContentType.JSON)
                 .body(Map.of("courtId", "clay-1", "startsAt", TestSlots.at(day, 6).toString(), "playerId", "ana"))
@@ -89,6 +89,11 @@ class BookingApiTest {
                 .body(Map.of("courtId", "nope", "startsAt", TestSlots.at(day, 10).toString(), "playerId", "ana"))
                 .post("/bookings")
                 .then().statusCode(400).body("type", equalTo("UNKNOWN_COURT"));
+        given().contentType(ContentType.JSON)
+                .body(Map.of("courtId", "clay-1", "startsAt", TestSlots.at(LocalDate.now(TestSlots.CLUB).minusDays(1), 10)
+                        .toString(), "playerId", "ana"))
+                .post("/bookings")
+                .then().statusCode(400).body("type", equalTo("SLOT_IN_PAST"));
         given().contentType(ContentType.JSON)
                 .body(Map.of("courtId", "clay-1"))
                 .post("/bookings")

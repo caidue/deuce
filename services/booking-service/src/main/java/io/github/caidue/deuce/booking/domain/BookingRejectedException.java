@@ -7,6 +7,7 @@ public class BookingRejectedException extends RuntimeException {
         UNKNOWN_COURT,
         NOT_ON_FULL_HOUR,
         OUTSIDE_OPENING_HOURS,
+        SLOT_IN_PAST,
         SLOT_BOOKED,
         SLOT_HELD,
         HOLD_EXPIRED,

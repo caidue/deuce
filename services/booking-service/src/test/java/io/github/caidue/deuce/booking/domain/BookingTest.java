@@ -74,6 +74,14 @@ class BookingTest {
     }
 
     @Test
+    void slotsInThePastCannotBeHeld() {
+        assertThatThrownBy(() -> Booking.hold(BookingId.newId(), SLOT, PLAYER, SLOT.startsAt().plusSeconds(300),
+                        SLOT.startsAt()))
+                .isInstanceOfSatisfying(BookingRejectedException.class,
+                        e -> assertThat(e.reason()).isEqualTo(Reason.SLOT_IN_PAST));
+    }
+
+    @Test
     void slotsStartOnTheFullHour() {
         assertThatThrownBy(() -> new Slot(new CourtId("clay-1"), Instant.parse("2026-11-26T09:30:00Z")))
                 .isInstanceOfSatisfying(BookingRejectedException.class,

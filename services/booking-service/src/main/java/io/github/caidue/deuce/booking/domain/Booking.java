@@ -35,6 +35,9 @@ public final class Booking {
     }
 
     public static Booking hold(BookingId id, Slot slot, PlayerId player, Instant holdExpiresAt, Instant now) {
+        if (!slot.startsAt().isAfter(now)) {
+            throw new BookingRejectedException(Reason.SLOT_IN_PAST, "The slot started at " + slot.startsAt());
+        }
         if (!holdExpiresAt.isAfter(now)) {
             throw new IllegalArgumentException("a hold must expire in the future");
         }
