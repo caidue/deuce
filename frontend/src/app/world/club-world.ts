@@ -1,0 +1,52 @@
+import { Component, ElementRef, OnDestroy, afterNextRender, viewChild } from '@angular/core';
+import * as Phaser from 'phaser';
+import { ClubScene } from './club-scene';
+
+/** Hosts the Phaser game. Angular renders the panels; Phaser renders only the world. */
+@Component({
+  selector: 'deuce-club-world',
+  template: `<div #host class="host"></div>`,
+  styles: `
+    :host {
+      display: block;
+      border: 4px solid var(--paper);
+      background: var(--grass);
+    }
+    .host {
+      aspect-ratio: 16 / 9;
+      width: 100%;
+    }
+    .host ::ng-deep canvas {
+      image-rendering: pixelated;
+    }
+  `,
+})
+export class ClubWorld implements OnDestroy {
+  private readonly host = viewChild.required<ElementRef<HTMLDivElement>>('host');
+  private game?: Phaser.Game;
+  private destroyed = false;
+
+  constructor() {
+    afterNextRender(async () => {
+      // Text in the scene uses the pixel font, so wait until it is available.
+      await document.fonts.load('16px "Kenney Pixel"');
+      if (this.destroyed) return;
+      this.game = new Phaser.Game({
+        type: Phaser.AUTO,
+        parent: this.host().nativeElement,
+        width: 320,
+        height: 180,
+        pixelArt: true,
+        backgroundColor: '#8fd16a',
+        banner: false,
+        scale: { mode: Phaser.Scale.FIT, autoCenter: Phaser.Scale.CENTER_BOTH },
+        scene: [ClubScene],
+      });
+    });
+  }
+
+  ngOnDestroy(): void {
+    this.destroyed = true;
+    this.game?.destroy(true);
+  }
+}
