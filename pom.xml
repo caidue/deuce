@@ -26,6 +26,9 @@
         <assertj.version>3.27.7</assertj.version>
         <debezium.version>3.7.1.Final</debezium.version>
         <json-schema-validator.version>3.0.9</json-schema-validator.version>
+        <openapi-generator.version>2.24.0</openapi-generator.version>
+        <quarkus-temporal.version>1.0.2</quarkus-temporal.version>
+        <pact.version>4.7.7</pact.version>
         <jsonschema2pojo.version>1.3.3</jsonschema2pojo.version>
 
         <compiler-plugin.version>3.16.0</compiler-plugin.version>
@@ -51,6 +54,36 @@
                 <groupId>org.assertj</groupId>
                 <artifactId>assertj-core</artifactId>
                 <version>${assertj.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>io.quarkiverse.openapi.generator</groupId>
+                <artifactId>quarkus-openapi-generator</artifactId>
+                <version>${openapi-generator.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>io.quarkiverse.openapi.generator</groupId>
+                <artifactId>quarkus-openapi-generator-server</artifactId>
+                <version>${openapi-generator.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>io.quarkiverse.temporal</groupId>
+                <artifactId>quarkus-temporal</artifactId>
+                <version>${quarkus-temporal.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>io.quarkiverse.temporal</groupId>
+                <artifactId>quarkus-temporal-test</artifactId>
+                <version>${quarkus-temporal.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>au.com.dius.pact.consumer</groupId>
+                <artifactId>junit5</artifactId>
+                <version>${pact.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>au.com.dius.pact.provider</groupId>
+                <artifactId>junit5</artifactId>
+                <version>${pact.version}</version>
             </dependency>
             <dependency>
                 <groupId>io.debezium</groupId>

@@ -39,4 +39,4 @@ BEGIN
 END
 $$;
 
-GRANT CONNECT ON DATABASE booking TO debezium;
+GRANT CONNECT ON DATABASE booking, player, payment TO debezium;
