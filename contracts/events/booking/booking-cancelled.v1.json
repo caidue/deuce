@@ -1,0 +1,17 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "urn:deuce:events:booking:BookingCancelled:v1",
+  "title": "BookingCancelled v1",
+  "description": "A held or confirmed booking is cancelled. The slot is free again.",
+  "type": "object",
+  "additionalProperties": true,
+  "required": ["bookingId", "courtId", "playerId", "startsAt", "endsAt", "occurredAt"],
+  "properties": {
+    "bookingId": { "type": "string", "format": "uuid" },
+    "courtId": { "type": "string", "minLength": 1 },
+    "playerId": { "type": "string", "minLength": 1 },
+    "startsAt": { "type": "string", "format": "date-time" },
+    "endsAt": { "type": "string", "format": "date-time" },
+    "occurredAt": { "type": "string", "format": "date-time" }
+  }
+}

@@ -1,0 +1,77 @@
+# Kafka contracts of Deuce (ADR 0008). The JSON Schemas in events/ are the source of truth;
+# each service generates its own classes from them. Change the schema first, then the code.
+asyncapi: 3.0.0
+info:
+  title: Deuce events
+  version: 0.1.0
+  description: |
+    Every topic has one owning service, which publishes through its transactional outbox and Debezium.
+    Each message carries two headers set by the Debezium outbox event router:
+    `id` (unique event id, used by consumers to deduplicate) and `eventType` (`<Event>.v<n>`).
+    Consumers ignore unknown fields and event types they do not handle.
+
+defaultContentType: application/json
+
+servers:
+  local:
+    host: localhost:29092
+    protocol: kafka
+
+channels:
+  bookingEvents:
+    address: booking.events
+    description: Lifecycle of bookings. Key = booking id, so all events of one booking stay in order.
+    messages:
+      BookingHeld:
+        $ref: '#/components/messages/BookingHeld'
+      BookingConfirmed:
+        $ref: '#/components/messages/BookingConfirmed'
+      BookingCancelled:
+        $ref: '#/components/messages/BookingCancelled'
+
+operations:
+  publishBookingEvents:
+    action: send
+    summary: booking-service (via outbox and Debezium)
+    channel:
+      $ref: '#/channels/bookingEvents'
+  notifyPlayers:
+    action: receive
+    summary: notification-service handles BookingHeld.v1
+    channel:
+      $ref: '#/channels/bookingEvents'
+    messages:
+      - $ref: '#/channels/bookingEvents/messages/BookingHeld'
+
+components:
+  messages:
+    BookingHeld:
+      name: BookingHeld.v1
+      headers:
+        $ref: '#/components/schemas/OutboxHeaders'
+      payload:
+        $ref: './events/booking/booking-held.v1.json'
+    BookingConfirmed:
+      name: BookingConfirmed.v1
+      headers:
+        $ref: '#/components/schemas/OutboxHeaders'
+      payload:
+        $ref: './events/booking/booking-confirmed.v1.json'
+    BookingCancelled:
+      name: BookingCancelled.v1
+      headers:
+        $ref: '#/components/schemas/OutboxHeaders'
+      payload:
+        $ref: './events/booking/booking-cancelled.v1.json'
+  schemas:
+    OutboxHeaders:
+      type: object
+      required: [id, eventType]
+      properties:
+        id:
+          type: string
+          format: uuid
+          description: Event id from the outbox row. Stable across redeliveries.
+        eventType:
+          type: string
+          description: Contract name and major version, e.g. BookingHeld.v1.

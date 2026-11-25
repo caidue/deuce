@@ -1,0 +1,18 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "urn:deuce:events:booking:BookingHeld:v1",
+  "title": "BookingHeld v1",
+  "description": "A player holds a court slot. The hold expires at holdExpiresAt unless the booking is confirmed first.",
+  "type": "object",
+  "additionalProperties": true,
+  "required": ["bookingId", "courtId", "playerId", "startsAt", "endsAt", "holdExpiresAt", "occurredAt"],
+  "properties": {
+    "bookingId": { "type": "string", "format": "uuid" },
+    "courtId": { "type": "string", "minLength": 1 },
+    "playerId": { "type": "string", "minLength": 1 },
+    "startsAt": { "type": "string", "format": "date-time" },
+    "endsAt": { "type": "string", "format": "date-time" },
+    "holdExpiresAt": { "type": "string", "format": "date-time" },
+    "occurredAt": { "type": "string", "format": "date-time" }
+  }
+}
