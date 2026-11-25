@@ -1,0 +1,32 @@
+---
+type: Reference
+title: Ports
+description: Every port used by Deuce services and infrastructure on a developer machine.
+tags: [operations, ports]
+status: stable
+generated:
+  by: claude-code/claude-opus-5-5
+  at: "2026-11-25T15:30:00Z"
+---
+
+| Port | Component |
+|---|---|
+| 8080 | gateway |
+| 8101 | booking-service |
+| 8102 | player-service |
+| 8103 | payment-service |
+| 8104 | saga-orchestrator |
+| 8105 | notification-service |
+| 8106 | weather-service |
+| 8107 | lab-service |
+| 4200 | frontend dev server |
+| 29092 | Kafka (host listener) |
+| 5432 | Postgres |
+| 6379 | Redis |
+| 8083 | Kafka Connect + Debezium |
+| 7233 | Temporal gRPC |
+| 8233 | Temporal UI |
+| 8090 | Kafka UI |
+| 3000 | Grafana |
+| 4317 / 4318 | OTLP gRPC / HTTP |
+| 8474 | Toxiproxy API |

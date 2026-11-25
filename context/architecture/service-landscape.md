@@ -1,0 +1,38 @@
+---
+type: Architecture Overview
+title: Service landscape
+description: The Deuce services, what each owns, and how they communicate.
+tags: [architecture, services]
+status: stable
+generated:
+  by: claude-code/claude-opus-5-5
+  at: "2026-11-25T15:30:00Z"
+---
+
+# Services
+
+| Service | Port | Owns | Status |
+|---|---|---|---|
+| gateway | 8080 | Routing, rate limiting, lab admin token | skeleton |
+| booking-service | 8101 | Courts, slots, bookings; saga entry point | skeleton |
+| player-service | 8102 | Players, memberships, quotas, ratings | skeleton |
+| payment-service | 8103 | Simulated PSP: charges, split payments, refunds | skeleton |
+| saga-orchestrator | 8104 | Temporal workers for orchestrated sagas | skeleton |
+| notification-service | 8105 | Simulated notifications (Kafka consumer) | skeleton |
+| weather-service | 8106 | Simulated weather feed, rain events | skeleton |
+| lab-service | 8107 | Scenarios, fault controls, telemetry, run recording, SSE to the UI | skeleton |
+
+All services are Spring Boot 4 on Java 25 with actuator health and info endpoints.
+
+# Communication
+
+- Synchronous: REST between services.
+- Asynchronous: [Kafka](../technology/kafka.md), with events published through the transactional outbox ([Debezium](../technology/debezium.md)).
+- Orchestration: [Temporal](../technology/temporal.md) workflows in saga-orchestrator.
+- Services never share code or databases. See [architecture rules](architecture-rules.md) and ADR 0002 (`docs/adr/0002-monorepo-and-service-isolation.md`).
+
+# Data
+
+Each stateful service has its own database in one [Postgres](../technology/postgres.md) instance: `booking`, `player`, `payment`, `lab`.
+
+Service boundaries will be justified in a dedicated ADR using the book's granularity disintegrators and integrators (phase 1).
