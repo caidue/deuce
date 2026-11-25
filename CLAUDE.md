@@ -30,6 +30,8 @@ cd frontend && npx ng test --watch=false              # frontend tests (Vitest)
 - Application services never call each other; only inbound adapters call them; endpoints never touch ports.
 - CQRS on one database (ADR 0007): the write side uses aggregates + Hibernate entities, the read side plain SQL into views and never touches the domain.
 - Ports: `application.command.port` (write), `application.query.port` (read). No package cycles.
+- Service boundaries (ADR 0008): no shared kernel, no shared DTO jar, no shared service. Shared libs only if technical and allowlisted in `services/pom.xml` (`test-support`, `inbox`, later `saga-telemetry`).
+- Contracts first: change the schema in `contracts/` (JSON Schema for events, OpenAPI for HTTP), then regenerate. Generated contract classes live in `adapter..contract` packages and are only used by adapters. Consumers ignore unknown fields; breaking changes get a new versioned schema.
 - Prefer established libraries for mechanisms (Debezium outbox + `debezium-quarkus-outbox`, Temporal, SmallRye Fault Tolerance, Quarkus Redis client). Saga steps, compensations and idempotency rules are written by hand on purpose.
 - New significant decision → new ADR from `docs/adr/0000-template.md`.
 - Pixel art: original or CC0 only, recorded in `frontend/public/assets/pixel/CREDITS.md`. Nothing copied from existing games.

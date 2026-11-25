@@ -33,17 +33,17 @@
 | Service architecture | **Hexagonal** (ports and adapters), **one use case + one command per endpoint**, **CQRS on the same database** | See §2.1, ADR-0006, ADR-0007. Enforced by ArchUnit |
 | Messaging | **Apache Kafka 4.x (KRaft, no ZooKeeper)** + **Quarkus Messaging Kafka** (SmallRye Reactive Messaging) | Kafka UI: `kafbat/kafka-ui` |
 | Transactional outbox | **Debezium Outbox Event Router** on Kafka Connect (CDC from Postgres) | Services only insert into an `outbox` table in the same transaction; Debezium publishes the rows to Kafka. The write side uses Debezium's Quarkus outbox extension (`debezium-quarkus-outbox`) |
-| Idempotent consumer (inbox) | `processed_message` table with a unique constraint | A few lines per service. It is the one mechanism we write ourselves, on purpose |
+| Idempotent consumer (inbox) | `processed_message` table with a unique constraint, in the small shared `libs/inbox` | Written by hand once, on purpose (ADR-0008) |
 | Saga orchestration | **Temporal** (Java SDK + Quarkiverse `quarkus-temporal`) | Durable orchestrator for the orchestrated variants. Alternatives considered (ADR): Camunda 8 (licence), Axon (event-sourcing focus), hand-rolled state machine |
 | Sync calls | **Quarkus REST Client** (declarative interfaces) | Lives in outbound adapters only |
 | Resilience | **SmallRye Fault Tolerance** (MicroProfile) | Retry, circuit breaker, timeout, bulkhead |
 | Redis | **Redis 8** + **Quarkus Redis client** | Holds with `SET NX PX`. Valkey can replace Redis without code changes |
 | Database | **PostgreSQL 18**, one database per service in one instance; **Flyway**; **Hibernate ORM** for the write model, plain SQL projections for the read model | `wal_level=logical` for Debezium |
 | API gateway | Quarkus service with **Vert.x HTTP Proxy** | Rate limiting on Redis decided in Phase 5 (ADR) |
-| Event contracts | CloudEvents envelope, JSON payloads; JSON Schema in `contracts/` | Schema registry (Apicurio) in a later phase |
+| Contracts | **Contract first** (ADR-0008): JSON Schema per event + AsyncAPI, OpenAPI per provider service, all in `contracts/`. Each service generates its own classes: **jsonschema2pojo** (events), **quarkus-openapi-generator** (REST clients and server interfaces) | No shared DTO jar. Schema registry (Apicurio) in a later phase |
 | Observability | **OpenTelemetry** (`quarkus-opentelemetry`), Micrometer; **`grafana/otel-lgtm`** image for development (Grafana, Tempo, Loki, Prometheus in one container) | Traces, metrics and logs across the whole system |
 | Fault injection | **Toxiproxy** (network faults) + fault flags in the simulated payment provider | |
-| Testing | JUnit 6, `@QuarkusTest` + REST Assured, **Dev Services / Testcontainers** (Kafka, Postgres, Redis, Toxiproxy), Awaitility, **ArchUnit**, **Pact** (contract tests) | |
+| Testing | JUnit 6, `@QuarkusTest` + REST Assured, **Dev Services / Testcontainers** (Kafka, Postgres, Redis, Toxiproxy), Awaitility, **ArchUnit**, **Pact** (consumer-driven contract tests for messages and HTTP) | |
 | Load | **Gatling** (Java DSL) for benchmarks; a small built-in scenario runner for interactive demos | |
 | AI (later phase) | **Quarkus LangChain4j** with an Anthropic model + **Quarkus MCP Server** | SRE agent |
 
@@ -204,9 +204,9 @@ deuce/
 │   ├── PLAN.md
 │   ├── adr/                  # MADR template, 0001-record-architecture-decisions.md …
 │   └── sagas/                # one page per saga variant: diagram, code pointers, measurements
-├── contracts/                # CloudEvents + JSON Schemas for all events and commands
+├── contracts/                # source of truth: events/ (JSON Schema), asyncapi.yaml, openapi/ (one file per provider), pacts/
 ├── libs/
-│   ├── messaging/            # Kafka config, idempotent consumer, outbox entity
+│   ├── inbox/                # idempotent consumer (processed_message), written by hand
 │   ├── saga-telemetry/       # emits SagaStep events for the lab
 │   └── test-support/         # ArchUnit rules (hexagon, CQRS, use cases) + shared test setup
 ├── services/
@@ -230,7 +230,7 @@ deuce/
 └── mvnw, .mvn/               # Maven wrapper
 ```
 
-ADR to write early: **shared `libs/` vs. contracts only.** The book discusses the coupling a shared library creates. Decision: share only infrastructure code and JSON Schemas, never domain classes.
+Shared code and contracts follow **ADR-0008**: no shared kernel, no shared service, no shared DTO jar. Only small technical libraries are shared (allowlisted in `services/pom.xml`); contracts are schema files from which each service generates its own classes. Boundaries are enforced by Maven Enforcer, ArchUnit and one Postgres login per service.
 
 ---
 
@@ -248,9 +248,11 @@ Each phase ends with something working, an updated README and at least one ADR.
 - **Done when:** `docker compose up` starts everything, and CI is green.
 
 ### Phase 1: Core domain, no saga yet
+- Service boundary enforcement (ADR-0008): libs group and allowlist, ArchUnit service-boundary and libs rules, one Postgres login per service
 - `booking-service`: courts and slots, single-player booking with a Redis hold and TTL: the first real hexagon (commands, queries, read model)
 - Outbox table + Debezium connector → `booking.events` topic
-- `notification-service` consumes idempotently
+- `contracts/`: first event schema (`BookingHeld`) and AsyncAPI file; generated event classes in producer and consumer
+- `libs/inbox`; `notification-service` consumes idempotently through it
 - Tracing visible end to end in Grafana
 - **Done when:** a booking appears in Kafka exactly once, even when Debezium or the consumer restarts (Testcontainers test).
 
@@ -258,6 +260,7 @@ Each phase ends with something working, an updated README and at least one ADR.
 - `player-service`, `payment-service` (simulated PSP with fault flags)
 - Doubles split-payment booking as **Epic** (Temporal + REST) and **Anthology** (Kafka choreography)
 - Saga-type switch via `X-Saga-Type`
+- OpenAPI contracts for player-service and payment-service; generated REST clients and server interfaces; first Pact tests (HTTP and messages)
 - **Done when:** both variants pass the same suite of failure tests: no orphaned holds, no double charges.
 
 ### Phase 3: Lab and visualization
@@ -275,7 +278,7 @@ Each phase ends with something working, an updated README and at least one ADR.
 - Rain cancellation (weather → Kafka fan-out → mass compensation → Redis waitlist for indoor courts)
 - Rush-hour scenario (gateway rate limiting, contention on holds)
 - Optional: tournament registration (Redis sorted-set waitlist) and coach lessons (multi-party payout)
-- Schema registry (Apicurio) and Pact contract tests
+- Schema registry (Apicurio); Pact for all remaining contracts
 
 ### Phase 6: Deployment
 - Container images (Quarkus Jib extension; native builds as an experiment), Helm charts, local k3s (k3d)

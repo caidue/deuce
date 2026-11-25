@@ -12,7 +12,7 @@ Deuce is a tennis and padel club booking platform, built to learn and show how d
 
 | Area | Technology |
 |---|---|
-| Backend | Java 25, Quarkus 3.33 LTS, Maven; hexagonal services, one use case per endpoint, CQRS on one database |
+| Backend | Java 25, Quarkus 3.33 LTS, Maven; hexagonal services, one use case per endpoint, CQRS on one database, contract-first APIs and events |
 | Messaging | Apache Kafka 4 (KRaft), Debezium outbox (CDC) |
 | Sagas | Temporal (orchestrated), Kafka choreography |
 | Data | PostgreSQL 18 (database per service), Redis 8 |

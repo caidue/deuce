@@ -6,7 +6,7 @@ tags: [architecture, services]
 status: stable
 generated:
   by: claude-code/claude-opus-5-5
-  at: "2026-11-25T17:15:00Z"
+  at: "2026-11-25T18:00:00Z"
 ---
 
 # Services
@@ -29,7 +29,8 @@ All services are [Quarkus](../technology/quarkus.md) 3.33 LTS on Java 25 with a 
 - Synchronous: REST between services.
 - Asynchronous: [Kafka](../technology/kafka.md), with events published through the transactional outbox ([Debezium](../technology/debezium.md)).
 - Orchestration: [Temporal](../technology/temporal.md) workflows in saga-orchestrator.
-- Services never share code or databases. See [architecture rules](architecture-rules.md) and ADR 0002 (`docs/adr/0002-monorepo-and-service-isolation.md`).
+- Contracts are schema files in `contracts/`, and each service generates its own classes from them. See [service boundaries](service-boundaries.md).
+- Services never share domain code or databases. See [architecture rules](architecture-rules.md) and ADR 0002 (`docs/adr/0002-monorepo-and-service-isolation.md`).
 
 # Data
 
