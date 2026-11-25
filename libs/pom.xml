@@ -19,6 +19,7 @@
 
     <modules>
         <module>test-support</module>
+        <module>inbox</module>
     </modules>
 
     <build>

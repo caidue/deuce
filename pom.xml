@@ -72,6 +72,11 @@
                 <artifactId>test-support</artifactId>
                 <version>${project.version}</version>
             </dependency>
+            <dependency>
+                <groupId>io.github.caidue.deuce.libs</groupId>
+                <artifactId>inbox</artifactId>
+                <version>${project.version}</version>
+            </dependency>
         </dependencies>
     </dependencyManagement>
 
