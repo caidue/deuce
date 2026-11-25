@@ -8,7 +8,8 @@ Read first: `context/index.md` (knowledge base), `docs/PLAN.md` (phases), `docs/
 
 ```bash
 docker compose -f infra/compose/compose.yaml up -d   # infrastructure; connect-init registers the Debezium connectors
-./mvnw verify                                         # backend (JDK 25, Docker): tests use Dev Services and Testcontainers
+./mvnw verify                                         # backend (JDK 25, Docker): unit, Quarkus, Pact and system tests
+./mvnw verify -DskipSystemTests                       # without the full-landscape saga suite (system-tests)
 ./mvnw -pl services/booking-service -am quarkus:dev   # one service in dev mode, against the compose stack
 cd frontend && nvm use && npm ci && npm start         # frontend on :4200 (Node 24)
 cd frontend && npx ng test --watch=false              # frontend tests (Vitest)
@@ -19,7 +20,9 @@ cd frontend && npx ng test --watch=false              # frontend tests (Vitest)
 - `services/*`: Quarkus 3.33 LTS services (Java 25). Base package `io.github.caidue.deuce.<service>`.
 - `libs/*`: small technical libraries, group `io.github.caidue.deuce.libs`, package `io.github.caidue.deuce.lib.<name>`. `libs/test-support`: ArchUnit rules (`DeuceArchitectureRules`, `BoundaryRules`, `ModuleClasses`) plus a reference hexagon and broken fixtures in its tests. `libs/inbox`: idempotent consumer.
 - `contracts/`: event schemas (`events/<owner>/<event>.v<n>.json`) and `asyncapi.yaml`; services generate classes from them with `jsonschema2pojo-maven-plugin`.
-- `infra/compose/debezium/<service>-outbox.json`: one Debezium connector per service with an outbox.
+- `infra/compose/debezium/<service>-outbox.json`: one Debezium connector per service with an outbox (booking, player, payment).
+- `contracts/openapi/*.yaml`: HTTP between services. Providers implement generated interfaces (`quarkus-openapi-generator-server`, `use=openapitools`), consumers use generated REST clients. `contracts/pacts/`: consumer pacts, committed.
+- `system-tests`: starts the landscape with Testcontainers from the built `quarkus-app` folders and runs the saga failure suite for every variant. Needs `./mvnw package` (or a full build) first.
 - Every service has an `ArchitectureTest` with `@AnalyzeClasses(locations = ModuleClasses.class)`, `BoundaryRules.service("<package>")` and `DeuceArchitectureRules`. A new service copies it.
 - `pom.xml`: Quarkus BOM and all backend versions. `services/pom.xml`: common extensions and the service isolation rule. Container image versions are pinned in `infra/compose/compose.yaml`.
 - `frontend`: Angular 22 + Phaser 4. Phaser renders only the world (`src/app/world`), Angular renders all panels.
@@ -38,6 +41,8 @@ cd frontend && npx ng test --watch=false              # frontend tests (Vitest)
 - Contracts first: change the schema in `contracts/` (JSON Schema for events, OpenAPI for HTTP), then regenerate. Generated contract classes live in `adapter..contract` packages and are only used by adapters. Consumers ignore unknown fields; breaking changes get a new versioned schema.
 - Events (ADR 0009): use case → publisher port → messaging adapter maps the domain event to the contract class and fires a `debezium-quarkus-outbox` `ExportedEvent` (type `<Event>.v<n>`, aggregate type = owning service). Never write to Kafka directly from a producer.
 - Consumers: one `@Incoming` method per channel, `@Transactional`, skip unknown `eventType`s, then `if (inbox.firstDelivery(id header, "<service>.<handler>")) useCase.handle(command);`. Add `db/inbox` to `quarkus.flyway.locations`.
+- Sagas (ADR 0010): one endpoint and use case per variant under `/doubles-bookings/<variant>`; `SagaTypeRouting` maps `X-Saga-Type`. Every participant step and compensation is idempotent; business answers are results, technical failures are exceptions (retried). Choreography handlers only react to their own `sagaType`. Orchestrated saga logic is plain Java in `saga-orchestrator` `application.saga`; Temporal workflows and activities are inbound adapters.
+- Pact: a consumer test writes `contracts/pacts/<consumer>-<provider>.json`; the provider's verification test replays it. After changing a consumer pact, run the consumer's tests, commit the file, then the provider verifies it. Use fixed example values so the file is stable.
 - Config: `%dev,prod` point at the compose stack with the service's own login; `%test` uses Dev Services (no URLs set).
 - Prefer established libraries for mechanisms (Debezium outbox + `debezium-quarkus-outbox`, Temporal, SmallRye Fault Tolerance, Quarkus Redis client). Saga steps, compensations and idempotency rules are written by hand on purpose.
 - New significant decision → new ADR from `docs/adr/0000-template.md`.
@@ -55,7 +60,8 @@ cd frontend && npx ng test --watch=false              # frontend tests (Vitest)
 |---|---|
 | 8080 | gateway |
 | 8101–8107 | booking, player, payment, saga-orchestrator, notification, weather, lab |
-| | booking API: `GET /courts`, `GET /courts/{id}/availability?date=`, `POST /bookings`, `GET /bookings/{id}`, `POST /bookings/{id}/confirmation`, `POST /bookings/{id}/cancellation` |
+| | booking API: `GET /courts`, `GET /courts/{id}/availability?date=`, `POST /bookings`, `GET /bookings/{id}`, `POST /bookings/{id}/confirmation`, `POST /bookings/{id}/cancellation`, `POST /doubles-bookings` (`X-Saga-Type`), `GET /doubles-bookings/{id}` |
+| | lab controls: `PUT /psp/faults` on payment-service (decline players, add delay); `PUT /players/{id}` on player-service |
 | 4200 | frontend dev server |
 | 29092 | Kafka (host listener; `kafka:9092` inside compose) |
 | 5432 / 6379 | Postgres / Redis |

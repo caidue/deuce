@@ -3,10 +3,10 @@ type: Business Process
 title: Doubles split payment
 description: Four players book one court together and each pays a share; the booking only stands if all four payments succeed.
 tags: [domain, saga, booking, payment]
-status: draft
+status: stable
 generated:
   by: claude-code/claude-opus-5-5
-  at: "2026-11-25T15:30:00Z"
+  at: "2026-11-26T00:30:00Z"
 ---
 
 # Doubles split payment
@@ -26,8 +26,12 @@ The canonical flow of the Saga Lab. It is implemented in all [8 saga variants](.
 - No double charges, even when messages are delivered twice.
 - No missed refunds: a cancelled booking never keeps a player's money.
 
-These invariants are what the lab measures under faults (phase 3).
+These invariants are what the lab measures under faults (phase 3). Today `system-tests` checks them after every run of every variant.
 
-# Status
+# In Deuce
 
-Planned for phase 2. Not implemented yet.
+- Price per court (clay 24 €, padel 28 €, indoor 32 €), split into four shares; the first player pays the cents that do not divide.
+- Start: `POST /doubles-bookings` with `X-Saga-Type` (`epic` or `anthology`); state: `GET /doubles-bookings/{id}` (PENDING, CONFIRMED, FAILED with a reason).
+- Failure reasons: `QUOTA_REJECTED`, `PAYMENT_DECLINED`, `HOLD_EXPIRED`, or the hold step's own (`SLOT_HELD`, …).
+- Every step and compensation is idempotent; charges use the key `<booking>:<player>`.
+- How the two implemented variants coordinate the steps: [saga variants](../architecture/saga-variants.md), ADR 0010.

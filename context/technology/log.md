@@ -1,5 +1,9 @@
 # Directory Update Log
 
+## 2026-11-26
+
+**Updated** Temporal (implementation), Kafka (topics, channel per event type), Debezium and Postgres (player and payment outboxes), tech stack (Temporal, OpenAPI generator, Pact).
+
 ## 2026-11-25
 
 **Updated** Debezium (connector, login, pitfalls), Kafka (topics, headers, volume fix, no auto-create), Redis (hold keys and release), Postgres (Flyway, debezium login, publications), observability (end-to-end traces through the outbox), tech stack (phase 1 libraries).

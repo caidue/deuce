@@ -1,5 +1,9 @@
 # Directory Update Log
 
+## 2026-11-26
+
+**Implemented** phase 2: player-service, payment-service, the doubles split payment as Epic (Temporal) and Anthology (choreography) sagas, HTTP contracts, Pact, and a system test suite for both (ADR 0010).
+
 ## 2026-11-25
 
 **Implemented** phase 1: booking lifecycle with Redis holds, transactional outbox relayed by Debezium, inbox in notification-service, traces through the outbox (ADR 0009).

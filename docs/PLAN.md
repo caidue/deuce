@@ -205,6 +205,7 @@ deuce/
 │   ├── adr/                  # MADR template, 0001-record-architecture-decisions.md …
 │   └── sagas/                # one page per saga variant: diagram, code pointers, measurements
 ├── contracts/                # source of truth: events/ (JSON Schema), asyncapi.yaml, openapi/ (one file per provider), pacts/
+├── system-tests/             # black-box failure suite for the sagas against the running services (Testcontainers)
 ├── libs/
 │   ├── inbox/                # idempotent consumer (processed_message), written by hand
 │   ├── saga-telemetry/       # emits SagaStep events for the lab
@@ -259,10 +260,11 @@ Each phase ends with something working, an updated README and at least one ADR.
 
 ### Phase 2: First two sagas (opposite corners)
 - `player-service`, `payment-service` (simulated PSP with fault flags)
-- Doubles split-payment booking as **Epic** (Temporal + REST) and **Anthology** (Kafka choreography)
+- Doubles split-payment booking as **Epic** (Temporal + REST) and **Anthology** (Kafka choreography) (ADR-0010)
 - Saga-type switch via `X-Saga-Type`
-- OpenAPI contracts for player-service and payment-service; generated REST clients and server interfaces; first Pact tests (HTTP and messages)
-- **Done when:** both variants pass the same suite of failure tests: no orphaned holds, no double charges.
+- OpenAPI contracts for player-service, payment-service, booking-service (participant API) and saga-orchestrator; generated REST clients and server interfaces; first Pact tests (HTTP and messages)
+- **Done when:** both variants pass the same suite of failure tests: no orphaned holds, no double charges (`system-tests`, `DoublesSagaSystemTest`).
+- **Status:** done.
 
 ### Phase 3: Lab and visualization
 - `lab-service`: scenario runner, fault toggles (Toxiproxy + PSP flags), metrics, SSE stream

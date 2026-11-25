@@ -6,7 +6,7 @@ tags: [architecture, services]
 status: stable
 generated:
   by: claude-code/claude-opus-5-5
-  at: "2026-11-25T21:15:00Z"
+  at: "2026-11-26T00:30:00Z"
 ---
 
 # Services
@@ -14,10 +14,10 @@ generated:
 | Service | Port | Owns | Status |
 |---|---|---|---|
 | gateway | 8080 | Routing, rate limiting, lab admin token | skeleton |
-| booking-service | 8101 | Courts, slots, bookings; saga entry point | holds, confirmations, cancellations; outbox to `booking.events` |
-| player-service | 8102 | Players, memberships, quotas, ratings | skeleton |
-| payment-service | 8103 | Simulated PSP: charges, split payments, refunds | skeleton |
-| saga-orchestrator | 8104 | Temporal workers for orchestrated sagas | skeleton |
+| booking-service | 8101 | Courts, slots, bookings; saga entry point | single and doubles bookings, saga switch, participant API; outbox to `booking.events` |
+| player-service | 8102 | Players, memberships, quotas, ratings | quota reservations (REST and Anthology events) |
+| payment-service | 8103 | Simulated PSP: charges, split payments, refunds | charges and refunds with idempotency keys, fault flags, Anthology payment intents |
+| saga-orchestrator | 8104 | Temporal workers for orchestrated sagas | Epic saga on Temporal |
 | notification-service | 8105 | Simulated notifications (Kafka consumer) | notifies held courts through the inbox |
 | weather-service | 8106 | Simulated weather feed, rain events | skeleton |
 | lab-service | 8107 | Scenarios, fault controls, telemetry, run recording, SSE to the UI | skeleton |

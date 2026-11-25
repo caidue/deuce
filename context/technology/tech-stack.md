@@ -6,7 +6,7 @@ tags: [technology, versions]
 status: stable
 generated:
   by: claude-code/claude-opus-5-5
-  at: "2026-11-25T21:15:00Z"
+  at: "2026-11-26T00:30:00Z"
 ---
 
 # Backend
@@ -21,14 +21,17 @@ Defined in the root `pom.xml` (see [Maven build](maven.md)); most library versio
 | JUnit (from the Quarkus BOM) | 6.0 |
 | ArchUnit | 1.5.1 |
 | Debezium Quarkus outbox (`debezium-quarkus-outbox`) | 3.7.1.Final |
+| Quarkiverse `quarkus-temporal` (Temporal SDK 1.40) | 1.0.2 |
+| Quarkiverse `quarkus-openapi-generator` (+ `-server`) | 2.24.0 |
+| Pact JVM (consumer and provider JUnit 5) | 4.7.7 |
 | jsonschema2pojo Maven plugin (event classes from `contracts/`) | 1.3.3 |
 | Testcontainers (from the Quarkus BOM) | 2.0.4 |
 | networknt json-schema-validator (tests: payloads against contracts) | 3.0.9 |
 | AssertJ (tests) | 3.27.7 |
 
-Quarkus extensions in use: REST + Jackson, Hibernate ORM, Hibernate Validator, Flyway, JDBC Postgres, Redis client, Messaging Kafka, OpenTelemetry, SmallRye Health.
+Quarkus extensions in use: REST + Jackson, REST Client + Jackson, Hibernate ORM, Hibernate Validator, Flyway, JDBC Postgres, Redis client, Messaging Kafka, SmallRye OpenAPI, OpenTelemetry, SmallRye Health.
 
-Planned for later phases: Quarkiverse `quarkus-temporal` 1.0.x (built for 3.33), Quarkus LangChain4j 1.15 and Quarkus MCP Server 2.1 (both built for 3.40; Quarkus version revisited before phase 7). Quarkus 4.0 was tried and dropped because these extensions do not support it yet (ADR 0005).
+Planned for later phases: Quarkus LangChain4j 1.15 and Quarkus MCP Server 2.1 (both built for 3.40; Quarkus version revisited before phase 7). Quarkus 4.0 was tried and dropped because these extensions do not support it yet (ADR 0005).
 
 # Infrastructure
 

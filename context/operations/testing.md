@@ -1,0 +1,36 @@
+---
+type: Playbook
+title: Testing
+description: The test layers of Deuce, what each one proves, and how to run them.
+tags: [operations, testing, testcontainers, pact, archunit]
+status: stable
+generated:
+  by: claude-code/claude-opus-5-5
+  at: "2026-11-26T00:30:00Z"
+---
+
+# Layers
+
+| Layer | Where | What it proves | Needs |
+|---|---|---|---|
+| Domain unit tests | `*/domain/*Test`, `EpicSagaTest` | Rules and saga logic in plain Java, with fakes | nothing |
+| Architecture | `ArchitectureTest` per module, `libs/test-support` | Hexagon, CQRS, one use case per endpoint, service boundaries | nothing |
+| Service tests | `@QuarkusTest` per service | REST and Kafka adapters against real Postgres, Redis, Kafka (Dev Services) or Temporal (Dev Services) | Docker |
+| Outbox relay | `OutboxRelayTest` (booking) | Debezium delivers every event through restarts and crashes (ADR 0009) | Docker |
+| Contracts | `*PactTest` (consumers), `*PactVerificationTest` (providers) | Providers do what consumers rely on (status codes, problem types, message fields) | Docker |
+| System | `system-tests` (`DoublesSagaSystemTest`) | Every saga variant keeps the invariants against the real services (ADR 0010) | Docker, built services |
+
+# Commands
+
+- Everything: `./mvnw verify` (about 5 minutes).
+- Skip the full-landscape suite: `./mvnw verify -DskipSystemTests`.
+- One module: `./mvnw -pl services/payment-service -am verify`.
+- Only the system tests (services already packaged): `./mvnw -pl system-tests verify`.
+
+# Conventions
+
+- Tests share one database per module, so each test uses fresh ids, players (`PUT /players/{id}`) and future days (`TestSlots`).
+- Kafka consumer tests send messages shaped like the outbox router's (headers `id`, `eventType`) and wait with a marker message on a one-partition topic.
+- Outbox contract tests keep outbox rows (`quarkus.debezium-outbox.remove-after-insert=false`) and validate payloads against `contracts/events`.
+- Pact files are committed in `contracts/pacts`; consumers regenerate them with fixed example values; CI fails if the build changed them.
+- Choreography is eventually consistent: system tests wait for the invariants and log how long the services disagreed.

@@ -4,10 +4,10 @@ title: Architecture rules
 description: Architecture rules that the Maven build enforces automatically on every service.
 tags: [architecture, archunit, maven, fitness-function]
 status: stable
-resource: ../../libs/test-support/src/main/java/io/github/caidue/deuce/testsupport/DeuceArchitectureRules.java
+resource: ../../libs/test-support/src/main/java/io/github/caidue/deuce/lib/testsupport/DeuceArchitectureRules.java
 generated:
   by: claude-code/claude-opus-5-5
-  at: "2026-11-25T19:00:00Z"
+  at: "2026-11-26T00:30:00Z"
 ---
 
 # Build rules
@@ -55,6 +55,13 @@ Every service has an `ArchitectureTest` that runs the boundary rule for its pack
 # Testing the rules
 
 `DeuceArchitectureRulesTest` and `BoundaryRulesTest` in `libs/test-support` check the rules themselves: a reference hexagon (`fixtures.good`) must pass every rule, each package in `fixtures.bad` breaks one rule that must report it, and `fixtures.boundary` holds clean and broken service and library scenarios. Known gap: calls inside lambdas are not attributed to the endpoint method, so endpoint methods stay imperative.
+
+# Patterns the rules lead to
+
+- Logic shared by several use cases goes into a helper in `application.command` that is not named `UseCase` (`DoublesHolding`, `Charging`), or into the domain.
+- Temporal workflows and activities are inbound adapters (`adapter.in.temporal`): each activity method runs one use case; the saga logic itself is plain Java in `application.saga` and the workflow hands it the activity stubs.
+- A Kafka topic with several event types gets one channel (and consumer group) per handled type, so each `@Incoming` method runs one use case.
+- Outbound adapters never use inbound adapter classes (a timeout is a `PENDING` outcome of the port, not an exception class shared with the REST layer).
 
 # Adding a rule
 

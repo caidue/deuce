@@ -7,7 +7,7 @@ status: stable
 resource: ../../infra/compose/compose.yaml
 generated:
   by: claude-code/claude-opus-5-5
-  at: "2026-11-25T21:15:00Z"
+  at: "2026-11-26T00:30:00Z"
 ---
 
 # Setup
@@ -18,5 +18,5 @@ One instance, port 5432. `infra/compose/postgres/init/01-databases.sql` creates 
 
 - A service only connects to its own database, with its own login. Postgres rejects anything else (`permission denied for database`).
 - Schema migrations with Flyway, inside each service (`src/main/resources/db/migration`, run at start). Hibernate only validates the schema. `libs/inbox` ships its table as a repeatable migration in `db/inbox`.
-- Login `debezium` (replication) may connect to databases with an outbox and read only `outbox_event`. Each outbox database has a publication `<service>_outbox` and a replication slot.
+- Login `debezium` (replication) may connect to `booking`, `player` and `payment` and read only `outbox_event`. Each outbox database has a publication `<service>_outbox` and a replication slot.
 - Outbox tables live in the same database as the business tables, so both are written in one transaction.

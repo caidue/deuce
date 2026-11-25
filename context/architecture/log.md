@@ -1,5 +1,9 @@
 # Directory Update Log
 
+## 2026-11-26
+
+**Updated** saga variants (Epic and Anthology implemented, ADR 0010), service boundaries (OpenAPI, Pact), service landscape, architecture rules (patterns the rules lead to).
+
 ## 2026-11-25
 
 **Added** outbox and inbox (ADR 0009). **Updated** service landscape (booking and notification implemented), service boundaries (contracts and inbox exist).

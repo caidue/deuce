@@ -1,5 +1,9 @@
 # Directory Update Log
 
+## 2026-11-26
+
+**Added** testing playbook. **Updated** local development (running the sagas).
+
 ## 2026-11-25
 
 **Updated** local development: connect-init, dev mode against the compose stack, Debezium checks.

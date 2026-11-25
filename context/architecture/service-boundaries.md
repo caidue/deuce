@@ -7,7 +7,7 @@ status: stable
 resource: ../../docs/adr/0008-service-boundaries-and-reuse.md
 generated:
   by: claude-code/claude-opus-5-5
-  at: "2026-11-25T21:15:00Z"
+  at: "2026-11-26T00:30:00Z"
 ---
 
 # What is shared
@@ -39,4 +39,4 @@ generated:
 - Postgres: one login per service, limited to its own database.
 - Kafka: one owning producer per topic; ACLs in phase 6.
 
-Status: the Maven, ArchUnit and Postgres rules are enforced; `contracts/events/booking` and `libs/inbox` exist since phase 1 (booking-service and notification-service generate their own classes); HTTP contracts and Pact come in phase 2. Details in [architecture rules](architecture-rules.md).
+Status: all of it is in place. Events: `contracts/events/{booking,player,payment}`, each consumer generating only the schemas it reads (`sourcePaths`). HTTP: `contracts/openapi/{booking-service,player-service,payment-service,saga-orchestrator}.yaml`, providers implementing generated JAX-RS interfaces, consumers using generated REST clients. Pact: saga-orchestrator → payment-service (HTTP) and payment-service ← player-service (QuotaReserved message), files in `contracts/pacts`, see [testing](../operations/testing.md). Details in [architecture rules](architecture-rules.md).

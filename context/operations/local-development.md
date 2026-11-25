@@ -6,7 +6,7 @@ tags: [operations, local, docker]
 status: stable
 generated:
   by: claude-code/claude-opus-5-5
-  at: "2026-11-25T21:15:00Z"
+  at: "2026-11-26T00:30:00Z"
 ---
 
 # Prerequisites
@@ -24,6 +24,10 @@ Docker with Compose v2, JDK 25 (for example Temurin 25; Maven itself is download
 # Database logins
 
 Init scripts only run on an empty volume. To add the per-service logins to an existing instance, apply the idempotent script: `docker compose -f infra/compose/compose.yaml exec -T postgres psql -U deuce -d postgres < infra/compose/postgres/init/01-databases.sql`
+
+# Sagas
+
+Start booking, player, payment and saga-orchestrator (jars or dev mode), then `POST localhost:8101/doubles-bookings` with `X-Saga-Type: epic` or `anthology` (README has the commands). Make the provider decline a player with `PUT localhost:8103/psp/faults`. Seeded members (`ana` … `eli`) hold three open bookings each, `finn` is a guest, `gus` has no membership; register more with `PUT localhost:8102/players/{id}`. Workflows: Temporal UI on 8233. Tests: [testing](testing.md).
 
 # Debezium
 

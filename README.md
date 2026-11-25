@@ -6,7 +6,7 @@ Deuce is a tennis and padel club booking platform, built to learn and show how d
 
 ![Phase 0 club scene](docs/images/phase0-club.png)
 
-> Status: **Phase 1** (core domain). Players can hold, confirm and cancel courts; booking events travel through a transactional outbox and Debezium to Kafka and are processed exactly once by the notification service. No saga yet, and the scene above is still a placeholder.
+> Status: **Phase 2** (first two sagas). Four players can book a court together and split the price, as an **Epic** saga (REST, orchestrated by Temporal) or an **Anthology** saga (Kafka choreography), chosen per request. One failure suite (declined payments, rejected quota) runs against both and checks that no hold, charge or quota is left behind. The UI scene is still a placeholder.
 
 ## Stack
 
@@ -18,7 +18,8 @@ Deuce is a tennis and padel club booking platform, built to learn and show how d
 | Data | PostgreSQL 18 (database per service), Redis 8 |
 | Observability | OpenTelemetry, Grafana, Tempo, Loki, Prometheus |
 | Fault injection | Toxiproxy |
-| Testing | JUnit 6, Quarkus Dev Services, Testcontainers (Debezium restarts and crashes), ArchUnit fitness functions |
+| Contracts | JSON Schema + AsyncAPI (events), OpenAPI (HTTP) with generated clients and server interfaces, Pact |
+| Testing | JUnit 6, Quarkus Dev Services, Testcontainers (Debezium restarts and crashes, full-landscape saga suite), ArchUnit fitness functions |
 | Frontend | Angular 22, Phaser 4, CC0 placeholder pixel art |
 
 ## Quick start
@@ -49,5 +50,5 @@ Then open http://localhost:4200. Infrastructure UIs: Kafka UI http://localhost:8
 
 - [Project plan](docs/PLAN.md): goals, stack, the 8 sagas, phases
 - [Visual design](docs/VISUAL_DESIGN.md): how the pixel town maps to the architecture
-- [Architecture decisions](docs/adr/)
+- [Architecture decisions](docs/adr/), e.g. [0009 outbox and inbox](docs/adr/0009-transactional-outbox-and-inbox.md), [0010 Epic and Anthology](docs/adr/0010-first-two-sagas-epic-and-anthology.md)
 - [Knowledge base](context/index.md) in [Open Knowledge Format](https://github.com/open-knowledge-format/open-knowledge-format)
