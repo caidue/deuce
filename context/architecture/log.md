@@ -2,6 +2,8 @@
 
 ## 2026-11-25
 
+**Added** outbox and inbox (ADR 0009). **Updated** service landscape (booking and notification implemented), service boundaries (contracts and inbox exist).
+
 **Enforced** service boundaries: Maven allowlist and libs parent, `BoundaryRules` (service and library), contract and interface-endpoint rules, per-service Postgres logins. **Updated** architecture rules, service boundaries (now stable), service landscape.
 
 **Added** service boundaries (ADR 0008): no shared kernel or shared service, allowlisted technical libraries incl. `libs/inbox`, contract-first schemas with per-service generated classes, Pact. **Updated** service landscape.

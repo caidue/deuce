@@ -250,11 +250,12 @@ Each phase ends with something working, an updated README and at least one ADR.
 
 ### Phase 1: Core domain, no saga yet
 - `booking-service`: courts and slots, single-player booking with a Redis hold and TTL: the first real hexagon (commands, queries, read model)
-- Outbox table + Debezium connector → `booking.events` topic
-- `contracts/`: first event schema (`BookingHeld`) and AsyncAPI file; generated event classes in producer and consumer
+- Outbox table + Debezium connector → `booking.events` topic (ADR-0009)
+- `contracts/`: first event schemas (`BookingHeld`, `BookingConfirmed`, `BookingCancelled`) and AsyncAPI file; generated event classes in producer and consumer
 - `libs/inbox`; `notification-service` consumes idempotently through it
-- Tracing visible end to end in Grafana
-- **Done when:** a booking appears in Kafka exactly once, even when Debezium or the consumer restarts (Testcontainers test).
+- Tracing visible end to end in Grafana (request → outbox → Kafka → consumer, via the `traceparent` header)
+- **Done when:** every booking event reaches Kafka through Debezium restarts and crashes, exactly once after a clean restart, and is processed exactly once by the consumer (Testcontainers tests `OutboxRelayTest`, `BookingEventsConsumerTest`).
+- **Status:** done. Open: a Debezium span in the trace (OpenTelemetry agent in the Connect image).
 
 ### Phase 2: First two sagas (opposite corners)
 - `player-service`, `payment-service` (simulated PSP with fault flags)

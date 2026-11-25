@@ -2,6 +2,8 @@
 
 ## 2026-11-25
 
+**Implemented** phase 1: booking lifecycle with Redis holds, transactional outbox relayed by Debezium, inbox in notification-service, traces through the outbox (ADR 0009).
+
 **Enforced** service boundaries with Maven Enforcer, ArchUnit and per-service Postgres logins (ADR 0008).
 
 **Decided** service boundaries, shared code and contract-first contracts (ADR 0008).

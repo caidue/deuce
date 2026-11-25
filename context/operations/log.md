@@ -2,6 +2,8 @@
 
 ## 2026-11-25
 
+**Updated** local development: connect-init, dev mode against the compose stack, Debezium checks.
+
 **Added** how to apply per-service database logins to an existing Postgres volume.
 
 **Updated** local development for Maven and Quarkus dev mode.

@@ -7,23 +7,25 @@ status: stable
 resource: ../../infra/compose/compose.yaml
 generated:
   by: claude-code/claude-opus-5-5
-  at: "2026-11-25T15:30:00Z"
+  at: "2026-11-25T21:15:00Z"
 ---
 
 # Setup
 
-Single broker in KRaft mode (no ZooKeeper). Inside compose: `kafka:9092`. From the host: `localhost:29092`. Kafka UI on port 8090.
+Single broker in KRaft mode (no ZooKeeper). Inside compose: `kafka:9092`. From the host: `localhost:29092`. Kafka UI on port 8090. Data lives on the `kafka-data` volume (`KAFKA_LOG_DIRS`; the image default under `/tmp` lost all topics on restart). Topic auto-creation is off: topics are created by their owner's connector.
 
 # Use in Deuce
 
-- Domain events (booking, payment, player) published through the outbox via [Debezium](debezium.md).
+- Domain events published through the outbox via [Debezium](debezium.md). Topics are named `<owner>.events` (today `booking.events`: 3 partitions, key = booking id, headers `id`, `eventType`, `traceparent`).
+- Contracts: JSON Schemas in `contracts/events`, described in `contracts/asyncapi.yaml`.
 - Commands and replies for async saga variants ([saga variants](../architecture/saga-variants.md)).
 - Fan-out for rain cancellation (phase 5).
 - `lab.saga-steps` telemetry topic for the UI (phase 3).
 
 # Rules
 
-- Delivery is at least once. Every consumer is idempotent (processed-message table with a unique constraint).
+- Delivery is at least once. Every consumer is idempotent through `libs/inbox` (`processed_message` table, keyed by consumer and the `id` header).
+- Consumers ignore event types and fields they do not know (tolerant reader).
 - Producers never write to Kafka directly from business code; they insert into their outbox table.
 
 # Limits

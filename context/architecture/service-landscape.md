@@ -6,7 +6,7 @@ tags: [architecture, services]
 status: stable
 generated:
   by: claude-code/claude-opus-5-5
-  at: "2026-11-25T19:00:00Z"
+  at: "2026-11-25T21:15:00Z"
 ---
 
 # Services
@@ -14,11 +14,11 @@ generated:
 | Service | Port | Owns | Status |
 |---|---|---|---|
 | gateway | 8080 | Routing, rate limiting, lab admin token | skeleton |
-| booking-service | 8101 | Courts, slots, bookings; saga entry point | skeleton |
+| booking-service | 8101 | Courts, slots, bookings; saga entry point | holds, confirmations, cancellations; outbox to `booking.events` |
 | player-service | 8102 | Players, memberships, quotas, ratings | skeleton |
 | payment-service | 8103 | Simulated PSP: charges, split payments, refunds | skeleton |
 | saga-orchestrator | 8104 | Temporal workers for orchestrated sagas | skeleton |
-| notification-service | 8105 | Simulated notifications (Kafka consumer) | skeleton |
+| notification-service | 8105 | Simulated notifications (Kafka consumer) | notifies held courts through the inbox |
 | weather-service | 8106 | Simulated weather feed, rain events | skeleton |
 | lab-service | 8107 | Scenarios, fault controls, telemetry, run recording, SSE to the UI | skeleton |
 
@@ -27,7 +27,7 @@ All services are [Quarkus](../technology/quarkus.md) 3.33 LTS on Java 25 with a 
 # Communication
 
 - Synchronous: REST between services.
-- Asynchronous: [Kafka](../technology/kafka.md), with events published through the transactional outbox ([Debezium](../technology/debezium.md)).
+- Asynchronous: [Kafka](../technology/kafka.md), with events published through the [transactional outbox](outbox-and-inbox.md) ([Debezium](../technology/debezium.md)) and consumed through the inbox.
 - Orchestration: [Temporal](../technology/temporal.md) workflows in saga-orchestrator.
 - Contracts are schema files in `contracts/`, and each service generates its own classes from them. See [service boundaries](service-boundaries.md).
 - Services never share domain code or databases. See [architecture rules](architecture-rules.md) and ADR 0002 (`docs/adr/0002-monorepo-and-service-isolation.md`).

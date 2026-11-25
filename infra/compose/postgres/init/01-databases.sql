@@ -29,7 +29,7 @@ FROM unnest(ARRAY['booking', 'player', 'payment', 'notification', 'lab']) AS ser
 -- No service needs the maintenance database either.
 REVOKE CONNECT ON DATABASE postgres FROM PUBLIC;
 
--- Debezium (ADR 0004): may stream changes, connect to databases that have an outbox, and read
+-- Debezium (ADR 0009): may stream changes, connect to databases that have an outbox, and read
 -- the outbox table itself (granted by each service's migration). It reads no other table.
 DO $$
 BEGIN

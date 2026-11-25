@@ -1,0 +1,41 @@
+---
+type: Process
+title: Booking lifecycle
+description: How a single player holds, confirms and cancels a court slot in booking-service, and which rules apply.
+tags: [domain, booking, hold, redis]
+status: stable
+generated:
+  by: claude-code/claude-opus-5-5
+  at: "2026-11-25T21:15:00Z"
+---
+
+# States
+
+```
+POST /bookings ──► HELD ──confirmation before expiry──► CONFIRMED
+                     │                                       │
+                     ├──hold expires (Redis TTL)──► EXPIRED  │ (read model only)
+                     └──cancellation──► CANCELLED ◄──cancellation
+```
+
+# Rules
+
+- A slot is one hour on one court, starting on the full hour, inside the court's opening hours (club time Europe/Berlin), and in the future.
+- **Hold**: Redis key `booking:hold:<court>:<startsAt>` = booking id, `SET NX PX <ttl>` (default 5 minutes, `deuce.booking.hold-ttl`). Only one hold per slot; a hold disappears on its own, so a crashed client never blocks a slot for long.
+- **Confirm**: only while the booking still owns the Redis key and before `holdExpiresAt`. A partial unique index (one `CONFIRMED` booking per slot) is the last line of defence.
+- **Cancel**: allowed for held and confirmed bookings; releases the Redis key if this booking still owns it (compare-and-delete in Lua).
+- An expired hold stays `HELD` in the table; the read model shows it as `EXPIRED` and the slot as free.
+
+# Events
+
+`BookingHeld.v1`, `BookingConfirmed.v1`, `BookingCancelled.v1` on `booking.events` (schemas in `contracts/events/booking/`). notification-service tells the player when a court is held. See [outbox and inbox](../architecture/outbox-and-inbox.md).
+
+# Errors
+
+Problem details with a stable `type`: `UNKNOWN_COURT`, `NOT_ON_FULL_HOUR`, `OUTSIDE_OPENING_HOURS`, `SLOT_IN_PAST` (400); `SLOT_HELD`, `SLOT_BOOKED`, `HOLD_EXPIRED`, `INVALID_STATE`, `CONCURRENT_UPDATE` (409); `BOOKING_NOT_FOUND` (404).
+
+# Courts (seeded)
+
+`clay-1`, `clay-2` (tennis, clay, 07–22), `indoor-1` (tennis, hard, indoor, 06–23), `padel-1` (padel, 08–22).
+
+Phase 2 turns this single-player flow into the [doubles split payment](doubles-split-payment.md) saga.

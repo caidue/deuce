@@ -33,7 +33,7 @@ CREATE TABLE booking (
 CREATE UNIQUE INDEX booking_confirmed_slot_unique ON booking (court_id, starts_at) WHERE status = 'CONFIRMED';
 CREATE INDEX booking_slot ON booking (court_id, starts_at);
 
--- Transactional outbox, written by debezium-quarkus-outbox and read by Debezium (ADR 0004).
+-- Transactional outbox, written by debezium-quarkus-outbox and read by Debezium (ADR 0009).
 -- Rows are deleted right after the insert; Debezium reads the insert from the WAL.
 CREATE TABLE outbox_event (
     id                 uuid          PRIMARY KEY,

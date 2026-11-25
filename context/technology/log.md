@@ -2,6 +2,8 @@
 
 ## 2026-11-25
 
+**Updated** Debezium (connector, login, pitfalls), Kafka (topics, headers, volume fix, no auto-create), Redis (hold keys and release), Postgres (Flyway, debezium login, publications), observability (end-to-end traces through the outbox), tech stack (phase 1 libraries).
+
 **Updated** Postgres (per-service logins, `notification` database) and Maven build (libs parent, library allowlist).
 
 **Switched** Quarkus from 4.0.1 to 3.33.4.2 LTS, so the Debezium outbox and Temporal extensions can be used (ADR 0005). **Updated** tech stack, Quarkus and Debezium.
