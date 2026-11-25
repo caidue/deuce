@@ -1,5 +1,30 @@
--- One database per service (logical separation in one Postgres instance).
-CREATE DATABASE booking;
-CREATE DATABASE player;
-CREATE DATABASE payment;
-CREATE DATABASE lab;
+-- One database and one login per service (ADR 0003, ADR 0008).
+-- Each login owns its database and can connect to nothing else, so a service cannot read
+-- another service's tables even by mistake. Passwords equal the login names: local development only.
+-- The script is idempotent, so it can also be applied to an existing instance:
+--   docker compose -f infra/compose/compose.yaml exec -T postgres psql -U deuce -d postgres < infra/compose/postgres/init/01-databases.sql
+
+DO $$
+DECLARE
+    service text;
+BEGIN
+    FOREACH service IN ARRAY ARRAY['booking', 'player', 'payment', 'notification', 'lab'] LOOP
+        IF NOT EXISTS (SELECT FROM pg_roles WHERE rolname = service || '_app') THEN
+            EXECUTE format('CREATE ROLE %I LOGIN PASSWORD %L', service || '_app', service || '_app');
+        END IF;
+    END LOOP;
+END
+$$;
+
+SELECT format('CREATE DATABASE %I OWNER %I', service, service || '_app')
+FROM unnest(ARRAY['booking', 'player', 'payment', 'notification', 'lab']) AS service
+WHERE NOT EXISTS (SELECT FROM pg_database WHERE datname = service)
+\gexec
+
+SELECT format('ALTER DATABASE %I OWNER TO %I', service, service || '_app'),
+       format('REVOKE ALL ON DATABASE %I FROM PUBLIC', service)
+FROM unnest(ARRAY['booking', 'player', 'payment', 'notification', 'lab']) AS service
+\gexec
+
+-- No service needs the maintenance database either.
+REVOKE CONNECT ON DATABASE postgres FROM PUBLIC;
