@@ -22,4 +22,7 @@ class CourtEntity {
 
     @Column(name = "time_zone", nullable = false)
     String timeZone;
+
+    @Column(name = "price_cents", nullable = false)
+    long priceCents;
 }

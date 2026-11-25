@@ -4,6 +4,7 @@ import io.github.caidue.deuce.booking.application.query.port.BookingReadModel;
 import io.github.caidue.deuce.booking.application.query.view.BookingView;
 import io.github.caidue.deuce.booking.application.query.view.CourtAvailabilityView;
 import io.github.caidue.deuce.booking.application.query.view.CourtView;
+import io.github.caidue.deuce.booking.application.query.view.DoublesBookingView;
 import io.github.caidue.deuce.booking.application.query.view.SlotView;
 import jakarta.enterprise.context.ApplicationScoped;
 import java.sql.Connection;
@@ -25,7 +26,7 @@ import javax.sql.DataSource;
 class SqlBookingReadModel implements BookingReadModel {
 
     private static final String COURTS = """
-            SELECT id, name, sport, surface, indoor, opens_at, closes_at, time_zone
+            SELECT id, name, sport, surface, indoor, opens_at, closes_at, time_zone, price_cents
             FROM court
             ORDER BY id
             """;
@@ -61,6 +62,16 @@ class SqlBookingReadModel implements BookingReadModel {
             WHERE id = ?
             """;
 
+    private static final String DOUBLES_BOOKING = """
+            SELECT b.id, b.saga_type, b.court_id, b.starts_at, b.starts_at + interval '1 hour' AS ends_at,
+                   b.price_cents, b.failure_reason, b.hold_expires_at,
+                   CASE b.status WHEN 'HELD' THEN 'PENDING' WHEN 'CONFIRMED' THEN 'CONFIRMED' ELSE 'FAILED' END AS status,
+                   array_agg(p.player_id ORDER BY p.position) AS players
+            FROM booking b JOIN booking_player p ON p.booking_id = b.id
+            WHERE b.id = ? AND b.kind = 'DOUBLES'
+            GROUP BY b.id
+            """;
+
     private final DataSource dataSource;
 
     SqlBookingReadModel(DataSource dataSource) {
@@ -76,7 +87,7 @@ class SqlBookingReadModel implements BookingReadModel {
                         rows.getString("id"), rows.getString("name"), rows.getString("sport"),
                         rows.getString("surface"), rows.getBoolean("indoor"),
                         rows.getObject("opens_at", LocalTime.class), rows.getObject("closes_at", LocalTime.class),
-                        rows.getString("time_zone")));
+                        rows.getString("time_zone"), rows.getLong("price_cents")));
             }
             return courts;
         });
@@ -106,6 +117,17 @@ class SqlBookingReadModel implements BookingReadModel {
                         rows.getObject("id", UUID.class), rows.getString("court_id"), rows.getString("player_id"),
                         instant(rows, "starts_at"), instant(rows, "ends_at"), rows.getString("status"),
                         instant(rows, "hold_expires_at")))
+                : Optional.empty());
+    }
+
+    @Override
+    public Optional<DoublesBookingView> doublesBooking(UUID id) {
+        return query(DOUBLES_BOOKING, statement -> statement.setObject(1, id), rows -> rows.next()
+                ? Optional.of(new DoublesBookingView(
+                        rows.getObject("id", UUID.class), rows.getString("saga_type"), rows.getString("court_id"),
+                        instant(rows, "starts_at"), instant(rows, "ends_at"),
+                        List.of((String[]) rows.getArray("players").getArray()), rows.getLong("price_cents"),
+                        rows.getString("status"), rows.getString("failure_reason"), instant(rows, "hold_expires_at")))
                 : Optional.empty());
     }
 

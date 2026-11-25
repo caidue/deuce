@@ -53,6 +53,7 @@ public class OutboxRelayStack implements QuarkusTestResourceLifecycleManager {
                         .formatted(postgres.getHost(), postgres.getMappedPort(5432)),
                 "quarkus.datasource.username", "booking_app",
                 "quarkus.datasource.password", "booking_app",
+                "kafka.bootstrap.servers", kafka.getBootstrapServers(),
                 "deuce.test.kafka", kafka.getBootstrapServers(),
                 "deuce.test.connect-url", "http://%s:%d".formatted(connect.getHost(), connect.getMappedPort(8083)),
                 "deuce.test.connect-container", connect.getContainerId());

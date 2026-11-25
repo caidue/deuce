@@ -33,14 +33,14 @@ public class ChargesApi implements ChargesResource {
             throw new PaymentDeclinedException(charge.playerId());
         }
         return new Charge().id(charge.id()).bookingId(charge.bookingId()).playerId(charge.playerId())
-                .amountCents((int) charge.amountCents()).status(charge.status().name());
+                .amountCents(charge.amountCents()).status(charge.status().name());
     }
 
     @Override
     public List<Charge> listCharges(UUID bookingId) {
         return listCharges.handle(new ListChargesQuery(bookingId)).stream()
                 .map(view -> new Charge().id(view.id()).bookingId(view.bookingId()).playerId(view.playerId())
-                        .amountCents((int) view.amountCents()).status(view.status()))
+                        .amountCents(view.amountCents()).status(view.status()))
                 .toList();
     }
 }

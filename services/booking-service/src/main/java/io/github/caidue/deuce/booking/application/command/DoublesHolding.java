@@ -1,0 +1,59 @@
+package io.github.caidue.deuce.booking.application.command;
+
+import io.github.caidue.deuce.booking.application.command.port.BookingRepository;
+import io.github.caidue.deuce.booking.application.command.port.CourtHolds;
+import io.github.caidue.deuce.booking.application.command.port.CourtRepository;
+import io.github.caidue.deuce.booking.domain.Booking;
+import io.github.caidue.deuce.booking.domain.BookingId;
+import io.github.caidue.deuce.booking.domain.BookingRejectedException;
+import io.github.caidue.deuce.booking.domain.BookingRejectedException.Reason;
+import io.github.caidue.deuce.booking.domain.Court;
+import io.github.caidue.deuce.booking.domain.CourtId;
+import io.github.caidue.deuce.booking.domain.PlayerId;
+import io.github.caidue.deuce.booking.domain.Slot;
+import jakarta.enterprise.context.ApplicationScoped;
+import java.time.Clock;
+import java.time.Instant;
+import java.util.List;
+
+/**
+ * Saga step 1, the same for every saga variant: hold the slot in Redis and store the doubles booking as HELD.
+ * Shared by the use cases that start or take part in a saga (not a use case itself). Runs in the caller's
+ * transaction.
+ */
+@ApplicationScoped
+public class DoublesHolding {
+
+    private final CourtRepository courts;
+    private final BookingRepository bookings;
+    private final CourtHolds holds;
+    private final Clock clock;
+
+    DoublesHolding(CourtRepository courts, BookingRepository bookings, CourtHolds holds, Clock clock) {
+        this.courts = courts;
+        this.bookings = bookings;
+        this.holds = holds;
+        this.clock = clock;
+    }
+
+    public Booking hold(BookingId id, CourtId courtId, Instant startsAt, List<PlayerId> players, String sagaType) {
+        Court court = courts.find(courtId).orElseThrow(() -> new BookingRejectedException(
+                Reason.UNKNOWN_COURT, "No court " + courtId.value()));
+        Slot slot = new Slot(court.id(), startsAt);
+        court.requireOpen(slot);
+        if (bookings.isBooked(slot)) {
+            throw new BookingRejectedException(Reason.SLOT_BOOKED, "The slot is already booked");
+        }
+        Instant expiresAt = holds.tryHold(slot, id).orElseThrow(() -> new BookingRejectedException(
+                Reason.SLOT_HELD, "Another booking holds the slot"));
+        try {
+            Booking booking = Booking.holdDoubles(id, slot, players, court.priceCents(), sagaType, expiresAt,
+                    clock.instant());
+            bookings.add(booking);
+            return booking;
+        } catch (RuntimeException e) {
+            holds.release(slot, id);
+            throw e;
+        }
+    }
+}

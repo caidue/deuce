@@ -2,11 +2,14 @@ package io.github.caidue.deuce.booking.domain;
 
 import java.util.Objects;
 
-public record Court(CourtId id, OpeningHours openingHours) {
+public record Court(CourtId id, OpeningHours openingHours, long priceCents) {
 
     public Court {
         Objects.requireNonNull(id, "id");
         Objects.requireNonNull(openingHours, "openingHours");
+        if (priceCents < 0) {
+            throw new IllegalArgumentException("price must not be negative");
+        }
     }
 
     public void requireOpen(Slot slot) {

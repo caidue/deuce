@@ -88,7 +88,7 @@ components:
       properties:
         bookingId: {type: string, format: uuid}
         holdExpiresAt: {type: string, format: date-time}
-        priceCents: {type: integer}
+        priceCents: {type: integer, format: int64}
         shares:
           type: array
           items: {$ref: '#/components/schemas/Share'}
@@ -97,7 +97,7 @@ components:
       required: [playerId, amountCents]
       properties:
         playerId: {type: string}
-        amountCents: {type: integer}
+        amountCents: {type: integer, format: int64}
     DoublesFailure:
       type: object
       required: [reason]

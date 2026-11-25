@@ -15,7 +15,7 @@ class ProblemMappers {
     @ServerExceptionMapper
     RestResponse<Problem> rejected(BookingRejectedException e) {
         Status status = switch (e.reason()) {
-            case UNKNOWN_COURT, NOT_ON_FULL_HOUR, OUTSIDE_OPENING_HOURS, SLOT_IN_PAST -> Status.BAD_REQUEST;
+            case UNKNOWN_COURT, NOT_ON_FULL_HOUR, OUTSIDE_OPENING_HOURS, SLOT_IN_PAST, INVALID_PLAYERS -> Status.BAD_REQUEST;
             case SLOT_BOOKED, SLOT_HELD, HOLD_EXPIRED, INVALID_STATE -> Status.CONFLICT;
         };
         return problem(status, e.reason().name(), e.getMessage());
@@ -31,7 +31,12 @@ class ProblemMappers {
         return problem(Status.CONFLICT, "CONCURRENT_UPDATE", "The booking was changed at the same time. Try again.");
     }
 
-    private static RestResponse<Problem> problem(Status status, String type, String detail) {
+    @ServerExceptionMapper
+    RestResponse<Problem> unknownSagaType(UnknownSagaTypeException e) {
+        return problem(Status.BAD_REQUEST, "UNKNOWN_SAGA_TYPE", e.getMessage());
+    }
+
+    static RestResponse<Problem> problem(Status status, String type, String detail) {
         return RestResponse.ResponseBuilder
                 .create(status, new Problem(type, status.getReasonPhrase(), status.getStatusCode(), detail))
                 .type(PROBLEM_JSON)

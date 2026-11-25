@@ -5,11 +5,19 @@ import io.debezium.outbox.quarkus.ExportedEvent;
 import io.github.caidue.deuce.booking.adapter.out.messaging.contract.BookingCancelledV1;
 import io.github.caidue.deuce.booking.adapter.out.messaging.contract.BookingConfirmedV1;
 import io.github.caidue.deuce.booking.adapter.out.messaging.contract.BookingHeldV1;
+import io.github.caidue.deuce.booking.adapter.out.messaging.contract.DoublesBookingConfirmedV1;
+import io.github.caidue.deuce.booking.adapter.out.messaging.contract.DoublesBookingFailedV1;
+import io.github.caidue.deuce.booking.adapter.out.messaging.contract.DoublesBookingRequestedV1;
+import io.github.caidue.deuce.booking.adapter.out.messaging.contract.Participant;
 import io.github.caidue.deuce.booking.application.command.port.BookingEventPublisher;
 import io.github.caidue.deuce.booking.domain.BookingEvent;
 import io.github.caidue.deuce.booking.domain.BookingEvent.BookingCancelled;
 import io.github.caidue.deuce.booking.domain.BookingEvent.BookingConfirmed;
 import io.github.caidue.deuce.booking.domain.BookingEvent.BookingHeld;
+import io.github.caidue.deuce.booking.domain.BookingEvent.DoublesBookingConfirmed;
+import io.github.caidue.deuce.booking.domain.BookingEvent.DoublesBookingFailed;
+import io.github.caidue.deuce.booking.domain.BookingEvent.DoublesBookingRequested;
+import io.github.caidue.deuce.booking.domain.PlayerId;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.enterprise.event.Event;
 import io.opentelemetry.api.trace.propagation.W3CTraceContextPropagator;
@@ -63,6 +71,33 @@ class OutboxBookingEventPublisher implements BookingEventPublisher {
                     .withStartsAt(cancelled.slot().startsAt())
                     .withEndsAt(cancelled.slot().endsAt())
                     .withOccurredAt(cancelled.occurredAt());
+            case DoublesBookingRequested requested -> new DoublesBookingRequestedV1()
+                    .withBookingId(requested.bookingId().value())
+                    .withSagaType(requested.sagaType())
+                    .withCourtId(requested.slot().court().value())
+                    .withStartsAt(requested.slot().startsAt())
+                    .withEndsAt(requested.slot().endsAt())
+                    .withHoldExpiresAt(requested.holdExpiresAt())
+                    .withPriceCents(requested.priceCents())
+                    .withParticipants(requested.shares().stream()
+                            .map(share -> new Participant().withPlayerId(share.player().value())
+                                    .withShareCents(share.amountCents()))
+                            .toList())
+                    .withOccurredAt(requested.occurredAt());
+            case DoublesBookingConfirmed confirmed -> new DoublesBookingConfirmedV1()
+                    .withBookingId(confirmed.bookingId().value())
+                    .withSagaType(confirmed.sagaType())
+                    .withCourtId(confirmed.slot().court().value())
+                    .withStartsAt(confirmed.slot().startsAt())
+                    .withEndsAt(confirmed.slot().endsAt())
+                    .withPlayerIds(confirmed.players().stream().map(PlayerId::value).toList())
+                    .withOccurredAt(confirmed.occurredAt());
+            case DoublesBookingFailed failed -> new DoublesBookingFailedV1()
+                    .withBookingId(failed.bookingId().value())
+                    .withSagaType(failed.sagaType())
+                    .withReason(failed.reason())
+                    .withPlayerIds(failed.players().stream().map(PlayerId::value).toList())
+                    .withOccurredAt(failed.occurredAt());
         };
         return new BookingOutboxEvent(event.bookingId().toString(), eventType(event), event.occurredAt(),
                 json.valueToTree(payload), currentTraceparent());
@@ -79,6 +114,9 @@ class OutboxBookingEventPublisher implements BookingEventPublisher {
             case BookingHeld ignored -> "BookingHeld.v1";
             case BookingConfirmed ignored -> "BookingConfirmed.v1";
             case BookingCancelled ignored -> "BookingCancelled.v1";
+            case DoublesBookingRequested ignored -> "DoublesBookingRequested.v1";
+            case DoublesBookingConfirmed ignored -> "DoublesBookingConfirmed.v1";
+            case DoublesBookingFailed ignored -> "DoublesBookingFailed.v1";
         };
     }
 }

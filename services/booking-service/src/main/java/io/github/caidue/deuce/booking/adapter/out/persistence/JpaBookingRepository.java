@@ -49,7 +49,11 @@ class JpaBookingRepository implements BookingRepository {
         BookingEntity entity = new BookingEntity();
         entity.id = booking.id().value();
         entity.courtId = booking.slot().court().value();
+        entity.kind = booking.kind().name();
         entity.playerId = booking.player().value();
+        entity.players.addAll(booking.players().stream().map(PlayerId::value).toList());
+        entity.priceCents = booking.kind() == Booking.Kind.DOUBLES ? booking.priceCents() : null;
+        entity.sagaType = booking.sagaType();
         entity.startsAt = booking.slot().startsAt();
         entity.status = booking.status().name();
         entity.holdExpiresAt = booking.holdExpiresAt();
@@ -64,6 +68,7 @@ class JpaBookingRepository implements BookingRepository {
             throw new OptimisticLockException("Booking " + booking.id() + " was changed concurrently");
         }
         entity.status = booking.status().name();
+        entity.failureReason = booking.failureReason();
         flush();
     }
 
@@ -91,8 +96,12 @@ class JpaBookingRepository implements BookingRepository {
         return Booking.restore(
                 new BookingId(entity.id),
                 new Slot(new CourtId(entity.courtId), entity.startsAt),
-                new PlayerId(entity.playerId),
+                Booking.Kind.valueOf(entity.kind),
+                entity.players.stream().map(PlayerId::new).toList(),
+                entity.priceCents == null ? 0 : entity.priceCents,
+                entity.sagaType,
                 BookingStatus.valueOf(entity.status),
+                entity.failureReason,
                 entity.holdExpiresAt,
                 entity.version);
     }

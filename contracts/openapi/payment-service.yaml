@@ -86,7 +86,7 @@ components:
       properties:
         bookingId: {type: string, format: uuid}
         playerId: {type: string}
-        amountCents: {type: integer, minimum: 1}
+        amountCents: {type: integer, format: int64, minimum: 1}
     Charge:
       type: object
       required: [id, bookingId, playerId, amountCents, status]
@@ -94,7 +94,7 @@ components:
         id: {type: string, format: uuid}
         bookingId: {type: string, format: uuid}
         playerId: {type: string}
-        amountCents: {type: integer}
+        amountCents: {type: integer, format: int64}
         status: {type: string, description: 'CAPTURED, DECLINED or REFUNDED'}
     RefundRequest:
       type: object
