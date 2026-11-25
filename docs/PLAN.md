@@ -156,7 +156,7 @@ ADR-0002 explains these boundaries using the book's **granularity disintegrators
 
 ## 7. Pixel art assets (placeholders)
 
-Only **CC0** (public domain) assets at first, so no attribution or share-alike obligations. Each asset is recorded in `assets/CREDITS.md` (source URL, author, licence, download date).
+Only **CC0** (public domain) assets at first, so no attribution or share-alike obligations. Each asset is recorded in `frontend/public/assets/pixel/CREDITS.md` (source URL, author, licence, download date).
 
 | Source | What to look for | Licence |
 |---|---|---|
@@ -175,6 +175,7 @@ A tennis court and ball you will probably have to draw yourself in Aseprite. Tha
 ```
 deuce/
 ├── README.md                 # pitch, GIF of the UI, quick start, saga results table
+├── context/                  # OKF knowledge base (domain, architecture, technology, operations)
 ├── CLAUDE.md                 # context for coding agents: conventions, commands, architecture map
 ├── docs/
 │   ├── PLAN.md
@@ -196,7 +197,6 @@ deuce/
 │   └── lab-service/
 ├── frontend/                 # Angular + Phaser
 │   └── src/assets/pixel/
-├── assets/CREDITS.md
 ├── load/                     # Gatling simulations
 ├── infra/
 │   ├── compose/              # docker-compose.yml, debezium connector JSON, toxiproxy.json
@@ -220,7 +220,7 @@ Each phase ends with something working, an updated README and at least one ADR.
 - `infra/compose`: Kafka (KRaft), Kafka UI, Postgres, Redis, Kafka Connect + Debezium, Temporal + Temporal UI, otel-lgtm, Toxiproxy
 - GitHub Actions: build, test, ArchUnit, frontend lint/build
 - Angular skeleton with a Phaser scene that renders a placeholder court
-- Download placeholder assets and fill in `CREDITS.md`
+- Download placeholder assets and fill in `frontend/public/assets/pixel/CREDITS.md`
 - **Done when:** `docker compose up` starts everything, and CI is green.
 
 ### Phase 1: Core domain, no saga yet
