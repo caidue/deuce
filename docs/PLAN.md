@@ -38,7 +38,7 @@
 | Sync calls | **Quarkus REST Client** (declarative interfaces) | Lives in outbound adapters only |
 | Resilience | **SmallRye Fault Tolerance** (MicroProfile) | Retry, circuit breaker, timeout, bulkhead |
 | Redis | **Redis 8** + **Quarkus Redis client** | Holds with `SET NX PX`. Valkey can replace Redis without code changes |
-| Database | **PostgreSQL 18**, one database per service in one instance; **Flyway**; **Hibernate ORM** for the write model, plain SQL projections for the read model | `wal_level=logical` for Debezium |
+| Database | **PostgreSQL 18**, one database and one login per service in one instance; **Flyway**; **Hibernate ORM** for the write model, plain SQL projections for the read model | `wal_level=logical` for Debezium |
 | API gateway | Quarkus service with **Vert.x HTTP Proxy** | Rate limiting on Redis decided in Phase 5 (ADR) |
 | Contracts | **Contract first** (ADR-0008): JSON Schema per event + AsyncAPI, OpenAPI per provider service, all in `contracts/`. Each service generates its own classes: **jsonschema2pojo** (events), **quarkus-openapi-generator** (REST clients and server interfaces) | No shared DTO jar. Schema registry (Apicurio) in a later phase |
 | Observability | **OpenTelemetry** (`quarkus-opentelemetry`), Micrometer; **`grafana/otel-lgtm`** image for development (Grafana, Tempo, Loki, Prometheus in one container) | Traces, metrics and logs across the whole system |
@@ -241,6 +241,7 @@ Each phase ends with something working, an updated README and at least one ADR.
 ### Phase 0: Foundation
 - Repo, Maven multi-module build with Quarkus, `CLAUDE.md`, ADR-0001
 - Hexagonal, use case and CQRS rules as ArchUnit fitness functions
+- Service boundary enforcement (ADR-0008): libs group and allowlist, ArchUnit service and library rules, one Postgres login per service
 - `infra/compose`: Kafka (KRaft), Kafka UI, Postgres, Redis, Kafka Connect + Debezium, Temporal + Temporal UI, otel-lgtm, Toxiproxy
 - GitHub Actions: build, test, ArchUnit, frontend lint/build
 - Angular skeleton with a Phaser scene that renders a placeholder court
@@ -248,7 +249,6 @@ Each phase ends with something working, an updated README and at least one ADR.
 - **Done when:** `docker compose up` starts everything, and CI is green.
 
 ### Phase 1: Core domain, no saga yet
-- Service boundary enforcement (ADR-0008): libs group and allowlist, ArchUnit service-boundary and libs rules, one Postgres login per service
 - `booking-service`: courts and slots, single-player booking with a Redis hold and TTL: the first real hexagon (commands, queries, read model)
 - Outbox table + Debezium connector → `booking.events` topic
 - `contracts/`: first event schema (`BookingHeld`) and AsyncAPI file; generated event classes in producer and consumer

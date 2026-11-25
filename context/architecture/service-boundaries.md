@@ -3,11 +3,11 @@ type: Architecture Decision Summary
 title: Service boundaries, shared code and contracts
 description: What Deuce services may share (small technical libraries, schema files) and what they may not (domain code, DTO jars, databases), and how this is enforced.
 tags: [architecture, microservices, contracts, shared-library, pact]
-status: draft
+status: stable
 resource: ../../docs/adr/0008-service-boundaries-and-reuse.md
 generated:
   by: claude-code/claude-opus-5-5
-  at: "2026-11-25T18:00:00Z"
+  at: "2026-11-25T19:00:00Z"
 ---
 
 # What is shared
@@ -39,4 +39,4 @@ generated:
 - Postgres: one login per service, limited to its own database.
 - Kafka: one owning producer per topic; ACLs in phase 6.
 
-Status: decided; enforcement starts in phase 1, HTTP contracts and Pact in phase 2. See [architecture rules](architecture-rules.md) for what is enforced today.
+Status: the Maven, ArchUnit and Postgres rules are enforced; `contracts/` and `libs/inbox` come in phase 1, HTTP contracts and Pact in phase 2. Details in [architecture rules](architecture-rules.md).

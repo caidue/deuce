@@ -1,6 +1,6 @@
 # 0008: Service boundaries, shared code and contracts
 
-- Status: accepted (enforcement and contracts are implemented step by step, see "Rollout")
+- Status: accepted (enforcement implemented; contracts follow in phases 1 and 2, see "Rollout")
 - Date: 2026-11-25
 
 ## Context
@@ -46,12 +46,12 @@ Option 4.
 |---|---|
 | Maven | Services never depend on services (exists). Libraries get their own group `io.github.caidue.deuce.libs` and a `libs/pom.xml` parent that bans every service artifact. Services may only use allowlisted libraries, each in a fixed scope (`test-support` only in `test`). |
 | ArchUnit | Every class of a service module lives under `io.github.caidue.deuce.<service>..` and never references another service's package (a custom import option scans only the module's own classes, so copied classes are caught). Libraries contain no `domain` or `application` packages and never reference a service. Contract classes are used only in adapters. The endpoint rule also recognises methods that implement a generated, annotated JAX-RS interface. |
-| Postgres | One login per service (`booking_app`, …) that may only connect to its own database. |
+| Postgres | One login per service (`booking_app`, …) that owns its database and may connect to nothing else. notification-service gets a database for its inbox table. |
 | Kafka | A topic has one owning producer (`<owner>.events`), via one Debezium connector per service. Kafka ACLs when deploying to Kubernetes (phase 6). |
 
 ## Rollout
 
-- Maven, ArchUnit and Postgres rules: before or with phase 1.
+- Maven, ArchUnit and Postgres rules: **done** before phase 1. `libs/pom.xml` and the allowlist in `services/pom.xml`; `BoundaryRules` with `ModuleClasses` in every `ArchitectureTest`; `CONTRACT_CLASSES_STAY_IN_ADAPTERS` and interface-aware endpoints in `DeuceArchitectureRules`; logins in `infra/compose/postgres/init/01-databases.sql`. Library code lives under `io.github.caidue.deuce.lib..`.
 - `contracts/` with the first event (`booking.events`), the event generator setup and `libs/inbox`: phase 1.
 - OpenAPI contracts for player-service and payment-service, generated clients and interfaces, and the first Pact tests: phase 2.
 

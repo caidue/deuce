@@ -6,7 +6,7 @@ tags: [operations, local, docker]
 status: stable
 generated:
   by: claude-code/claude-opus-5-5
-  at: "2026-11-25T16:30:00Z"
+  at: "2026-11-25T19:00:00Z"
 ---
 
 # Prerequisites
@@ -20,6 +20,10 @@ Docker with Compose v2, JDK 25 (for example Temurin 25; Maven itself is download
 3. Build and test backend: `./mvnw verify`
 4. Run a service in dev mode: `./mvnw -pl services/booking-service quarkus:dev` (Dev Services start the containers it needs; press `r` to rerun tests)
 5. Frontend: `cd frontend && nvm use && npm ci && npm start`, then open http://localhost:4200
+
+# Database logins
+
+Init scripts only run on an empty volume. To add the per-service logins to an existing instance, apply the idempotent script: `docker compose -f infra/compose/compose.yaml exec -T postgres psql -U deuce -d postgres < infra/compose/postgres/init/01-databases.sql`
 
 # Reset
 

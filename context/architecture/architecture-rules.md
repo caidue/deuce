@@ -7,7 +7,7 @@ status: stable
 resource: ../../libs/test-support/src/main/java/io/github/caidue/deuce/testsupport/DeuceArchitectureRules.java
 generated:
   by: claude-code/claude-opus-5-5
-  at: "2026-11-25T16:30:00Z"
+  at: "2026-11-25T19:00:00Z"
 ---
 
 # Build rules
@@ -15,9 +15,21 @@ generated:
 | Rule | Enforced by | Why |
 |---|---|---|
 | A service must not depend on another service | Maven Enforcer `bannedDependencies` in `services/pom.xml` | Services communicate only via REST, Kafka or Temporal |
+| Services use only allowlisted libraries, in a fixed scope | Maven Enforcer allowlist in `services/pom.xml` | No shared domain code sneaks in as a "common" lib |
+| A library must not depend on a service | Maven Enforcer in `libs/pom.xml` | Libraries stay reusable and technical |
+| A service only reaches its own database | One Postgres login per service | Database per service holds at runtime |
 | Maven ≥ 3.9.6 and JDK 25 | Maven Enforcer in the root `pom.xml` | Clear error instead of odd compile failures |
 
-# ArchUnit rules (`DeuceArchitectureRules`)
+# ArchUnit boundary rules (`BoundaryRules`)
+
+| Rule | Why |
+|---|---|
+| `BoundaryRules.service("<package>")` | Every class of the module lives under `io.github.caidue.deuce.<package>..` (catches classes copied from another service) and never references another service's package |
+| `BoundaryRules.library()` | Library classes live under `io.github.caidue.deuce.lib..`, contain no `domain` or `application` packages, and never reference a service |
+
+Both import the module's `target/classes` by location (`ModuleClasses`), not by package, so classes in unexpected packages are seen too.
+
+# ArchUnit hexagon rules (`DeuceArchitectureRules`)
 
 | Rule | Why |
 |---|---|
@@ -25,7 +37,8 @@ generated:
 | `DOMAIN_IS_PLAIN_JAVA` | Domain only uses `java..` and itself |
 | `APPLICATION_USES_ONLY_STANDARD_APIS` | Application layer only uses CDI, `@Transactional`, logging besides Java and the domain |
 | `INBOUND_ADAPTERS_GO_THROUGH_APPLICATION_SERVICES` | Inbound adapters never use ports |
-| `EACH_ENDPOINT_CALLS_ONE_APPLICATION_SERVICE` | Every REST or Kafka `@Incoming` method calls exactly one use case or query handler |
+| `EACH_ENDPOINT_CALLS_ONE_APPLICATION_SERVICE` | Every REST or Kafka `@Incoming` method calls exactly one use case or query handler; also resource methods that implement a generated, annotated JAX-RS interface |
+| `CONTRACT_CLASSES_STAY_IN_ADAPTERS` | Classes in `..contract..` packages live in adapters and only adapters use them |
 | `USE_CASES_HANDLE_THEIR_OWN_COMMAND` | `XyzUseCase` has one public method `handle(XyzCommand)` |
 | `QUERY_HANDLERS_HANDLE_THEIR_OWN_QUERY` | `XyzQueryHandler` has one public method `handle(XyzQuery)` |
 | `COMMANDS_AND_QUERIES_ARE_RECORDS` | Messages are immutable |
@@ -37,11 +50,11 @@ generated:
 
 Background: [hexagonal architecture](hexagonal-architecture.md) and [CQRS](cqrs.md).
 
-Every service has an `ArchitectureTest` that runs all rules. Rules allow empty packages, so they hold from the first commit.
+Every service has an `ArchitectureTest` that runs the boundary rule for its package and all hexagon rules; `libs/test-support` runs the library rule on itself. Rules allow empty packages, so they hold from the first commit.
 
 # Testing the rules
 
-`DeuceArchitectureRulesTest` in `libs/test-support` checks the rules themselves: a reference hexagon (`fixtures.good`) must pass every rule, and each package in `fixtures.bad` breaks one rule that must report it. Known gap: calls inside lambdas are not attributed to the endpoint method, so endpoint methods stay imperative.
+`DeuceArchitectureRulesTest` and `BoundaryRulesTest` in `libs/test-support` check the rules themselves: a reference hexagon (`fixtures.good`) must pass every rule, each package in `fixtures.bad` breaks one rule that must report it, and `fixtures.boundary` holds clean and broken service and library scenarios. Known gap: calls inside lambdas are not attributed to the endpoint method, so endpoint methods stay imperative.
 
 # Adding a rule
 

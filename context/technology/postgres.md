@@ -7,15 +7,15 @@ status: stable
 resource: ../../infra/compose/compose.yaml
 generated:
   by: claude-code/claude-opus-5-5
-  at: "2026-11-25T15:30:00Z"
+  at: "2026-11-25T19:00:00Z"
 ---
 
 # Setup
 
-One instance, user `deuce` (local development only), port 5432. Databases `booking`, `player`, `payment`, `lab` are created by `infra/compose/postgres/init/01-databases.sql`. Started with `wal_level=logical` so [Debezium](debezium.md) can read the write-ahead log.
+One instance, port 5432. `infra/compose/postgres/init/01-databases.sql` creates one database and one login per service: `booking`, `player`, `payment`, `notification` (inbox), `lab`, owned by `booking_app`, `player_app`, … (password = login name, local development only). A login can connect only to its own database. The admin user is `deuce`. Started with `wal_level=logical` so [Debezium](debezium.md) can read the write-ahead log.
 
 # Rules
 
-- A service only connects to its own database. No cross-database queries.
+- A service only connects to its own database, with its own login. Postgres rejects anything else (`permission denied for database`).
 - Schema migrations with Flyway, inside each service (from phase 1).
 - Outbox tables live in the same database as the business tables, so both are written in one transaction.

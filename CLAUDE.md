@@ -17,7 +17,8 @@ cd frontend && npx ng test --watch=false              # frontend tests (Vitest)
 ## Layout
 
 - `services/*`: Quarkus 3.33 LTS services (Java 25). Base package `io.github.caidue.deuce.<service>`.
-- `libs/test-support`: shared ArchUnit rules (`DeuceArchitectureRules`) plus a reference hexagon and broken fixtures in its tests.
+- `libs/*`: small technical libraries, group `io.github.caidue.deuce.libs`, package `io.github.caidue.deuce.lib.<name>`. `libs/test-support`: ArchUnit rules (`DeuceArchitectureRules`, `BoundaryRules`, `ModuleClasses`) plus a reference hexagon and broken fixtures in its tests.
+- Every service has an `ArchitectureTest` with `@AnalyzeClasses(locations = ModuleClasses.class)`, `BoundaryRules.service("<package>")` and `DeuceArchitectureRules`. A new service copies it.
 - `pom.xml`: Quarkus BOM and all backend versions. `services/pom.xml`: common extensions and the service isolation rule. Container image versions are pinned in `infra/compose/compose.yaml`.
 - `frontend`: Angular 22 + Phaser 4. Phaser renders only the world (`src/app/world`), Angular renders all panels.
 - `context/`: OKF v0.3 knowledge base. `docs/adr/`: architecture decisions.
@@ -30,7 +31,8 @@ cd frontend && npx ng test --watch=false              # frontend tests (Vitest)
 - Application services never call each other; only inbound adapters call them; endpoints never touch ports.
 - CQRS on one database (ADR 0007): the write side uses aggregates + Hibernate entities, the read side plain SQL into views and never touches the domain.
 - Ports: `application.command.port` (write), `application.query.port` (read). No package cycles.
-- Service boundaries (ADR 0008): no shared kernel, no shared DTO jar, no shared service. Shared libs only if technical and allowlisted in `services/pom.xml` (`test-support`, `inbox`, later `saga-telemetry`).
+- Service boundaries (ADR 0008): no shared kernel, no shared DTO jar, no shared service. Shared libs only if technical and allowlisted in `services/pom.xml` (`test-support` in test scope; `inbox` and `saga-telemetry` when they exist).
+- Each service uses only its own Postgres login (`<service>_app`) and database.
 - Contracts first: change the schema in `contracts/` (JSON Schema for events, OpenAPI for HTTP), then regenerate. Generated contract classes live in `adapter..contract` packages and are only used by adapters. Consumers ignore unknown fields; breaking changes get a new versioned schema.
 - Prefer established libraries for mechanisms (Debezium outbox + `debezium-quarkus-outbox`, Temporal, SmallRye Fault Tolerance, Quarkus Redis client). Saga steps, compensations and idempotency rules are written by hand on purpose.
 - New significant decision → new ADR from `docs/adr/0000-template.md`.

@@ -6,7 +6,7 @@ tags: [architecture, services]
 status: stable
 generated:
   by: claude-code/claude-opus-5-5
-  at: "2026-11-25T18:00:00Z"
+  at: "2026-11-25T19:00:00Z"
 ---
 
 # Services
@@ -34,6 +34,6 @@ All services are [Quarkus](../technology/quarkus.md) 3.33 LTS on Java 25 with a 
 
 # Data
 
-Each stateful service has its own database in one [Postgres](../technology/postgres.md) instance: `booking`, `player`, `payment`, `lab`.
+Each stateful service has its own database and login in one [Postgres](../technology/postgres.md) instance: `booking`, `player`, `payment`, `notification`, `lab`.
 
 Service boundaries will be justified in a dedicated ADR using the book's granularity disintegrators and integrators (phase 1).
