@@ -1,0 +1,59 @@
+openapi: 3.0.3
+info:
+  title: saga-orchestrator
+  version: 1.0.0
+  description: Runs orchestrated sagas on Temporal. Consumers - booking-service.
+servers:
+  - url: http://localhost:8104
+paths:
+  /sagas/epic:
+    post:
+      operationId: runEpic
+      tags: [Sagas]
+      description: Runs the doubles booking as an Epic saga (sync, atomic, orchestrated) and waits for the outcome. Starting twice with the same booking id joins the running saga.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/DoublesSagaRequest'}
+      responses:
+        '200':
+          description: Finished, confirmed or failed
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/SagaOutcome'}
+        '504':
+          description: Still running when the wait ended (type SAGA_TIMEOUT); it completes in the background
+          content:
+            application/problem+json:
+              schema: {$ref: '#/components/schemas/Problem'}
+components:
+  schemas:
+    DoublesSagaRequest:
+      type: object
+      required: [bookingId, courtId, startsAt, playerIds]
+      properties:
+        bookingId: {type: string, format: uuid}
+        courtId: {type: string}
+        startsAt: {type: string, format: date-time}
+        playerIds:
+          type: array
+          minItems: 4
+          maxItems: 4
+          items: {type: string}
+    SagaOutcome:
+      type: object
+      required: [bookingId, status]
+      properties:
+        bookingId: {type: string, format: uuid}
+        status: {type: string, description: 'CONFIRMED or FAILED'}
+        failureReason: {type: string}
+    Problem:
+      type: object
+      description: RFC 9457 problem details. type is a stable machine-readable code.
+      required: [type, status]
+      properties:
+        type: {type: string}
+        title: {type: string}
+        status: {type: integer}
+        detail: {type: string}

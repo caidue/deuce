@@ -1,0 +1,121 @@
+openapi: 3.0.3
+info:
+  title: booking-service (internal)
+  version: 1.0.0
+  description: Saga participant API of booking-service. Consumers - saga-orchestrator (Epic). Every call is idempotent per booking id. The public booking API for the UI is not part of this contract.
+servers:
+  - url: http://localhost:8101
+paths:
+  /internal/doubles-bookings:
+    post:
+      operationId: holdDoubles
+      tags: [DoublesBookings]
+      description: Holds the slot for four players and creates the pending booking. Repeating the call with the same booking id returns the existing hold.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/DoublesHoldRequest'}
+      responses:
+        '200':
+          description: Held
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/DoublesHold'}
+        '400':
+          description: Invalid slot or players
+          content:
+            application/problem+json:
+              schema: {$ref: '#/components/schemas/Problem'}
+        '409':
+          description: Slot held or booked by someone else (type SLOT_HELD or SLOT_BOOKED)
+          content:
+            application/problem+json:
+              schema: {$ref: '#/components/schemas/Problem'}
+  /internal/doubles-bookings/{bookingId}/confirmation:
+    parameters:
+      - {name: bookingId, in: path, required: true, schema: {type: string, format: uuid}}
+    post:
+      operationId: confirmDoubles
+      tags: [DoublesBookings]
+      responses:
+        '200':
+          description: Confirmed (or confirmed before)
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/DoublesStatus'}
+        '409':
+          description: Cannot be confirmed (type HOLD_EXPIRED or INVALID_STATE); the booking is FAILED and its hold released
+          content:
+            application/problem+json:
+              schema: {$ref: '#/components/schemas/Problem'}
+  /internal/doubles-bookings/{bookingId}/failure:
+    parameters:
+      - {name: bookingId, in: path, required: true, schema: {type: string, format: uuid}}
+    post:
+      operationId: failDoubles
+      tags: [DoublesBookings]
+      description: Marks the booking FAILED and releases its hold (compensation). Succeeds also if it failed before.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/DoublesFailure'}
+      responses:
+        '200':
+          description: Failed
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/DoublesStatus'}
+components:
+  schemas:
+    DoublesHoldRequest:
+      type: object
+      required: [bookingId, sagaType, courtId, startsAt, playerIds]
+      properties:
+        bookingId: {type: string, format: uuid}
+        sagaType: {type: string}
+        courtId: {type: string}
+        startsAt: {type: string, format: date-time}
+        playerIds:
+          type: array
+          minItems: 4
+          maxItems: 4
+          items: {type: string}
+    DoublesHold:
+      type: object
+      required: [bookingId, holdExpiresAt, priceCents, shares]
+      properties:
+        bookingId: {type: string, format: uuid}
+        holdExpiresAt: {type: string, format: date-time}
+        priceCents: {type: integer}
+        shares:
+          type: array
+          items: {$ref: '#/components/schemas/Share'}
+    Share:
+      type: object
+      required: [playerId, amountCents]
+      properties:
+        playerId: {type: string}
+        amountCents: {type: integer}
+    DoublesFailure:
+      type: object
+      required: [reason]
+      properties:
+        reason: {type: string}
+    DoublesStatus:
+      type: object
+      required: [bookingId, status]
+      properties:
+        bookingId: {type: string, format: uuid}
+        status: {type: string, description: 'PENDING, CONFIRMED or FAILED'}
+        failureReason: {type: string}
+    Problem:
+      type: object
+      description: RFC 9457 problem details. type is a stable machine-readable code.
+      required: [type, status]
+      properties:
+        type: {type: string}
+        title: {type: string}
+        status: {type: integer}
+        detail: {type: string}

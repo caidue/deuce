@@ -1,0 +1,121 @@
+openapi: 3.0.3
+info:
+  title: player-service
+  version: 1.0.0
+  description: Players, memberships and booking quotas. Consumers - saga-orchestrator (Epic). Every write is idempotent per booking.
+servers:
+  - url: http://localhost:8102
+paths:
+  /players:
+    get:
+      operationId: listPlayers
+      tags: [Players]
+      responses:
+        '200':
+          description: All players
+          content:
+            application/json:
+              schema:
+                type: array
+                items: {$ref: '#/components/schemas/Player'}
+  /players/{playerId}:
+    parameters:
+      - {name: playerId, in: path, required: true, schema: {type: string}}
+    put:
+      operationId: registerPlayer
+      tags: [Players]
+      description: Registers a player or changes the membership (admin and tests).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/PlayerRegistration'}
+      responses:
+        '204':
+          description: Registered
+  /quota-reservations:
+    post:
+      operationId: reserveQuota
+      tags: [QuotaReservations]
+      description: Reserves one booking of quota for every player, all or nothing. Repeating the call for the same booking returns the same result.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/QuotaReservationRequest'}
+      responses:
+        '200':
+          description: Reserved
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/QuotaReservation'}
+        '409':
+          description: A player may not book (type UNKNOWN_PLAYER, NO_MEMBERSHIP or QUOTA_EXCEEDED); nothing was reserved
+          content:
+            application/problem+json:
+              schema: {$ref: '#/components/schemas/Problem'}
+  /quota-reservations/{bookingId}:
+    parameters:
+      - {name: bookingId, in: path, required: true, schema: {type: string, format: uuid}}
+    get:
+      operationId: getQuotaReservation
+      tags: [QuotaReservations]
+      responses:
+        '200':
+          description: The reservation
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/QuotaReservation'}
+        '404':
+          description: No active reservation for the booking
+    delete:
+      operationId: releaseQuota
+      tags: [QuotaReservations]
+      description: Releases the booking's reservation (compensation). Succeeds also if there is none.
+      responses:
+        '204':
+          description: Released or nothing to release
+components:
+  schemas:
+    Player:
+      type: object
+      required: [id, name, membership, maxOpenBookings, openBookings]
+      properties:
+        id: {type: string}
+        name: {type: string}
+        membership: {type: string, description: 'MEMBER, GUEST or NONE'}
+        maxOpenBookings: {type: integer}
+        openBookings: {type: integer}
+    PlayerRegistration:
+      type: object
+      required: [name, membership]
+      properties:
+        name: {type: string}
+        membership: {type: string, description: 'MEMBER, GUEST or NONE'}
+    QuotaReservationRequest:
+      type: object
+      required: [bookingId, playerIds, sagaType]
+      properties:
+        bookingId: {type: string, format: uuid}
+        sagaType: {type: string, description: "Saga variant that asks; carried into the QuotaReserved and QuotaRejected events"}
+        playerIds:
+          type: array
+          minItems: 1
+          items: {type: string}
+    QuotaReservation:
+      type: object
+      required: [bookingId, playerIds]
+      properties:
+        bookingId: {type: string, format: uuid}
+        playerIds:
+          type: array
+          items: {type: string}
+    Problem:
+      type: object
+      description: RFC 9457 problem details. type is a stable machine-readable code.
+      required: [type, status]
+      properties:
+        type: {type: string}
+        title: {type: string}
+        status: {type: integer}
+        detail: {type: string}

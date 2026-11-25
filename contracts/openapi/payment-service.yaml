@@ -1,0 +1,127 @@
+openapi: 3.0.3
+info:
+  title: payment-service
+  version: 1.0.0
+  description: Charges and refunds against a simulated payment provider. Consumers - saga-orchestrator (Epic), lab. Charges are idempotent per Idempotency-Key, refunds per booking.
+servers:
+  - url: http://localhost:8103
+paths:
+  /charges:
+    post:
+      operationId: charge
+      tags: [Charges]
+      parameters:
+        - {name: Idempotency-Key, in: header, required: true, schema: {type: string, minLength: 1}, description: 'Same key, same result: a retried charge is never captured twice'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/ChargeRequest'}
+      responses:
+        '200':
+          description: Captured
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Charge'}
+        '402':
+          description: Declined by the payment provider (type PAYMENT_DECLINED)
+          content:
+            application/problem+json:
+              schema: {$ref: '#/components/schemas/Problem'}
+    get:
+      operationId: listCharges
+      tags: [Charges]
+      parameters:
+        - {name: bookingId, in: query, required: true, schema: {type: string, format: uuid}}
+      responses:
+        '200':
+          description: Charges of the booking, including refunded and declined ones
+          content:
+            application/json:
+              schema:
+                type: array
+                items: {$ref: '#/components/schemas/Charge'}
+  /refunds:
+    post:
+      operationId: refund
+      tags: [Refunds]
+      description: Refunds every captured charge of the booking (compensation). Succeeds also if there is nothing to refund.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/RefundRequest'}
+      responses:
+        '200':
+          description: Refunded
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Refund'}
+  /psp/faults:
+    get:
+      operationId: getFaults
+      tags: [Faults]
+      responses:
+        '200':
+          description: Current fault settings of the simulated provider
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Faults'}
+    put:
+      operationId: setFaults
+      tags: [Faults]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/Faults'}
+      responses:
+        '204':
+          description: Applied
+components:
+  schemas:
+    ChargeRequest:
+      type: object
+      required: [bookingId, playerId, amountCents]
+      properties:
+        bookingId: {type: string, format: uuid}
+        playerId: {type: string}
+        amountCents: {type: integer, minimum: 1}
+    Charge:
+      type: object
+      required: [id, bookingId, playerId, amountCents, status]
+      properties:
+        id: {type: string, format: uuid}
+        bookingId: {type: string, format: uuid}
+        playerId: {type: string}
+        amountCents: {type: integer}
+        status: {type: string, description: 'CAPTURED, DECLINED or REFUNDED'}
+    RefundRequest:
+      type: object
+      required: [bookingId]
+      properties:
+        bookingId: {type: string, format: uuid}
+    Refund:
+      type: object
+      required: [bookingId, refundedCharges]
+      properties:
+        bookingId: {type: string, format: uuid}
+        refundedCharges: {type: integer}
+    Faults:
+      type: object
+      required: [declinedPlayers, delayMillis]
+      properties:
+        declinedPlayers:
+          type: array
+          description: The provider declines every charge for these players
+          items: {type: string}
+        delayMillis: {type: integer, minimum: 0, description: Added to every provider call}
+    Problem:
+      type: object
+      description: RFC 9457 problem details. type is a stable machine-readable code.
+      required: [type, status]
+      properties:
+        type: {type: string}
+        title: {type: string}
+        status: {type: integer}
+        detail: {type: string}
