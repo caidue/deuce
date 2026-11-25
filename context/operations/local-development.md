@@ -6,19 +6,19 @@ tags: [operations, local, docker]
 status: stable
 generated:
   by: claude-code/claude-opus-5-5
-  at: "2026-11-25T15:30:00Z"
+  at: "2026-11-25T16:30:00Z"
 ---
 
 # Prerequisites
 
-Docker with Compose v2, a JDK to run Gradle (Java 25 is downloaded automatically through the toolchain), Node 24 (`nvm use` in `frontend/`). About 4 GB of free RAM for the stack.
+Docker with Compose v2, JDK 25 (for example Temurin 25; Maven itself is downloaded by `./mvnw`), Node 24 (`nvm use` in `frontend/`). About 4 GB of free RAM for the stack.
 
 # Steps
 
 1. Start infrastructure: `docker compose -f infra/compose/compose.yaml up -d`
 2. Check health: `docker compose -f infra/compose/compose.yaml ps` (kafka, postgres, redis, connect report healthy)
-3. Build and test backend: `./gradlew build`
-4. Run a service: `./gradlew :services:booking-service:bootRun`
+3. Build and test backend: `./mvnw verify`
+4. Run a service in dev mode: `./mvnw -pl services/booking-service quarkus:dev` (Dev Services start the containers it needs; press `r` to rerun tests)
 5. Frontend: `cd frontend && nvm use && npm ci && npm start`, then open http://localhost:4200
 
 # Reset

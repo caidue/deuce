@@ -2,5 +2,7 @@
 
 * [Service landscape](service-landscape.md) - The services, what each owns, and how they communicate
 * [Saga variants](saga-variants.md) - The 8 sagas from Software Architecture: The Hard Parts and how Deuce implements them
+* [Hexagonal architecture](hexagonal-architecture.md) - Ports and adapters inside each service, one use case per endpoint
+* [CQRS](cqrs.md) - Separate write and read models on the same database
 * [Architecture rules](architecture-rules.md) - Fitness functions enforced by the build
 * [Visual metaphor](visual-metaphor.md) - How the pixel town in the UI maps to system components

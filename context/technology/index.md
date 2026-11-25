@@ -1,6 +1,8 @@
 # Technology
 
 * [Tech stack](tech-stack.md) - All technologies with pinned versions and where versions are defined
+* [Quarkus](quarkus.md) - Java framework for all backend services
+* [Maven build](maven.md) - Multi-module build, wrapper and enforcer rules
 * [Kafka](kafka.md) - Event backbone for async sagas and fan-out
 * [Postgres](postgres.md) - One database per service, logical replication for CDC
 * [Redis](redis.md) - Slot holds with TTL, availability cache, rate limiting

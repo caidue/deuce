@@ -7,7 +7,7 @@ status: stable
 resource: http://localhost:8083
 generated:
   by: claude-code/claude-opus-5-5
-  at: "2026-11-25T15:30:00Z"
+  at: "2026-11-25T16:30:00Z"
 ---
 
 # Why
@@ -20,4 +20,8 @@ Kafka Connect with Debezium 3.7 at `http://localhost:8083`. Uses the Outbox Even
 
 # Alternatives considered
 
-Spring Modulith event externalization (in-process, no extra infrastructure). Debezium was chosen to learn CDC and keep publishing outside the service process.
+Publishing from the service process (for example a polling publisher). Debezium was chosen to learn CDC and keep publishing outside the service process.
+
+# Write side in the services
+
+Services insert outbox rows through Debezium's Quarkus outbox extension if it supports Quarkus 4 by phase 1, otherwise through a plain outbox entity in the persistence adapter (ADR 0005).

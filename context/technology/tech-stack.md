@@ -6,22 +6,22 @@ tags: [technology, versions]
 status: stable
 generated:
   by: claude-code/claude-opus-5-5
-  at: "2026-11-25T15:30:00Z"
+  at: "2026-11-25T16:30:00Z"
 ---
 
 # Backend
 
-Defined in `gradle/libs.versions.toml` and `buildSrc`.
+Defined in the root `pom.xml` (see [Maven build](maven.md)); most library versions come from the Quarkus BOM.
 
 | Technology | Version |
 |---|---|
-| Java (toolchain, auto-provisioned) | 25 LTS |
-| Gradle (wrapper) | 9.9.2 |
-| Spring Boot | 4.2.0 |
-| Spring Cloud (gateway) | 2026.0.0 |
+| Java (JDK must be installed) | 25 LTS |
+| Maven (wrapper) | 3.9.16 |
+| [Quarkus](quarkus.md) platform BOM | 4.0.1 |
+| JUnit (from the Quarkus BOM) | 6.1 |
 | ArchUnit | 1.5.1 |
 
-Planned for later phases: Temporal Java SDK 1.41, Resilience4j 2.4 (`resilience4j-spring-boot4`), Redisson 4.8, Testcontainers 2.0.
+Planned for later phases: Quarkiverse `quarkus-temporal` 4.0.0 (Temporal SDK 1.40), Quarkus LangChain4j 2.0 (currently CR), Quarkus MCP Server 2.1. Debezium's Quarkus outbox extension 3.7 targets Quarkus 3.33; check Quarkus 4 support in phase 1 (ADR 0005).
 
 # Infrastructure
 

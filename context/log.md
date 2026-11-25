@@ -2,4 +2,6 @@
 
 ## 2026-11-25
 
+**Switched** the backend to Quarkus and Maven, with hexagonal services, one use case per endpoint and CQRS on one database (ADRs 0005–0007).
+
 **Created** the knowledge base with domain, architecture, technology, operations and conventions sections (phase 0).
