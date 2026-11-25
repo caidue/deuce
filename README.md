@@ -12,20 +12,20 @@ Deuce is a tennis and padel club booking platform, built to learn and show how d
 
 | Area | Technology |
 |---|---|
-| Backend | Java 25, Spring Boot 4.2, Spring Cloud Gateway, Gradle |
+| Backend | Java 25, Quarkus 4, Maven; hexagonal services, one use case per endpoint, CQRS on one database |
 | Messaging | Apache Kafka 4 (KRaft), Debezium outbox (CDC) |
 | Sagas | Temporal (orchestrated), Kafka choreography |
 | Data | PostgreSQL 18 (database per service), Redis 8 |
 | Observability | OpenTelemetry, Grafana, Tempo, Loki, Prometheus |
 | Fault injection | Toxiproxy |
-| Testing | JUnit 5, Testcontainers, ArchUnit |
+| Testing | JUnit 6, Quarkus Dev Services, ArchUnit fitness functions |
 | Frontend | Angular 22, Phaser 4, CC0 placeholder pixel art |
 
 ## Quick start
 
 ```bash
 docker compose -f infra/compose/compose.yaml up -d
-./gradlew build
+./mvnw verify          # needs JDK 25
 cd frontend && npm ci && npm start
 ```
 

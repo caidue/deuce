@@ -8,26 +8,29 @@ Read first: `context/index.md` (knowledge base), `docs/PLAN.md` (phases), `docs/
 
 ```bash
 docker compose -f infra/compose/compose.yaml up -d   # infrastructure
-./gradlew build                                       # backend: compile, tests, ArchUnit, service isolation
-./gradlew :services:booking-service:bootRun           # run one service
+./mvnw verify                                         # backend (JDK 25): compile, tests, ArchUnit, service isolation
+./mvnw -pl services/booking-service quarkus:dev       # run one service in dev mode (Dev Services start containers)
 cd frontend && nvm use && npm ci && npm start         # frontend on :4200 (Node 24)
 cd frontend && npx ng test --watch=false              # frontend tests (Vitest)
 ```
 
 ## Layout
 
-- `services/*`: Spring Boot 4 services (Java 25). Base package `io.github.caidue.deuce.<service>`.
-- `libs/test-support`: shared ArchUnit rules (`DeuceArchitectureRules`).
-- `buildSrc`: convention plugins `deuce.java-conventions`, `deuce.spring-service`.
-- `gradle/libs.versions.toml`: all backend versions. Container image versions are pinned in `infra/compose/compose.yaml`.
+- `services/*`: Quarkus 4 services (Java 25). Base package `io.github.caidue.deuce.<service>`.
+- `libs/test-support`: shared ArchUnit rules (`DeuceArchitectureRules`) plus a reference hexagon and broken fixtures in its tests.
+- `pom.xml`: Quarkus BOM and all backend versions. `services/pom.xml`: common extensions and the service isolation rule. Container image versions are pinned in `infra/compose/compose.yaml`.
 - `frontend`: Angular 22 + Phaser 4. Phaser renders only the world (`src/app/world`), Angular renders all panels.
 - `context/`: OKF v0.3 knowledge base. `docs/adr/`: architecture decisions.
 
 ## Rules
 
-- Services never depend on other services' code (enforced by `verifyServiceIsolation`). They talk via REST, Kafka or Temporal.
-- Package layers per service: `api` → `application` → `domain` ← `infrastructure`. `domain` stays framework-free (ArchUnit).
-- Prefer established libraries for mechanisms (Debezium outbox, Temporal, Resilience4j, Redisson). Saga steps, compensations and idempotency rules are written by hand on purpose.
+- Services never depend on other services' code (Maven Enforcer in `services/pom.xml`). They talk via REST, Kafka or Temporal.
+- Hexagon per service (ADR 0006): `domain` (plain Java) ← `application` ← `adapter.in` / `adapter.out`.
+- One endpoint = one command record + one use case (`XyzCommand` + `XyzUseCase` in `application.command`, single public `handle(XyzCommand)`). Reads: `XyzQuery` + `XyzQueryHandler` in `application.query`, views in `application.query.view`.
+- Application services never call each other; only inbound adapters call them; endpoints never touch ports.
+- CQRS on one database (ADR 0007): the write side uses aggregates + Hibernate entities, the read side plain SQL into views and never touches the domain.
+- Ports: `application.command.port` (write), `application.query.port` (read). No package cycles.
+- Prefer established libraries for mechanisms (Debezium outbox, Temporal, SmallRye Fault Tolerance, Quarkus Redis client). Saga steps, compensations and idempotency rules are written by hand on purpose.
 - New significant decision → new ADR from `docs/adr/0000-template.md`.
 - Pixel art: original or CC0 only, recorded in `frontend/public/assets/pixel/CREDITS.md`. Nothing copied from existing games.
 

@@ -13,7 +13,7 @@
 | Distributed systems and sagas | One flow implemented as all 8 saga variants, switchable per request, compared with real measurements |
 | Redis, Kafka, Postgres | Each one solves a real problem in the domain (see §4); none is there just for show |
 | DevOps | Docker Compose → local k3s → home server/VPS with Helm, Argo CD and OpenTofu; observability on OpenTelemetry and Grafana |
-| AI-agent engineering | Repo built to work well with coding agents (CLAUDE.md, ADRs as context); later an SRE agent (Spring AI + MCP) with an incident benchmark |
+| AI-agent engineering | Repo built to work well with coding agents (CLAUDE.md, ADRs as context); later an SRE agent (LangChain4j + MCP) with an incident benchmark |
 
 **Non-goals:** a monolith vs microservices comparison, event sourcing (no flow needs to replay history), production-grade auth or real payments.
 
@@ -28,23 +28,46 @@
 ### Backend (Java)
 | Concern | Choice | Notes |
 |---|---|---|
-| Language / framework | **Java 25 (LTS)**, **Spring Boot 4** | Virtual threads enabled |
-| Build | **Gradle** (Kotlin DSL), multi-project, version catalog | One monorepo |
-| Messaging | **Apache Kafka 4.x (KRaft, no ZooKeeper)** + **Spring for Apache Kafka** | Kafka UI: `kafbat/kafka-ui` |
-| Transactional outbox | **Debezium Outbox Event Router** on Kafka Connect (CDC from Postgres) | Services only insert into an `outbox` table in the same transaction; Debezium publishes the rows to Kafka. Alternative considered (ADR): Spring Modulith event externalization |
+| Language / framework | **Java 25 (LTS)**, **Quarkus 4** | Blocking endpoints on virtual threads (`@RunOnVirtualThread`). Dev Services start containers for tests and dev mode |
+| Build | **Maven** (wrapper, 3.9), multi-module, Quarkus BOM in the root POM | One monorepo. Maven Enforcer guards the build environment and service isolation |
+| Service architecture | **Hexagonal** (ports and adapters), **one use case + one command per endpoint**, **CQRS on the same database** | See §2.1, ADR-0006, ADR-0007. Enforced by ArchUnit |
+| Messaging | **Apache Kafka 4.x (KRaft, no ZooKeeper)** + **Quarkus Messaging Kafka** (SmallRye Reactive Messaging) | Kafka UI: `kafbat/kafka-ui` |
+| Transactional outbox | **Debezium Outbox Event Router** on Kafka Connect (CDC from Postgres) | Services only insert into an `outbox` table in the same transaction; Debezium publishes the rows to Kafka. The write side uses Debezium's Quarkus outbox extension if it supports Quarkus 4 by Phase 1, otherwise a plain outbox entity |
 | Idempotent consumer (inbox) | `processed_message` table with a unique constraint | A few lines per service. It is the one mechanism we write ourselves, on purpose |
-| Saga orchestration | **Temporal** (Java SDK + Spring Boot starter) | Durable orchestrator for the orchestrated variants. Alternatives considered (ADR): Camunda 8 (licence), Axon (event-sourcing focus), hand-rolled state machine |
-| Sync calls | Spring `RestClient` / HTTP interface clients | |
-| Resilience | **Resilience4j** | Retry, circuit breaker, timeout, bulkhead |
-| Redis | **Redis 8** + Spring Data Redis; **Redisson** for locks and rate limiters | Valkey can replace Redis without code changes |
-| Database | **PostgreSQL 18**, one database per service in one instance; **Flyway**; Spring Data JPA | `wal_level=logical` for Debezium |
-| API gateway | **Spring Cloud Gateway** (Server WebMVC) | |
+| Saga orchestration | **Temporal** (Java SDK + Quarkiverse `quarkus-temporal`) | Durable orchestrator for the orchestrated variants. Alternatives considered (ADR): Camunda 8 (licence), Axon (event-sourcing focus), hand-rolled state machine |
+| Sync calls | **Quarkus REST Client** (declarative interfaces) | Lives in outbound adapters only |
+| Resilience | **SmallRye Fault Tolerance** (MicroProfile) | Retry, circuit breaker, timeout, bulkhead |
+| Redis | **Redis 8** + **Quarkus Redis client** | Holds with `SET NX PX`. Valkey can replace Redis without code changes |
+| Database | **PostgreSQL 18**, one database per service in one instance; **Flyway**; **Hibernate ORM** for the write model, plain SQL projections for the read model | `wal_level=logical` for Debezium |
+| API gateway | Quarkus service with **Vert.x HTTP Proxy** | Rate limiting on Redis decided in Phase 5 (ADR) |
 | Event contracts | CloudEvents envelope, JSON payloads; JSON Schema in `contracts/` | Schema registry (Apicurio) in a later phase |
-| Observability | **OpenTelemetry** (Spring Boot starter / Java agent), Micrometer; **`grafana/otel-lgtm`** image for development (Grafana, Tempo, Loki, Prometheus in one container) | Traces, metrics and logs across the whole system |
+| Observability | **OpenTelemetry** (`quarkus-opentelemetry`), Micrometer; **`grafana/otel-lgtm`** image for development (Grafana, Tempo, Loki, Prometheus in one container) | Traces, metrics and logs across the whole system |
 | Fault injection | **Toxiproxy** (network faults) + fault flags in the simulated payment provider | |
-| Testing | JUnit 5, **Testcontainers** (Kafka, Postgres, Redis, Toxiproxy), Awaitility, **ArchUnit**, **Pact** (contract tests) | |
+| Testing | JUnit 6, `@QuarkusTest` + REST Assured, **Dev Services / Testcontainers** (Kafka, Postgres, Redis, Toxiproxy), Awaitility, **ArchUnit**, **Pact** (contract tests) | |
 | Load | **Gatling** (Java DSL) for benchmarks; a small built-in scenario runner for interactive demos | |
-| AI (later phase) | **Spring AI** with an Anthropic model + MCP | SRE agent |
+| AI (later phase) | **Quarkus LangChain4j** with an Anthropic model + **Quarkus MCP Server** | SRE agent |
+
+### 2.1 Inside a service: hexagon, one use case per endpoint, CQRS
+
+```
+io.github.caidue.deuce.<service>
+├── domain/                     aggregates, value objects, domain events. Plain Java only
+├── application/
+│   ├── command/                HoldCourtCommand (record) + HoldCourtUseCase: one pair per write endpoint
+│   │   └── port/               write-side ports: BookingRepository, CourtHolds, OutboxEvents …
+│   └── query/                  GetBookingQuery (record) + GetBookingQueryHandler: one pair per read endpoint
+│       ├── view/               read models returned to adapters (records)
+│       └── port/               read-side ports: BookingReadModel …
+└── adapter/
+    ├── in/                     rest/, messaging/ (Kafka), temporal/ (activities): driving adapters
+    └── out/                    persistence/, redis/, messaging/, rest/: driven adapters
+```
+
+- **One endpoint → one command (or query) → one application service** with a single public `handle(...)` method. Kafka `@Incoming` methods follow the same rule.
+- **Application services never call each other.** Shared behaviour goes into the domain or behind a port.
+- **CQRS on one database:** commands load and save aggregates through Hibernate entities in the persistence adapter. Queries skip the domain and read views or read tables with plain SQL from the same Postgres database, so reads are strongly consistent with writes. The two sides share no classes.
+- **Domain is plain Java.** The application layer may use only CDI, `@Transactional` and logging.
+- All of this is checked by `DeuceArchitectureRules` (ArchUnit) in every service. `libs/test-support` contains a reference hexagon and one broken fixture per rule.
 
 ### Frontend (Angular)
 | Concern | Choice |
@@ -71,7 +94,7 @@ A tennis/padel club platform: courts, players, bookings, split payments, weather
 | `notification-service` | Messages to players (simulated) | Pure Kafka consumer |
 | `weather-service` | Simulated weather feed → `RainStarted` events | Kafka producer, triggers mass compensation |
 | `lab-service` | Scenario runner, fault controls, telemetry collection, run recording, SSE stream to the UI | Consumes all topics, Toxiproxy API |
-| `gateway` | Routing, rate limiting (Redis), admin token for the lab | Spring Cloud Gateway |
+| `gateway` | Routing, rate limiting (Redis), admin token for the lab | Quarkus + Vert.x HTTP Proxy, no hexagon (no domain) |
 | *(phase 5)* `tournament-service`, `coaching-service` | Tournaments with waitlists; coach lessons and payouts | Redis sorted sets, multi-party payouts |
 
 ADR-0002 explains these boundaries using the book's **granularity disintegrators** (reasons to split a service) and **integrators** (reasons to keep it together). Example: payment is split out because of fault tolerance and its separate change rate. Player and membership stay together because they share transactions.
@@ -82,7 +105,7 @@ ADR-0002 explains these boundaries using the book's **granularity disintegrators
 
 | Problem in the domain | Technology / pattern |
 |---|---|
-| Sunday 10:00, 200 players want 12 courts | Redis `SET NX PX` slot holds, Redisson rate limiter at the gateway |
+| Sunday 10:00, 200 players want 12 courts | Redis `SET NX PX` slot holds, Redis-backed rate limiter at the gateway |
 | A hold must expire if payment never completes | Redis TTL + Temporal timer / scheduled sweep |
 | Booking state changes must reach other services without losing events | Transactional outbox + Debezium → Kafka |
 | Kafka delivers at least once | Idempotent consumers (inbox table), idempotency keys at the PSP |
@@ -185,7 +208,7 @@ deuce/
 ├── libs/
 │   ├── messaging/            # Kafka config, idempotent consumer, outbox entity
 │   ├── saga-telemetry/       # emits SagaStep events for the lab
-│   └── test-support/         # shared Testcontainers setup
+│   └── test-support/         # ArchUnit rules (hexagon, CQRS, use cases) + shared test setup
 ├── services/
 │   ├── gateway/
 │   ├── booking-service/
@@ -202,9 +225,9 @@ deuce/
 │   ├── compose/              # docker-compose.yml, debezium connector JSON, toxiproxy.json
 │   ├── k8s/                  # Helm charts (phase 6)
 │   └── tofu/                 # OpenTofu for the VPS (phase 6)
-├── build.gradle.kts
-├── settings.gradle.kts
-└── gradle/libs.versions.toml
+├── pom.xml                   # root POM: Quarkus BOM, plugin versions, enforcer
+├── services/pom.xml          # parent of all services: common extensions, service isolation rule
+└── mvnw, .mvn/               # Maven wrapper
 ```
 
 ADR to write early: **shared `libs/` vs. contracts only.** The book discusses the coupling a shared library creates. Decision: share only infrastructure code and JSON Schemas, never domain classes.
@@ -216,7 +239,8 @@ ADR to write early: **shared `libs/` vs. contracts only.** The book discusses th
 Each phase ends with something working, an updated README and at least one ADR.
 
 ### Phase 0: Foundation
-- Repo, Gradle multi-project, version catalog, `CLAUDE.md`, ADR-0001
+- Repo, Maven multi-module build with Quarkus, `CLAUDE.md`, ADR-0001
+- Hexagonal, use case and CQRS rules as ArchUnit fitness functions
 - `infra/compose`: Kafka (KRaft), Kafka UI, Postgres, Redis, Kafka Connect + Debezium, Temporal + Temporal UI, otel-lgtm, Toxiproxy
 - GitHub Actions: build, test, ArchUnit, frontend lint/build
 - Angular skeleton with a Phaser scene that renders a placeholder court
@@ -224,7 +248,7 @@ Each phase ends with something working, an updated README and at least one ADR.
 - **Done when:** `docker compose up` starts everything, and CI is green.
 
 ### Phase 1: Core domain, no saga yet
-- `booking-service`: courts and slots, single-player booking with a Redis hold and TTL
+- `booking-service`: courts and slots, single-player booking with a Redis hold and TTL: the first real hexagon (commands, queries, read model)
 - Outbox table + Debezium connector → `booking.events` topic
 - `notification-service` consumes idempotently
 - Tracing visible end to end in Grafana
@@ -254,13 +278,13 @@ Each phase ends with something working, an updated README and at least one ADR.
 - Schema registry (Apicurio) and Pact contract tests
 
 ### Phase 6: Deployment
-- Dockerfiles (layered jars / Jib), Helm charts, local k3s (k3d)
+- Container images (Quarkus Jib extension; native builds as an experiment), Helm charts, local k3s (k3d)
 - Home server (old MacBook) as staging via Argo CD; access through Cloudflare Tunnel
 - Optional VPS as production with OpenTofu + cloud-init; public replay-only mode
 
 ### Phase 7: AI-agent layer
 - MCP server exposing read-only tools: traces, metrics, logs, Kafka lag, saga state
-- SRE agent (Spring AI) diagnoses injected faults and proposes fixes; a human approves before anything changes
+- SRE agent (Quarkus LangChain4j) diagnoses injected faults and proposes fixes; a human approves before anything changes
 - **Incident benchmark:** the lab's fault injector produces incidents with known causes → score accuracy, time, cost and unsafe actions; results go in the README
 
 ### Phase 8: Write-ups

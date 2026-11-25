@@ -1,7 +1,7 @@
 # 0002: Monorepo with isolated service modules
 
 - Status: accepted
-- Date: 2026-11-25
+- Date: 2026-11-25 (enforcement moved from Gradle to Maven, see [0005](0005-quarkus-and-maven.md))
 
 ## Context
 
@@ -10,12 +10,12 @@ Deuce has 8 backend services, shared test tooling and an Angular frontend, devel
 ## Options
 
 1. One repository per service
-2. Monorepo, Gradle multi-project, services may depend on each other
-3. Monorepo, Gradle multi-project, services may **not** depend on each other; only infrastructure libraries are shared
+2. Monorepo, multi-module build, services may depend on each other
+3. Monorepo, multi-module build, services may **not** depend on each other; only infrastructure libraries are shared
 
 ## Decision
 
-Option 3. Services live in `services/*`, shared infrastructure code in `libs/*`. A build-level fitness function (`verifyServiceIsolation`, part of `check`) fails the build if a service declares a dependency on another service. Services communicate only via REST, Kafka or Temporal. Event contracts will be shared as JSON Schemas in `contracts/`, not as Java domain classes.
+Option 3. Services live in `services/*`, shared infrastructure code in `libs/*`. A build-level fitness function fails the build if a service depends on another service: a Maven Enforcer `bannedDependencies` rule in `services/pom.xml` bans the `io.github.caidue.deuce.services` group, so it also catches transitive dependencies. Services communicate only via REST, Kafka or Temporal. Event contracts will be shared as JSON Schemas in `contracts/`, not as Java domain classes.
 
 ## Consequences
 
