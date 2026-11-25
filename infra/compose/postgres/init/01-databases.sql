@@ -1,4 +1,4 @@
--- One database and one login per service (ADR 0003, ADR 0008).
+-- One database and one login per service (ADR 0003, ADR 0008), plus a login for Debezium.
 -- Each login owns its database and can connect to nothing else, so a service cannot read
 -- another service's tables even by mistake. Passwords equal the login names: local development only.
 -- The script is idempotent, so it can also be applied to an existing instance:
@@ -28,3 +28,15 @@ FROM unnest(ARRAY['booking', 'player', 'payment', 'notification', 'lab']) AS ser
 
 -- No service needs the maintenance database either.
 REVOKE CONNECT ON DATABASE postgres FROM PUBLIC;
+
+-- Debezium (ADR 0004): may stream changes, connect to databases that have an outbox, and read
+-- the outbox table itself (granted by each service's migration). It reads no other table.
+DO $$
+BEGIN
+    IF NOT EXISTS (SELECT FROM pg_roles WHERE rolname = 'debezium') THEN
+        CREATE ROLE debezium LOGIN REPLICATION PASSWORD 'debezium';
+    END IF;
+END
+$$;
+
+GRANT CONNECT ON DATABASE booking TO debezium;

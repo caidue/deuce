@@ -23,6 +23,8 @@ services:
       KAFKA_SHARE_COORDINATOR_STATE_TOPIC_REPLICATION_FACTOR: 1
       KAFKA_SHARE_COORDINATOR_STATE_TOPIC_MIN_ISR: 1
       KAFKA_GROUP_INITIAL_REBALANCE_DELAY_MS: 0
+      # Topics are created by their owner (Debezium connector settings topic.creation.*), never by accident.
+      KAFKA_AUTO_CREATE_TOPICS_ENABLE: "false"
     volumes:
       - kafka-data:/var/lib/kafka/data
     healthcheck:
@@ -85,6 +87,19 @@ services:
       interval: 10s
       timeout: 5s
       retries: 20
+
+  # Registers the connectors in ./debezium and keeps restarting them until each service's outbox exists.
+  connect-init:
+    image: quay.io/debezium/connect:3.7.1.Final
+    entrypoint: ["/debezium/register-connectors.sh"]
+    environment:
+      CONNECT_URL: http://connect:8083
+    volumes:
+      - ./debezium:/debezium:ro
+    depends_on:
+      connect:
+        condition: service_healthy
+    restart: on-failure
 
   redis:
     image: redis:8.8.4
