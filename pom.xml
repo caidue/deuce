@@ -12,7 +12,7 @@
     <description>Tennis club booking platform for learning distributed sagas.</description>
 
     <modules>
-        <module>libs/test-support</module>
+        <module>libs</module>
         <module>services</module>
     </modules>
 
@@ -44,7 +44,7 @@
                 <version>${archunit.version}</version>
             </dependency>
             <dependency>
-                <groupId>io.github.caidue.deuce</groupId>
+                <groupId>io.github.caidue.deuce.libs</groupId>
                 <artifactId>test-support</artifactId>
                 <version>${project.version}</version>
             </dependency>

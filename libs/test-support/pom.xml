@@ -5,15 +5,14 @@
     <modelVersion>4.0.0</modelVersion>
 
     <parent>
-        <groupId>io.github.caidue.deuce</groupId>
-        <artifactId>deuce-parent</artifactId>
+        <groupId>io.github.caidue.deuce.libs</groupId>
+        <artifactId>libs-parent</artifactId>
         <version>0.1.0-SNAPSHOT</version>
-        <relativePath>../../pom.xml</relativePath>
     </parent>
 
     <artifactId>test-support</artifactId>
     <name>Deuce test support</name>
-    <description>Shared ArchUnit rules: hexagonal architecture, CQRS and one use case per endpoint.</description>
+    <description>Shared ArchUnit rules: service boundaries, hexagonal architecture, CQRS and one use case per endpoint.</description>
 
     <dependencies>
         <dependency>
@@ -35,6 +34,11 @@
         <dependency>
             <groupId>jakarta.enterprise</groupId>
             <artifactId>jakarta.enterprise.cdi-api</artifactId>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
+            <groupId>io.smallrye.reactive</groupId>
+            <artifactId>smallrye-reactive-messaging-api</artifactId>
             <scope>test</scope>
         </dependency>
         <dependency>

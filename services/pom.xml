@@ -52,7 +52,7 @@
             <scope>test</scope>
         </dependency>
         <dependency>
-            <groupId>io.github.caidue.deuce</groupId>
+            <groupId>io.github.caidue.deuce.libs</groupId>
             <artifactId>test-support</artifactId>
             <scope>test</scope>
         </dependency>
@@ -68,7 +68,8 @@
                 <groupId>org.apache.maven.plugins</groupId>
                 <artifactId>maven-enforcer-plugin</artifactId>
                 <executions>
-                    <!-- Fitness function: a service never depends on another service's code (ADR 0002). -->
+                    <!-- Fitness functions (ADR 0002, ADR 0008): a service never depends on another service,
+                         and only uses shared libraries from this allowlist, in the listed scope. -->
                     <execution>
                         <id>enforce-service-isolation</id>
                         <goals>
@@ -81,6 +82,26 @@
                                         <exclude>io.github.caidue.deuce.services:*</exclude>
                                     </excludes>
                                     <message>Services must not depend on other services. Talk over REST, Kafka or Temporal.</message>
+                                </bannedDependencies>
+                            </rules>
+                        </configuration>
+                    </execution>
+                    <execution>
+                        <id>enforce-library-allowlist</id>
+                        <goals>
+                            <goal>enforce</goal>
+                        </goals>
+                        <configuration>
+                            <rules>
+                                <bannedDependencies>
+                                    <excludes>
+                                        <exclude>io.github.caidue.deuce.libs:*</exclude>
+                                    </excludes>
+                                    <!-- Allowlist: groupId:artifactId:version:type:scope -->
+                                    <includes>
+                                        <include>io.github.caidue.deuce.libs:test-support:*:jar:test</include>
+                                    </includes>
+                                    <message>Only allowlisted shared libraries in their fixed scope (ADR 0008). Shared domain code is not allowed.</message>
                                 </bannedDependencies>
                             </rules>
                         </configuration>
