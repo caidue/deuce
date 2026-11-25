@@ -12,7 +12,11 @@ import io.github.caidue.deuce.booking.domain.BookingEvent.BookingConfirmed;
 import io.github.caidue.deuce.booking.domain.BookingEvent.BookingHeld;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.enterprise.event.Event;
+import io.opentelemetry.api.trace.propagation.W3CTraceContextPropagator;
+import io.opentelemetry.context.Context;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
 /**
  * Maps domain events to the contracts in contracts/events/booking and writes them to the outbox table
@@ -60,8 +64,14 @@ class OutboxBookingEventPublisher implements BookingEventPublisher {
                     .withEndsAt(cancelled.slot().endsAt())
                     .withOccurredAt(cancelled.occurredAt());
         };
-        return new BookingOutboxEvent(
-                event.bookingId().toString(), eventType(event), event.occurredAt(), json.valueToTree(payload));
+        return new BookingOutboxEvent(event.bookingId().toString(), eventType(event), event.occurredAt(),
+                json.valueToTree(payload), currentTraceparent());
+    }
+
+    private static String currentTraceparent() {
+        Map<String, String> carrier = new HashMap<>();
+        W3CTraceContextPropagator.getInstance().inject(Context.current(), carrier, Map::put);
+        return carrier.get("traceparent");
     }
 
     static String eventType(BookingEvent event) {

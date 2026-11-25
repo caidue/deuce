@@ -6,8 +6,9 @@ info:
   version: 0.1.0
   description: |
     Every topic has one owning service, which publishes through its transactional outbox and Debezium.
-    Each message carries two headers set by the Debezium outbox event router:
-    `id` (unique event id, used by consumers to deduplicate) and `eventType` (`<Event>.v<n>`).
+    Each message carries headers set by the Debezium outbox event router:
+    `id` (unique event id, used by consumers to deduplicate), `eventType` (`<Event>.v<n>`)
+    and, if the event was caused inside a trace, `traceparent` (W3C trace context).
     Consumers ignore unknown fields and event types they do not handle.
 
 defaultContentType: application/json
@@ -75,3 +76,6 @@ components:
         eventType:
           type: string
           description: Contract name and major version, e.g. BookingHeld.v1.
+        traceparent:
+          type: string
+          description: W3C trace context of the request that caused the event (optional).
