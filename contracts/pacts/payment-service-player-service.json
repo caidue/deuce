@@ -1,0 +1,75 @@
+{
+  "consumer": {
+    "name": "payment-service"
+  },
+  "messages": [
+    {
+      "contents": {
+        "bookingId": "3b8d1f0a-6c2e-4f7a-8d9b-1e2f3a4b5c6d",
+        "occurredAt": "2026-11-25T10:00:00.123456Z",
+        "playerIds": [
+          "ana",
+          "ana",
+          "ana",
+          "ana"
+        ],
+        "sagaType": "anthology"
+      },
+      "description": "a QuotaReserved event of the Anthology saga",
+      "matchingRules": {
+        "body": {
+          "$.bookingId": {
+            "combine": "AND",
+            "matchers": [
+              {
+                "match": "regex",
+                "regex": "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}"
+              }
+            ]
+          },
+          "$.occurredAt": {
+            "combine": "AND",
+            "matchers": [
+              {
+                "match": "regex",
+                "regex": "\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?Z"
+              }
+            ]
+          },
+          "$.playerIds": {
+            "combine": "AND",
+            "matchers": [
+              {
+                "match": "type",
+                "min": 1
+              }
+            ]
+          },
+          "$.playerIds[*]": {
+            "combine": "AND",
+            "matchers": [
+              {
+                "match": "type"
+              }
+            ]
+          }
+        }
+      },
+      "metaData": {
+        "contentType": "application/json",
+        "eventType": "QuotaReserved.v1"
+      }
+    }
+  ],
+  "metadata": {
+    "pact-jvm": {
+      "version": "4.7.7"
+    },
+    "pactSpecification": {
+      "version": "3.0.0"
+    }
+  },
+  "provider": {
+    "name": "player-service"
+  }
+}

@@ -33,7 +33,7 @@ class OutboxQuotaEventPublisher implements QuotaEventPublisher {
         events.forEach(event -> outbox.fire(toOutboxEvent(event)));
     }
 
-    private PlayerOutboxEvent toOutboxEvent(QuotaEvent event) {
+    PlayerOutboxEvent toOutboxEvent(QuotaEvent event) {
         return switch (event) {
             case QuotaReserved reserved -> outboxEvent(event, "QuotaReserved.v1", new QuotaReservedV1()
                     .withBookingId(reserved.bookingId())

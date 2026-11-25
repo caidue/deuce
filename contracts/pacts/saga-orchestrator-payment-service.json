@@ -1,0 +1,213 @@
+{
+  "consumer": {
+    "name": "saga-orchestrator"
+  },
+  "interactions": [
+    {
+      "description": "a refund of every charge of a booking",
+      "request": {
+        "body": {
+          "bookingId": "6f1c9f3e-2b4a-4c55-9d9e-0b7e3b1f4a10"
+        },
+        "headers": {
+          "Content-Type": "application/json"
+        },
+        "matchingRules": {
+          "body": {
+            "$.bookingId": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "regex",
+                  "regex": "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}"
+                }
+              ]
+            }
+          }
+        },
+        "method": "POST",
+        "path": "/refunds"
+      },
+      "response": {
+        "body": {
+          "bookingId": "6f1c9f3e-2b4a-4c55-9d9e-0b7e3b1f4a10",
+          "refundedCharges": 0
+        },
+        "headers": {
+          "Content-Type": "application/json; charset=UTF-8"
+        },
+        "matchingRules": {
+          "body": {
+            "$.bookingId": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "regex",
+                  "regex": "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}"
+                }
+              ]
+            },
+            "$.refundedCharges": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "integer"
+                }
+              ]
+            }
+          },
+          "header": {
+            "Content-Type": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "regex",
+                  "regex": "application/json(;\\s?charset=[\\w\\-]+)?"
+                }
+              ]
+            }
+          }
+        },
+        "status": 200
+      }
+    },
+    {
+      "description": "a charge for one share",
+      "providerStates": [
+        {
+          "name": "the payment provider accepts every charge"
+        }
+      ],
+      "request": {
+        "body": {
+          "amountCents": 600,
+          "bookingId": "6f1c9f3e-2b4a-4c55-9d9e-0b7e3b1f4a10",
+          "playerId": "ana"
+        },
+        "headers": {
+          "Content-Type": "application/json",
+          "Idempotency-Key": "6f1c9f3e-2b4a-4c55-9d9e-0b7e3b1f4a10:ana"
+        },
+        "matchingRules": {
+          "body": {
+            "$.amountCents": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "integer"
+                }
+              ]
+            },
+            "$.bookingId": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "regex",
+                  "regex": "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}"
+                }
+              ]
+            }
+          }
+        },
+        "method": "POST",
+        "path": "/charges"
+      },
+      "response": {
+        "body": {
+          "id": "0d6e2f43-8c1a-4e2b-9a57-3c4f5e6a7b81",
+          "status": "CAPTURED"
+        },
+        "headers": {
+          "Content-Type": "application/json; charset=UTF-8"
+        },
+        "matchingRules": {
+          "body": {
+            "$.id": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "regex",
+                  "regex": "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}"
+                }
+              ]
+            }
+          },
+          "header": {
+            "Content-Type": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "regex",
+                  "regex": "application/json(;\\s?charset=[\\w\\-]+)?"
+                }
+              ]
+            }
+          }
+        },
+        "status": 200
+      }
+    },
+    {
+      "description": "a charge the provider declines",
+      "providerStates": [
+        {
+          "name": "the payment provider declines player broke"
+        }
+      ],
+      "request": {
+        "body": {
+          "amountCents": 600,
+          "bookingId": "6f1c9f3e-2b4a-4c55-9d9e-0b7e3b1f4a10",
+          "playerId": "broke"
+        },
+        "headers": {
+          "Content-Type": "application/json",
+          "Idempotency-Key": "6f1c9f3e-2b4a-4c55-9d9e-0b7e3b1f4a10:broke"
+        },
+        "matchingRules": {
+          "body": {
+            "$.amountCents": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "integer"
+                }
+              ]
+            },
+            "$.bookingId": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "regex",
+                  "regex": "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}"
+                }
+              ]
+            }
+          }
+        },
+        "method": "POST",
+        "path": "/charges"
+      },
+      "response": {
+        "body": {
+          "type": "PAYMENT_DECLINED"
+        },
+        "headers": {
+          "Content-Type": "application/problem+json"
+        },
+        "status": 402
+      }
+    }
+  ],
+  "metadata": {
+    "pact-jvm": {
+      "version": "4.7.7"
+    },
+    "pactSpecification": {
+      "version": "3.0.0"
+    }
+  },
+  "provider": {
+    "name": "payment-service"
+  }
+}

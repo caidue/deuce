@@ -22,8 +22,11 @@ jobs:
           distribution: temurin
           java-version: 25
           cache: maven
-      - name: Build, test, architecture rules
+      - name: Build, test, architecture rules, Pact, system tests
         run: ./mvnw -B -ntp verify
+      - name: Pact files are committed
+        # Consumers regenerate their pacts during the build; providers verify the committed ones (ADR 0008).
+        run: git diff --exit-code contracts/pacts
 
   frontend:
     runs-on: ubuntu-latest

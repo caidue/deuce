@@ -1,0 +1,54 @@
+package io.github.caidue.deuce.payment.adapter;
+
+import static io.github.caidue.deuce.payment.adapter.ChargesApiTest.faults;
+
+import au.com.dius.pact.provider.junit5.HttpTestTarget;
+import au.com.dius.pact.provider.junit5.PactVerificationContext;
+import au.com.dius.pact.provider.junit5.PactVerificationInvocationContextProvider;
+import au.com.dius.pact.provider.junitsupport.Provider;
+import au.com.dius.pact.provider.junitsupport.State;
+import au.com.dius.pact.provider.junitsupport.loader.PactFolder;
+import io.quarkus.test.junit.QuarkusTest;
+import io.restassured.RestAssured;
+import java.util.List;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.TestTemplate;
+import org.junit.jupiter.api.extension.ExtendWith;
+
+/**
+ * Provider side of the consumer-driven contracts (ADR 0008): replays every interaction that consumers recorded in
+ * contracts/pacts/*-payment-service.json against the running service. A consumer that starts relying on
+ * something payment-service does not do fails this build.
+ */
+@QuarkusTest
+@Provider("payment-service")
+@PactFolder("../../contracts/pacts")
+class PaymentServicePactVerificationTest {
+
+    @BeforeEach
+    void target(PactVerificationContext context) {
+        context.setTarget(new HttpTestTarget("localhost", RestAssured.port));
+    }
+
+    @AfterEach
+    void noFaults() {
+        faults(List.of(), 0);
+    }
+
+    @TestTemplate
+    @ExtendWith(PactVerificationInvocationContextProvider.class)
+    void honoursTheConsumersContract(PactVerificationContext context) {
+        context.verifyInteraction();
+    }
+
+    @State("the payment provider accepts every charge")
+    void acceptsEveryCharge() {
+        faults(List.of(), 0);
+    }
+
+    @State("the payment provider declines player broke")
+    void declinesBroke() {
+        faults(List.of("broke"), 0);
+    }
+}
