@@ -15,6 +15,9 @@ import org.eclipse.microprofile.rest.client.inject.RestClient;
 class RestPlayerRegistry implements PlayerRegistry {
 
     private static final List<String> NAMES = List.of("ana", "ben", "carla", "dan");
+    /** Sixteen entrants of a tournament run (ADR 0019). */
+    private static final List<String> ENTRANTS = List.of("ana", "ben", "carla", "dan", "eva", "finn", "greta", "hugo",
+            "ida", "jonas", "kim", "lena", "mats", "nora", "otto", "pia");
 
     private final PlayersApi playersApi;
     private final QuotaReservationsApi quota;
@@ -33,6 +36,20 @@ class RestPlayerRegistry implements PlayerRegistry {
             String id = "lab-%s-%s".formatted(run, name);
             playersApi.registerPlayer(id, new PlayerRegistration().name(capitalize(name) + " (lab " + run + ")")
                     .membership(memberships.get(i)));
+            ids.add(id);
+        }
+        return ids;
+    }
+
+    @Override
+    public List<String> registerRated(UUID runId, List<Integer> ratings) {
+        String run = runId.toString().substring(0, 8);
+        List<String> ids = new ArrayList<>();
+        for (int i = 0; i < ratings.size(); i++) {
+            String name = ENTRANTS.get(i % ENTRANTS.size()) + (i < ENTRANTS.size() ? "" : String.valueOf(i));
+            String id = "lab-%s-%s".formatted(run, name);
+            playersApi.registerPlayer(id, new PlayerRegistration().name(capitalize(name) + " (lab " + run + ")")
+                    .membership("MEMBER").rating(ratings.get(i)));
             ids.add(id);
         }
         return ids;

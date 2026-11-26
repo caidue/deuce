@@ -10,6 +10,7 @@ import java.util.List;
 import java.util.Map;
 import org.awaitility.Awaitility;
 import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 
@@ -114,6 +115,42 @@ class LabRunSystemTest {
         assertThat(recording.getList("run.invariants.holds", Boolean.class)).hasSize(7).containsOnly(true);
         assertThat(recording.getString("run.invariants.find { it.name == 'each court goes to one group' }.detail"))
                 .startsWith("4 groups won [clay-1, clay-2, indoor-1, padel-1]");
+    }
+
+    /**
+     * Lessons (ADR 0018, ADR 0019): the lab books a lesson against the real coaching-, booking- and payment-service and
+     * follows the saga from coaching-service's steps. An unreachable coach delays only the coach's payout; a declined
+     * card gives the confirmed court back with nothing to refund.
+     */
+    @ParameterizedTest(name = "{0}")
+    @ValueSource(strings = {"LESSON_COACH_UNREACHABLE", "LESSON_DECLINED"})
+    void playsALesson(String scenario) {
+        JsonPath recording = play(scenario, "lesson");
+
+        assertThat(recording.getString("run.status")).as(recording.getString("run.error")).isEqualTo("FINISHED");
+        assertThat(recording.getList("run.invariants.holds", Boolean.class)).as(recording.getString("run.invariants"))
+                .isNotEmpty().containsOnly(true);
+        List<String> steps = recording.getList("steps.step", String.class);
+        if (scenario.equals("LESSON_DECLINED")) {
+            assertThat(recording.getString("run.outcome")).isEqualTo("FAILED");
+            assertThat(steps).containsSubsequence("CHARGE_LESSON", "CANCEL_BOOKING", "RELEASE_COACH");
+        } else {
+            assertThat(recording.getString("run.outcome")).isEqualTo("SETTLED");
+            assertThat(steps).containsSubsequence("RESERVE_COACH", "HOLD_SLOT", "CONFIRM_BOOKING", "CHARGE_LESSON",
+                    "SETTLE_LESSON").doesNotContain("CANCEL_BOOKING");
+            assertThat(recording.getList("run.faults.kind", String.class)).containsExactly("UNREACHABLE");
+        }
+    }
+
+    /** A tournament's entries (ADR 0017, ADR 0019): sixteen members at once, a draw of eight, one withdrawal. */
+    @Test
+    void playsATournamentsEntries() {
+        JsonPath recording = play("TOURNAMENT_ENTRIES", "tournament");
+
+        assertThat(recording.getString("run.status")).as(recording.getString("run.error")).isEqualTo("FINISHED");
+        assertThat(recording.getString("run.outcome")).isEqualTo("DRAWN");
+        assertThat(recording.getList("run.invariants.holds", Boolean.class)).as(recording.getString("run.invariants"))
+                .hasSize(3).containsOnly(true);
     }
 
     private JsonPath play(String scenario, String sagaType) {

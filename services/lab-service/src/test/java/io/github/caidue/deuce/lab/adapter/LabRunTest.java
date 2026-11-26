@@ -81,6 +81,50 @@ class LabRunTest {
                 .body("size()", equalTo(recording.getList("steps").size()));
     }
 
+    @ParameterizedTest(name = "{0}")
+    @CsvSource({
+            "LESSON_COACH_UNREACHABLE, SETTLED, 0",
+            "LESSON_DECLINED,          FAILED,  2"})
+    void playsALessonAndChecksTheMoneyTheCourtAndThePivot(String scenario, String outcome, int compensations) {
+        String run = start(scenario, "lesson");
+
+        JsonPath recording = awaitFinished(run);
+
+        assertThat(recording.getString("run.sagaType")).isEqualTo("lesson");
+        assertThat(recording.getString("run.outcome")).isEqualTo(outcome);
+        assertThat(recording.getList("run.invariants.holds", Boolean.class)).isNotEmpty().containsOnly(true);
+        assertThat(recording.getList("run.invariants.name", String.class)).contains("nothing is undone after the pivot",
+                "the court matches the lesson");
+        assertThat(recording.getInt("run.metrics.compensations")).isEqualTo(compensations);
+        assertThat(recording.getList("steps.step", String.class)).startsWith("RESERVE_COACH", "HOLD_SLOT")
+                .contains(outcome.equals("SETTLED") ? "SETTLE_LESSON" : "RELEASE_COACH");
+        if (scenario.equals("LESSON_COACH_UNREACHABLE")) {
+            assertThat(recording.getList("run.faults.kind", String.class)).containsExactly("UNREACHABLE");
+            assertThat(recording.getList("run.invariants.name", String.class)).contains("the club is not held up by the coach");
+        }
+    }
+
+    @Test
+    void playsATournamentsEntriesAndStreamsTheBoard() throws Exception {
+        List<String> lines = new CopyOnWriteArrayList<>();
+        CompletableFuture<Void> reading = HttpClient.newHttpClient().sendAsync(HttpRequest.newBuilder(
+                        URI.create(stream.toString())).header("Accept", "text/event-stream").build(),
+                HttpResponse.BodyHandlers.ofLines()).thenAccept(response -> response.body().forEach(lines::add));
+        Thread.sleep(500);
+
+        JsonPath recording = awaitFinished(start("TOURNAMENT_ENTRIES", "epic"));
+
+        assertThat(recording.getString("run.sagaType")).isEqualTo("tournament");
+        assertThat(recording.getString("run.outcome")).isEqualTo("DRAWN");
+        assertThat(recording.getList("run.invariants.holds", Boolean.class)).hasSize(3).containsOnly(true);
+        Awaitility.await().atMost(Duration.ofSeconds(10)).untilAsserted(() -> assertThat(lines)
+                .anySatisfy(line -> assertThat(line).contains("\"type\":\"board\"", "\"change\":\"OPEN\""))
+                .anySatisfy(line -> assertThat(line).contains("\"type\":\"board\"", "\"change\":\"WAITLISTED\""))
+                .anySatisfy(line -> assertThat(line).contains("\"type\":\"board\"", "\"change\":\"WITHDRAWN\"")));
+        assertThat(lines.stream().filter(line -> line.contains("\"type\":\"board\"")).count()).isEqualTo(18);
+        reading.cancel(true);
+    }
+
     @Test
     void streamsStepsAndRunChangesLive() throws Exception {
         List<String> lines = new CopyOnWriteArrayList<>();

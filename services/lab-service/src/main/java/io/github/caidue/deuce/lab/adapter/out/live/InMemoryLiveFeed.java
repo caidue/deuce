@@ -1,5 +1,7 @@
 package io.github.caidue.deuce.lab.adapter.out.live;
 
+import io.github.caidue.deuce.lab.application.command.port.TournamentDesk;
+import io.github.caidue.deuce.lab.application.live.BoardUpdate;
 import io.github.caidue.deuce.lab.application.command.port.LiveUpdates;
 import io.github.caidue.deuce.lab.application.live.FaultUpdate;
 import io.github.caidue.deuce.lab.application.live.GateUpdate;
@@ -54,6 +56,16 @@ class InMemoryLiveFeed implements LiveUpdates, LiveFeed {
     @Override
     public void gate(String playerId, String courtId, int status) {
         publish(LiveEvent.gate(new GateUpdate(playerId, courtId, status), clock.instant()));
+    }
+
+    @Override
+    public void board(TournamentDesk.Board board, String playerId, String change) {
+        publish(LiveEvent.board(new BoardUpdate(board.name(), board.drawSize(), places(board.draw()),
+                places(board.waitlist()), playerId, change), clock.instant()));
+    }
+
+    private static List<BoardUpdate.Place> places(List<TournamentDesk.Place> places) {
+        return places.stream().map(p -> new BoardUpdate.Place(p.playerId(), p.rating())).toList();
     }
 
     @Override

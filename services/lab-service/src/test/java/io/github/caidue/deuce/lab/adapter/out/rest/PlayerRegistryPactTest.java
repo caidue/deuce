@@ -34,6 +34,18 @@ class PlayerRegistryPactTest {
     RestPlayerRegistry players;
 
     @Pact(consumer = "lab-service")
+    RequestResponsePact registerRated(PactDslWithProvider builder) {
+        return builder
+                .uponReceiving("the registration of a rated lab player")
+                .method("PUT").path("/players/lab-a1b2c3d4-ana")
+                .headers(Map.of("Content-Type", "application/json"))
+                .body(new PactDslJsonBody().stringValue("name", "Ana (lab a1b2c3d4)").stringValue("membership", "MEMBER")
+                        .integerType("rating", 1640))
+                .willRespondWith().status(204)
+                .toPact();
+    }
+
+    @Pact(consumer = "lab-service")
     RequestResponsePact register(PactDslWithProvider builder) {
         return builder
                 .uponReceiving("the registration of a lab player")
@@ -80,5 +92,11 @@ class PlayerRegistryPactTest {
     @PactTestFor(pactMethod = "released")
     void readsNotFoundAsReleased() {
         assertThat(players.quotaReserved(RELEASED)).isFalse();
+    }
+
+    @Test
+    @PactTestFor(pactMethod = "registerRated")
+    void registersRatedPlayers() {
+        assertThat(players.registerRated(RUN, List.of(1640))).containsExactly("lab-a1b2c3d4-ana");
     }
 }

@@ -51,6 +51,9 @@ public final class Run {
             "horror-story", "parallel", "anthology");
 
     public static Run queue(UUID id, Scenario scenario, String sagaType, Instant now) {
+        if (scenario.fixedSagaType().isPresent()) {
+            return new Run(id, scenario, scenario.fixedSagaType().get(), now);   // lessons and tournaments
+        }
         if (!SAGA_TYPES.contains(sagaType)) {
             throw new IllegalArgumentException("Unknown saga type " + sagaType + ", expected one of " + SAGA_TYPES);
         }

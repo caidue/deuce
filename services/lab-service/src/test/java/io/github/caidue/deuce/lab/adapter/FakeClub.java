@@ -2,6 +2,8 @@ package io.github.caidue.deuce.lab.adapter;
 
 import io.github.caidue.deuce.lab.application.command.port.BookingDesk;
 import io.github.caidue.deuce.lab.application.command.port.ClubGate;
+import io.github.caidue.deuce.lab.application.command.port.CoachingDesk;
+import io.github.caidue.deuce.lab.application.command.port.TournamentDesk;
 import io.github.caidue.deuce.lab.application.command.port.NetworkFaults;
 import io.github.caidue.deuce.lab.application.command.port.PaymentDesk;
 import io.github.caidue.deuce.lab.application.command.port.PlayerRegistry;
@@ -27,13 +29,15 @@ import org.apache.kafka.common.serialization.StringSerializer;
 import org.eclipse.microprofile.config.ConfigProvider;
 
 /**
- * Stands in for booking-, player-, payment- and weather-service and the gateway: plays a doubles saga in memory and reports its steps to
+ * Stands in for booking-, player-, payment-, weather-, coaching- and tournament-service and the gateway: plays a doubles
+ * saga, a lesson and an entry list in memory and reports the sagas' steps to
  * lab.saga-steps like the real participants would, so the lab's whole path (run, telemetry, metrics, invariants)
  * is tested without the other services.
  */
 @Mock
 @ApplicationScoped
-class FakeClub implements BookingDesk, PlayerRegistry, PaymentDesk, NetworkFaults, Weather, ClubGate {
+class FakeClub implements BookingDesk, PlayerRegistry, PaymentDesk, NetworkFaults, Weather, ClubGate, CoachingDesk,
+        TournamentDesk {
 
     private final Map<String, String> memberships = new ConcurrentHashMap<>();
     private final Map<UUID, Booking> bookings = new ConcurrentHashMap<>();
@@ -43,6 +47,13 @@ class FakeClub implements BookingDesk, PlayerRegistry, PaymentDesk, NetworkFault
     private final Map<String, UUID> holds = new ConcurrentHashMap<>();
     private final Map<String, java.util.concurrent.atomic.AtomicInteger> attemptsAtTheGate = new ConcurrentHashMap<>();
     private volatile List<String> declined = List.of();
+    private volatile List<String> unreachablePayees = List.of();
+    private final Map<String, Integer> ratings = new ConcurrentHashMap<>();
+    private final Map<UUID, Lesson> lessons = new ConcurrentHashMap<>();
+    private final Map<UUID, Long> captured = new ConcurrentHashMap<>();
+    private final Map<UUID, Long> paidOut = new ConcurrentHashMap<>();
+    private final java.util.Set<String> lessonCourts = ConcurrentHashMap.newKeySet();
+    private final Map<UUID, List<Place>> entryLists = new ConcurrentHashMap<>();
     private KafkaProducer<String, String> producer;
 
     @Override
@@ -57,8 +68,113 @@ class FakeClub implements BookingDesk, PlayerRegistry, PaymentDesk, NetworkFault
     }
 
     @Override
-    public void setFaults(List<String> declinedPlayers, int delayMillis) {
+    public List<String> registerRated(UUID runId, List<Integer> wanted) {
+        List<String> ids = new ArrayList<>();
+        for (Integer rating : wanted) {
+            String id = "fake-" + UUID.randomUUID();
+            memberships.put(id, "MEMBER");
+            ratings.put(id, rating);
+            ids.add(id);
+        }
+        return ids;
+    }
+
+    @Override
+    public void setFaults(List<String> declinedPlayers, int delayMillis, List<String> unreachable) {
         declined = List.copyOf(declinedPlayers);
+        unreachablePayees = List.copyOf(unreachable);
+    }
+
+    @Override
+    public long capturedCents(UUID bookingId) {
+        return captured.getOrDefault(bookingId, 0L);
+    }
+
+    @Override
+    public long paidOutCents(UUID reference) {
+        return paidOut.getOrDefault(reference, 0L);
+    }
+
+    // ---- coaching-service: the lesson saga in memory (ADR 0018), reported like coaching-service reports it ----
+
+    @Override
+    public Optional<Lesson> book(String coachId, String playerId, String courtId, Instant startsAt) {
+        UUID lesson = UUID.randomUUID();
+        UUID booking = UUID.randomUUID();
+        report(lesson, "lesson", "coaching-service", "RESERVE_COACH", false, false, null, playerId, 6000L);
+        report(lesson, "lesson", "coaching-service", "HOLD_SLOT", false, false, null, playerId, null);
+        report(lesson, "lesson", "coaching-service", "CONFIRM_BOOKING", false, false, null, null, null);
+        if (declined.contains(playerId)) {
+            report(lesson, "lesson", "coaching-service", "CHARGE_LESSON", false, true, "PAYMENT_DECLINED", playerId, 6000L);
+            report(lesson, "lesson", "coaching-service", "CANCEL_BOOKING", true, false, "PAYMENT_DECLINED", null, null);
+            report(lesson, "lesson", "coaching-service", "RELEASE_COACH", true, false, "PAYMENT_DECLINED", playerId, null);
+            lessons.put(lesson, new Lesson(lesson, "FAILED", "PAYMENT_DECLINED", booking, 6000));
+            return Optional.of(lessons.get(lesson));
+        }
+        report(lesson, "lesson", "coaching-service", "CHARGE_LESSON", false, false, null, playerId, 6000L);
+        captured.put(booking, 6000L);
+        lessonCourts.add(courtId + "@" + startsAt);
+        lessons.put(lesson, new Lesson(lesson, "BOOKED", null, booking, 6000));
+        payOut(lesson, "club", 1500);
+        Thread.ofVirtual().start(() -> {
+            while (unreachablePayees.contains("coach:" + coachId)) {
+                pauseBriefly();
+            }
+            payOut(lesson, "coach:" + coachId, 4500);
+            report(lesson, "lesson", "coaching-service", "SETTLE_LESSON", false, false, null, playerId, 6000L);
+            lessons.put(lesson, new Lesson(lesson, "SETTLED", null, booking, 6000));
+        });
+        return Optional.of(lessons.get(lesson));
+    }
+
+    private void payOut(UUID lesson, String payee, long cents) {
+        paidOut.merge(lesson, cents, Long::sum);
+        report(lesson, "lesson", "coaching-service", "PAY_OUT", false, false, null, payee, cents);
+    }
+
+    private static void pauseBriefly() {
+        try {
+            Thread.sleep(50);
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+        }
+    }
+
+    @Override
+    public Optional<Lesson> lesson(UUID lessonId) {
+        return Optional.ofNullable(lessons.get(lessonId));
+    }
+
+    // ---- tournament-service: an entry list in memory (ADR 0017) ----
+
+    @Override
+    public UUID announce(String name, Instant startsAt, int drawSize, Instant entriesCloseAt) {
+        UUID tournament = UUID.randomUUID();
+        entryLists.put(tournament, new CopyOnWriteArrayList<>());
+        return tournament;
+    }
+
+    @Override
+    public EntryAnswer enter(UUID tournamentId, String playerId) {
+        List<Place> list = entryLists.get(tournamentId);
+        synchronized (list) {
+            list.add(new Place(playerId, ratings.get(playerId)));
+            list.sort(java.util.Comparator.comparingInt(Place::rating).reversed());
+            int rank = list.indexOf(new Place(playerId, ratings.get(playerId))) + 1;
+            return rank <= 8 ? new EntryAnswer("IN_DRAW", rank) : new EntryAnswer("WAITLISTED", rank - 8);
+        }
+    }
+
+    @Override
+    public void withdraw(UUID tournamentId, String playerId) {
+        entryLists.get(tournamentId).removeIf(place -> place.playerId().equals(playerId));
+    }
+
+    @Override
+    public Board board(UUID tournamentId) {
+        List<Place> list = List.copyOf(entryLists.get(tournamentId));
+        return new Board("Fake Cup", 8, list.subList(0, Math.min(8, list.size())),
+                list.size() <= 8 ? List.of() : list.subList(8, list.size()));
     }
 
     /** The fake has no network: a cut ends at once. */
@@ -170,6 +286,9 @@ class FakeClub implements BookingDesk, PlayerRegistry, PaymentDesk, NetworkFault
 
     @Override
     public String slotStatus(String courtId, LocalDate clubDate, Instant startsAt) {
+        if (lessonCourts.contains(courtId + "@" + startsAt)) {
+            return "BOOKED";
+        }
         return bookings.values().stream()
                 .filter(b -> b.courtId().equals(courtId) && b.startsAt().equals(startsAt) && b.status().equals("CONFIRMED"))
                 .findAny().map(b -> "BOOKED").orElse("FREE");
@@ -187,11 +306,17 @@ class FakeClub implements BookingDesk, PlayerRegistry, PaymentDesk, NetworkFault
 
     private void report(UUID saga, String sagaType, String service, String step, boolean compensation, boolean rejected,
                         String reason, String player) {
+        report(saga, sagaType, service, step, compensation, rejected, reason, player, player == null ? null : 600L);
+    }
+
+    private void report(UUID saga, String sagaType, String service, String step, boolean compensation, boolean rejected,
+                        String reason, String player, Long cents) {
         String json = """
                 {"stepId":"%s","sagaId":"%s","sagaType":"%s","service":"%s","step":"%s","compensation":%s,
-                 "outcome":"%s"%s%s,"occurredAt":"%s"}""".formatted(UUID.randomUUID(), saga, sagaType, service, step,
+                 "outcome":"%s"%s%s%s,"occurredAt":"%s"}""".formatted(UUID.randomUUID(), saga, sagaType, service, step,
                 compensation, rejected ? "REJECTED" : "DONE", reason == null ? "" : ",\"reason\":\"" + reason + "\"",
-                player == null ? "" : ",\"playerId\":\"" + player + "\",\"amountCents\":600", Instant.now());
+                player == null ? "" : ",\"playerId\":\"" + player + "\"",
+                cents == null ? "" : ",\"amountCents\":" + cents, Instant.now());
         producer().send(new ProducerRecord<>("lab.saga-steps", saga.toString(), json));
     }
 

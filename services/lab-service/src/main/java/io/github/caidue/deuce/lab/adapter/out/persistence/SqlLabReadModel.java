@@ -41,6 +41,7 @@ class SqlLabReadModel implements LabReadModel {
                    count(*) FILTER (WHERE outcome = 'FAILED') AS failed,
                    count(*) FILTER (WHERE invariants LIKE '%"holds":false%') AS broken
             FROM lab_run WHERE status = 'FINISHED'
+              AND saga_type NOT IN ('lesson', 'tournament')   -- the comparison is of the eight doubles variants
             GROUP BY saga_type, scenario ORDER BY saga_type, scenario
             """;
 

@@ -29,6 +29,7 @@ import org.junit.jupiter.api.extension.ExtendWith;
 class PaymentDeskPactTest {
 
     private static final UUID BOOKING = UUID.fromString("9e8d7c6b-5a49-4382-9172-6e5d4c3b2a10");
+    private static final UUID LESSON = UUID.fromString("6e7f8091-a2b3-4c4d-9e5f-60718293a4b5");
 
     @Inject
     RestPaymentDesk payments;
@@ -55,8 +56,48 @@ class PaymentDeskPactTest {
                 .method("GET").path("/charges").query("bookingId=" + BOOKING)
                 .willRespondWith().status(200)
                 .body(PactDslJsonArray.arrayMinLike(1)
-                        .stringValue("playerId", "ana").stringValue("status", "CAPTURED").closeObject())
+                        .stringValue("playerId", "ana").stringValue("status", "CAPTURED").integerType("amountCents", 600)
+                        .closeObject())
                 .toPact();
+    }
+
+    @Pact(consumer = "lab-service")
+    RequestResponsePact unreachablePayee(PactDslWithProvider builder) {
+        PactDslJsonBody body = new PactDslJsonBody();
+        body.array("declinedPlayers").closeArray();
+        body.integerType("delayMillis", 0);
+        body.array("unreachablePayees").stringValue("coach:mila").closeArray();
+        return builder
+                .uponReceiving("a payee the simulated provider cannot reach")
+                .method("PUT").path("/psp/faults")
+                .headers(Map.of("Content-Type", "application/json"))
+                .body(body)
+                .willRespondWith().status(204)
+                .toPact();
+    }
+
+    @Pact(consumer = "lab-service")
+    RequestResponsePact payouts(PactDslWithProvider builder) {
+        return builder
+                .given("lesson 6e7f8091-a2b3-4c4d-9e5f-60718293a4b5 was paid out 4500 to coach:mila")
+                .uponReceiving("the payouts of a lesson")
+                .method("GET").path("/payouts").query("reference=" + LESSON)
+                .willRespondWith().status(200)
+                .body(PactDslJsonArray.arrayMinLike(1).stringType("payee", "coach:mila").integerType("amountCents", 4500)
+                        .closeObject())
+                .toPact();
+    }
+
+    @Test
+    @PactTestFor(pactMethod = "unreachablePayee")
+    void makesAPayeeUnreachable() {
+        payments.setFaults(List.of(), 0, List.of("coach:mila"));
+    }
+
+    @Test
+    @PactTestFor(pactMethod = "payouts")
+    void sumsThePayoutsOfALesson() {
+        assertThat(payments.paidOutCents(LESSON)).isEqualTo(4500);
     }
 
     @Test
@@ -69,5 +110,6 @@ class PaymentDeskPactTest {
     @PactTestFor(pactMethod = "charges")
     void readsTheChargesOfABooking() {
         assertThat(payments.charges(BOOKING)).contains(new ServiceStates.Charge("ana", "CAPTURED"));
+        assertThat(payments.capturedCents(BOOKING)).isEqualTo(600);
     }
 }

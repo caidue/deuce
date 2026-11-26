@@ -57,6 +57,15 @@ class PaymentServicePactVerificationTest {
                 "9e8d7c6b-5a49-4382-9172-6e5d4c3b2a10:ana").statusCode(200);
     }
 
+    @State("lesson 6e7f8091-a2b3-4c4d-9e5f-60718293a4b5 was paid out 4500 to coach:mila")
+    void lessonPaidOut() {
+        // Idempotent per key, so the state can be set up again.
+        given().header("Idempotency-Key", "lab-pact:6e7f8091-a2b3-4c4d-9e5f-60718293a4b5:coach:mila")
+                .contentType(ContentType.JSON)
+                .body(Map.of("reference", "6e7f8091-a2b3-4c4d-9e5f-60718293a4b5", "payee", "coach:mila", "amountCents", 4500))
+                .post("/payouts").then().statusCode(200);
+    }
+
     @State("the payment provider cannot reach coach:away")
     void cannotReachAway() {
         given().contentType(ContentType.JSON)

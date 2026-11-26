@@ -120,6 +120,8 @@ final class DeuceStack {
             "QUARKUS_REST_CLIENT_PLAYER_SERVICE_URL", "http://player-service:8102",
             "QUARKUS_REST_CLIENT_PAYMENT_SERVICE_URL", "http://payment-service:8103",
             "QUARKUS_REST_CLIENT_WEATHER_SERVICE_URL", "http://weather-service:8106",
+            "QUARKUS_REST_CLIENT_TOURNAMENT_SERVICE_URL", "http://tournament-service:8108",
+            "QUARKUS_REST_CLIENT_COACHING_SERVICE_URL", "http://coaching-service:8109",
             "DEUCE_LAB_GATEWAY_URL", "http://gateway:8080",
             "DEUCE_LAB_TOXIPROXY_HOST", "toxiproxy"));
 

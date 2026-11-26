@@ -74,6 +74,36 @@
       "response": {
         "status": 204
       }
+    },
+    {
+      "description": "the registration of a rated lab player",
+      "request": {
+        "body": {
+          "membership": "MEMBER",
+          "name": "Ana (lab a1b2c3d4)",
+          "rating": 1640
+        },
+        "headers": {
+          "Content-Type": "application/json"
+        },
+        "matchingRules": {
+          "body": {
+            "$.rating": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "integer"
+                }
+              ]
+            }
+          }
+        },
+        "method": "PUT",
+        "path": "/players/lab-a1b2c3d4-ana"
+      },
+      "response": {
+        "status": 204
+      }
     }
   ],
   "metadata": {

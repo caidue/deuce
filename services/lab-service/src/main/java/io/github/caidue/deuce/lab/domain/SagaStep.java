@@ -21,12 +21,32 @@ public record SagaStep(UUID stepId, UUID sagaId, String sagaType, String service
 
     /** booking-service ends every doubles saga with a confirmed or a failed booking. */
     public boolean endsTheBooking() {
-        return !rejected && ("CONFIRM_BOOKING".equals(step) || "FAIL_BOOKING".equals(step));
+        return !lesson() && !rejected && ("CONFIRM_BOOKING".equals(step) || "FAIL_BOOKING".equals(step));
+    }
+
+    /** A step of the lesson saga (ADR 0018), reported by coaching-service. */
+    public boolean lesson() {
+        return "lesson".equals(sagaType);
+    }
+
+    /** Where the client gets its answer: a doubles booking's final step, or a lesson's pivot or failure. */
+    public boolean answersTheClient() {
+        return lesson() ? passesThePivot() || endsTheLesson() : endsTheBooking();
     }
 
     /** After rain (ADR 0013), booking-service settles a confirmed booking again: moved indoors or cancelled. */
     public boolean endsTheRain() {
         return !rejected && ("MOVE_INDOORS".equals(step) || "CANCEL_BOOKING".equals(step));
+    }
+
+    /** coaching-service ends every lesson saga with SETTLE_LESSON, or with RELEASE_COACH before the pivot (ADR 0018). */
+    public boolean endsTheLesson() {
+        return !rejected && ("SETTLE_LESSON".equals(step) || "RELEASE_COACH".equals(step));
+    }
+
+    /** The lesson's pivot: the player paid. */
+    public boolean passesThePivot() {
+        return !rejected && "CHARGE_LESSON".equals(step);
     }
 
     public boolean rainedOut() {

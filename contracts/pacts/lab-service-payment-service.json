@@ -4,6 +4,40 @@
   },
   "interactions": [
     {
+      "description": "a payee the simulated provider cannot reach",
+      "request": {
+        "body": {
+          "declinedPlayers": [
+
+          ],
+          "delayMillis": 0,
+          "unreachablePayees": [
+            "coach:mila"
+          ]
+        },
+        "headers": {
+          "Content-Type": "application/json"
+        },
+        "matchingRules": {
+          "body": {
+            "$.delayMillis": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "integer"
+                }
+              ]
+            }
+          }
+        },
+        "method": "PUT",
+        "path": "/psp/faults"
+      },
+      "response": {
+        "status": 204
+      }
+    },
+    {
       "description": "the charges of a booking",
       "providerStates": [
         {
@@ -22,6 +56,7 @@
       "response": {
         "body": [
           {
+            "amountCents": 600,
             "playerId": "ana",
             "status": "CAPTURED"
           }
@@ -37,6 +72,83 @@
                 {
                   "match": "type",
                   "min": 1
+                }
+              ]
+            },
+            "$[*].amountCents": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "integer"
+                }
+              ]
+            }
+          },
+          "header": {
+            "Content-Type": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "regex",
+                  "regex": "application/json(;\\s?charset=[\\w\\-]+)?"
+                }
+              ]
+            }
+          }
+        },
+        "status": 200
+      }
+    },
+    {
+      "description": "the payouts of a lesson",
+      "providerStates": [
+        {
+          "name": "lesson 6e7f8091-a2b3-4c4d-9e5f-60718293a4b5 was paid out 4500 to coach:mila"
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "path": "/payouts",
+        "query": {
+          "reference": [
+            "6e7f8091-a2b3-4c4d-9e5f-60718293a4b5"
+          ]
+        }
+      },
+      "response": {
+        "body": [
+          {
+            "amountCents": 4500,
+            "payee": "coach:mila"
+          }
+        ],
+        "headers": {
+          "Content-Type": "application/json; charset=UTF-8"
+        },
+        "matchingRules": {
+          "body": {
+            "$": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type",
+                  "min": 1
+                }
+              ]
+            },
+            "$[*].amountCents": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "integer"
+                }
+              ]
+            },
+            "$[*].payee": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
                 }
               ]
             }

@@ -9,17 +9,18 @@ import java.util.Optional;
 /**
  * What the lab measures per run (docs/PLAN.md §5), from the reported steps and the times the lab observed.
  *
- * @param latencyMillis             from the booking request to booking-service's final step (confirm or fail)
+ * @param latencyMillis             from the booking request to booking-service's final step (confirm or fail); for a
+ *                                  lesson to the pivot (the charge) or its failure, when the client gets its answer
  * @param inconsistencyWindowMillis from booking-service's last final step (after rain: the move or the cancellation)
  *                                  to the last step of any participant: how long the services disagreed after the
- *                                  booking already showed its outcome
+ *                                  booking already showed its outcome; for a lesson how long the payouts came after
  * @param settledAfterMillis        from the lab seeing the final status to all invariants holding
  */
 public record RunMetrics(long latencyMillis, long inconsistencyWindowMillis, long settledAfterMillis, int steps,
                          int compensations, int services) {
 
     public static RunMetrics of(Instant requestedAt, Instant finalStatusSeenAt, Instant settledAt, List<SagaStep> steps) {
-        Instant end = steps.stream().filter(SagaStep::endsTheBooking).map(SagaStep::occurredAt)
+        Instant end = steps.stream().filter(SagaStep::answersTheClient).map(SagaStep::occurredAt)
                 .min(Comparator.naturalOrder()).orElse(finalStatusSeenAt);
         Instant settledEnd = steps.stream().filter(SagaStep::endsTheRain).map(SagaStep::occurredAt)
                 .max(Comparator.naturalOrder()).orElse(end);

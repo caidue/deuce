@@ -1,0 +1,216 @@
+{
+  "consumer": {
+    "name": "lab-service"
+  },
+  "interactions": [
+    {
+      "description": "a lesson booked by the lab",
+      "request": {
+        "body": {
+          "coachId": "mila",
+          "courtId": "indoor-1",
+          "playerId": "lab-pact-learner",
+          "startsAt": "2031-05-06T08:00:00Z"
+        },
+        "headers": {
+          "Content-Type": "application/json"
+        },
+        "method": "POST",
+        "path": "/lessons"
+      },
+      "response": {
+        "body": {
+          "bookingId": "e2490de5-5bd3-43d5-b7c4-526e33f71304",
+          "id": "8c9d0e1f-2a3b-4c4d-8e5f-6a7b8c9d0e1f",
+          "priceCents": 6000,
+          "status": "BOOKED"
+        },
+        "generators": {
+          "body": {
+            "$.bookingId": {
+              "type": "Uuid"
+            }
+          }
+        },
+        "headers": {
+          "Content-Type": "application/json; charset=UTF-8"
+        },
+        "matchingRules": {
+          "body": {
+            "$.bookingId": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "regex",
+                  "regex": "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}"
+                }
+              ]
+            },
+            "$.id": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "regex",
+                  "regex": "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}"
+                }
+              ]
+            },
+            "$.priceCents": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "integer"
+                }
+              ]
+            },
+            "$.status": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "regex",
+                  "regex": "PENDING|BOOKED|SETTLED|FAILED"
+                }
+              ]
+            }
+          },
+          "header": {
+            "Content-Type": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "regex",
+                  "regex": "application/json(;\\s?charset=[\\w\\-]+)?"
+                }
+              ]
+            }
+          }
+        },
+        "status": 200
+      }
+    },
+    {
+      "description": "a request for a lesson",
+      "providerStates": [
+        {
+          "name": "a settled lesson"
+        }
+      ],
+      "request": {
+        "generators": {
+          "path": {
+            "dataType": "STRING",
+            "expression": "/lessons/${lessonId}",
+            "type": "ProviderState"
+          }
+        },
+        "method": "GET",
+        "path": "/lessons/8c9d0e1f-2a3b-4c4d-8e5f-6a7b8c9d0e1f"
+      },
+      "response": {
+        "body": {
+          "bookingId": "e2490de5-5bd3-43d5-b7c4-526e33f71304",
+          "id": "8c9d0e1f-2a3b-4c4d-8e5f-6a7b8c9d0e1f",
+          "priceCents": 6000,
+          "status": "SETTLED"
+        },
+        "generators": {
+          "body": {
+            "$.bookingId": {
+              "type": "Uuid"
+            },
+            "$.id": {
+              "dataType": "STRING",
+              "expression": "lessonId",
+              "type": "ProviderState"
+            }
+          }
+        },
+        "headers": {
+          "Content-Type": "application/json; charset=UTF-8"
+        },
+        "matchingRules": {
+          "body": {
+            "$.bookingId": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "regex",
+                  "regex": "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}"
+                }
+              ]
+            },
+            "$.id": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$.priceCents": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "integer"
+                }
+              ]
+            }
+          },
+          "header": {
+            "Content-Type": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "regex",
+                  "regex": "application/json(;\\s?charset=[\\w\\-]+)?"
+                }
+              ]
+            }
+          }
+        },
+        "status": 200
+      }
+    },
+    {
+      "description": "a lesson at an hour the coach teaches already",
+      "providerStates": [
+        {
+          "name": "coach mila teaches at 2031-05-06T09:00:00Z"
+        }
+      ],
+      "request": {
+        "body": {
+          "coachId": "mila",
+          "courtId": "clay-2",
+          "playerId": "lab-pact-learner",
+          "startsAt": "2031-05-06T09:00:00Z"
+        },
+        "headers": {
+          "Content-Type": "application/json"
+        },
+        "method": "POST",
+        "path": "/lessons"
+      },
+      "response": {
+        "body": {
+          "type": "COACH_BOOKED"
+        },
+        "headers": {
+          "Content-Type": "application/problem+json"
+        },
+        "status": 409
+      }
+    }
+  ],
+  "metadata": {
+    "pact-jvm": {
+      "version": "4.7.7"
+    },
+    "pactSpecification": {
+      "version": "3.0.0"
+    }
+  },
+  "provider": {
+    "name": "coaching-service"
+  }
+}

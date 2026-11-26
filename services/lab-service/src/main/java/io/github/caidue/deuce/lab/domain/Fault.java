@@ -17,7 +17,9 @@ public record Fault(Kind kind, String link, int millis) {
     public enum Kind {
         LATENCY,
         CUT,
-        RAIN
+        RAIN,
+        /** The payment provider cannot reach the payee {@code link} (e.g. coach:mila) for {@code millis} (ADR 0019). */
+        UNREACHABLE
     }
 
     public Fault {
@@ -28,8 +30,8 @@ public record Fault(Kind kind, String link, int millis) {
         }
     }
 
-    /** Whether Toxiproxy sets it; rain is set through weather-service. */
+    /** Whether Toxiproxy sets it; rain is set through weather-service, an unreachable payee at payment-service. */
     public boolean onTheNetwork() {
-        return kind != Kind.RAIN;
+        return kind == Kind.LATENCY || kind == Kind.CUT;
     }
 }

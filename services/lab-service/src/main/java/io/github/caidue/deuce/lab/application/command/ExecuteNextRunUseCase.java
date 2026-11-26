@@ -49,7 +49,8 @@ import java.util.function.Supplier;
 import org.jboss.logging.Logger;
 
 /**
- * Plays the oldest queued run against the real services, the same way for every saga variant:
+ * Plays the oldest queued run against the real services. Lesson and tournament runs are played by {@link LessonRun}
+ * and {@link TournamentRun} (ADR 0019); a doubles run the same way for every saga variant:
  *
  * <ol>
  *   <li>register four fresh players with the scenario's memberships, set the provider's and the network's faults;</li>
@@ -85,11 +86,14 @@ public class ExecuteNextRunUseCase {
     private final ClubGate gate;
     private final LiveUpdates live;
     private final RunTimings timings;
+    private final LessonRun lessons;
+    private final TournamentRun tournaments;
     private final Clock clock;
 
     ExecuteNextRunUseCase(RunRepository runs, SagaStepRepository steps, PlayerRegistry players, BookingDesk bookings,
                           PaymentDesk payments, NetworkFaults network, Weather weather, ClubGate gate,
-                          LiveUpdates live, RunTimings timings, Clock clock) {
+                          LiveUpdates live, RunTimings timings, LessonRun lessons, TournamentRun tournaments,
+                          Clock clock) {
         this.runs = runs;
         this.steps = steps;
         this.players = players;
@@ -100,13 +104,21 @@ public class ExecuteNextRunUseCase {
         this.gate = gate;
         this.live = live;
         this.timings = timings;
+        this.lessons = lessons;
+        this.tournaments = tournaments;
         this.clock = clock;
     }
 
     /** Returns the id of the run it played, if any was queued. */
     public Optional<UUID> handle(ExecuteNextRunCommand command) {
         Optional<Run> next = runs.nextQueued();
-        next.ifPresent(this::play);
+        next.ifPresent(run -> {
+            switch (run.scenario().kind()) {
+                case DOUBLES -> play(run);
+                case LESSON -> lessons.play(run);
+                case TOURNAMENT -> tournaments.play(run);
+            }
+        });
         return next.map(Run::id);
     }
 
