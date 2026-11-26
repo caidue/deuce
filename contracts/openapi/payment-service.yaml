@@ -1,7 +1,7 @@
 openapi: 3.0.3
 info:
   title: payment-service
-  version: 1.0.0
+  version: 1.1.0
   description: Charges and refunds against a simulated payment provider. Consumers - saga-orchestrator (Epic), lab. Charges are idempotent per Idempotency-Key, refunds per booking.
 servers:
   - url: http://localhost:8103
@@ -78,8 +78,51 @@ paths:
       responses:
         '204':
           description: Applied
+  /doubles-booking-chain:
+    post:
+      operationId: continueChain
+      tags: [DoublesBookingChain]
+      description: >-
+        Phone Tag and Time Travel (ADR 0012), the sync choreography. Charges every share, then asks booking-service to
+        confirm and waits; refunds every share if a charge is declined or the confirmation fails. Answers the outcome.
+        Idempotent per booking id (one idempotency key per share). Consumer - player-service.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/PaymentChainRequest'}
+      responses:
+        '200':
+          description: The chain ended (CONFIRMED or FAILED with the reason)
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ChainOutcome'}
 components:
   schemas:
+    PaymentChainRequest:
+      type: object
+      required: [bookingId, sagaType, shares]
+      properties:
+        bookingId: {type: string, format: uuid}
+        sagaType: {type: string}
+        shares:
+          type: array
+          minItems: 1
+          items: {$ref: '#/components/schemas/ChainShare'}
+    ChainOutcome:
+      type: object
+      description: The outcome of the rest of the chain, as the next service reported it.
+      required: [bookingId, status]
+      properties:
+        bookingId: {type: string, format: uuid}
+        status: {type: string, description: 'CONFIRMED or FAILED'}
+        failureReason: {type: string}
+    ChainShare:
+      type: object
+      required: [playerId, amountCents]
+      properties:
+        playerId: {type: string}
+        amountCents: {type: integer, format: int64}
     ChargeRequest:
       type: object
       required: [bookingId, playerId, amountCents]

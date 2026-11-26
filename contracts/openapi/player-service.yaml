@@ -1,7 +1,7 @@
 openapi: 3.0.3
 info:
   title: player-service
-  version: 1.0.0
+  version: 1.1.0
   description: Players, memberships and booking quotas. Consumers - saga-orchestrator (Epic). Every write is idempotent per booking.
 servers:
   - url: http://localhost:8102
@@ -75,8 +75,55 @@ paths:
       responses:
         '204':
           description: Released or nothing to release
+  /doubles-booking-chain:
+    post:
+      operationId: continueChain
+      tags: [DoublesBookingChain]
+      description: >-
+        Phone Tag and Time Travel (ADR 0012), the sync choreography. Reserves quota for the players, hands the booking
+        on to payment-service and waits for the rest of the chain; if anything after it refuses, releases the quota
+        again. Answers the outcome of the whole chain. Idempotent per booking id. Consumer - booking-service.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/QuotaChainRequest'}
+      responses:
+        '200':
+          description: The chain ended (CONFIRMED or FAILED with the reason)
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ChainOutcome'}
 components:
   schemas:
+    QuotaChainRequest:
+      type: object
+      required: [bookingId, sagaType, playerIds, slotEndsAt, shares]
+      properties:
+        bookingId: {type: string, format: uuid}
+        sagaType: {type: string}
+        playerIds:
+          type: array
+          minItems: 1
+          items: {type: string}
+        slotEndsAt: {type: string, format: date-time}
+        shares:
+          type: array
+          items: {$ref: '#/components/schemas/ChainShare'}
+    ChainOutcome:
+      type: object
+      description: The outcome of the rest of the chain, as the next service reported it.
+      required: [bookingId, status]
+      properties:
+        bookingId: {type: string, format: uuid}
+        status: {type: string, description: 'CONFIRMED or FAILED'}
+        failureReason: {type: string}
+    ChainShare:
+      type: object
+      required: [playerId, amountCents]
+      properties:
+        playerId: {type: string}
+        amountCents: {type: integer, format: int64}
     Player:
       type: object
       required: [id, name, membership, maxOpenBookings, openBookings]

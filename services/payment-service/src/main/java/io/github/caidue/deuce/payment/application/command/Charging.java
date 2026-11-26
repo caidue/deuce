@@ -12,13 +12,15 @@ import io.github.caidue.deuce.payment.domain.Charge;
 import io.github.caidue.deuce.payment.domain.PaymentIntent;
 import io.github.caidue.deuce.payment.domain.Share;
 import jakarta.enterprise.context.ApplicationScoped;
+import jakarta.transaction.Transactional;
 import java.time.Clock;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 
 /**
- * Charging and refunding, shared by the use cases (not a use case itself). The idempotency key makes every
+ * Charging and refunding, shared by the use cases (not a use case itself). Each method joins the caller's
+ * transaction, or runs in its own (the sync choreography commits every charge before it calls on). The idempotency key makes every
  * charge happen at most once, however often a saga step is retried or an event is redelivered.
  */
 @ApplicationScoped
@@ -42,6 +44,7 @@ public class Charging {
     }
 
     /** Charges once per idempotency key; a repeated call returns the first result. */
+    @Transactional
     public Charge chargeOnce(UUID bookingId, String playerId, long amountCents, String idempotencyKey) {
         return charges.findByIdempotencyKey(idempotencyKey).orElseGet(() -> {
             ProviderResult result = provider.charge(idempotencyKey, playerId, amountCents);
@@ -56,6 +59,7 @@ public class Charging {
     }
 
     /** Refunds every captured charge of the booking and returns how many were refunded. reason may be null. */
+    @Transactional
     public int refundAll(UUID bookingId, String reason) {
         int refunded = 0;
         for (Charge charge : charges.findByBooking(bookingId)) {
