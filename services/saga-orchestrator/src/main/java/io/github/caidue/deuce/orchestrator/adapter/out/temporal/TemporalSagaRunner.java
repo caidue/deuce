@@ -17,7 +17,8 @@ import java.util.concurrent.TimeoutException;
 import org.eclipse.microprofile.config.inject.ConfigProperty;
 
 /**
- * Starts the EpicSaga workflow by name (no dependency on the workflow class) with the booking id as workflow id.
+ * Starts the EpicSaga workflow by name (no dependency on the workflow class); the workflow id is the saga type and
+ * the booking id.
  * A repeated request joins the running saga, or gets the result of the finished one; a booking never runs twice.
  */
 @ApplicationScoped
@@ -38,8 +39,22 @@ class TemporalSagaRunner implements SagaRunner {
     }
 
     @Override
-    public Optional<SagaOutcome> runEpic(SagaRequest request) {
-        String workflowId = "epic-" + request.bookingId();
+    public Optional<SagaOutcome> run(SagaRequest request) {
+        WorkflowStub saga = startOrFind(request);
+        try {
+            return Optional.of(saga.getResult(wait.toMillis(), TimeUnit.MILLISECONDS, SagaOutcome.class));
+        } catch (TimeoutException e) {
+            return Optional.empty();
+        }
+    }
+
+    @Override
+    public void start(SagaRequest request) {
+        startOrFind(request);
+    }
+
+    private WorkflowStub startOrFind(SagaRequest request) {
+        String workflowId = request.sagaType() + "-" + request.bookingId();
         WorkflowStub saga = client.newUntypedWorkflowStub(EPIC_SAGA, WorkflowOptions.newBuilder()
                 .setTaskQueue(taskQueue)
                 .setWorkflowId(workflowId)
@@ -48,13 +63,9 @@ class TemporalSagaRunner implements SagaRunner {
                 .build());
         try {
             saga.start(request);
+            return saga;
         } catch (WorkflowExecutionAlreadyStarted finishedBefore) {
-            saga = client.newUntypedWorkflowStub(workflowId, Optional.empty(), Optional.of(EPIC_SAGA));
-        }
-        try {
-            return Optional.of(saga.getResult(wait.toMillis(), TimeUnit.MILLISECONDS, SagaOutcome.class));
-        } catch (TimeoutException e) {
-            return Optional.empty();
+            return client.newUntypedWorkflowStub(workflowId, Optional.empty(), Optional.of(EPIC_SAGA));
         }
     }
 }

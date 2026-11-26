@@ -4,11 +4,9 @@ import io.github.caidue.deuce.orchestrator.application.command.port.PlayerPartic
 import io.github.caidue.deuce.orchestrator.application.saga.StepResult;
 import jakarta.enterprise.context.ApplicationScoped;
 
-/** Epic saga step 2 (Temporal activity): player-service reserves quota for all players. */
+/** Orchestrated saga step 2 (Temporal activity): player-service reserves quota for all players. */
 @ApplicationScoped
 public class ReserveQuotaUseCase {
-
-    static final String SAGA_TYPE = "epic";
 
     private final PlayerParticipant players;
 
@@ -17,6 +15,7 @@ public class ReserveQuotaUseCase {
     }
 
     public StepResult handle(ReserveQuotaCommand command) {
-        return players.reserveQuota(command.bookingId(), command.playerIds(), command.slotEndsAt(), SAGA_TYPE);
+        return players.reserveQuota(command.bookingId(), command.playerIds(), command.slotEndsAt(),
+                command.sagaType());
     }
 }

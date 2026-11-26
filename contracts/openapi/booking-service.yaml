@@ -78,7 +78,7 @@ paths:
       tags: [PublicDoublesBookings]
       description: Starts the doubles booking saga named by X-Saga-Type. Epic waits for the outcome, Anthology answers PENDING.
       parameters:
-        - {name: X-Saga-Type, in: header, required: true, schema: {type: string, enum: [epic, anthology]}}
+        - {name: X-Saga-Type, in: header, required: true, schema: {type: string, enum: [epic, fairy-tale, horror-story, anthology]}}
       requestBody:
         required: true
         content:

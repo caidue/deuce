@@ -53,6 +53,21 @@ class EpicSagaWorkflowTest {
     }
 
     @Test
+    void startsAFairyTaleWithoutWaitingAndRunsTheSameSteps() {
+        UUID booking = UUID.randomUUID();
+
+        given().contentType(ContentType.JSON)
+                .body(Map.of("bookingId", booking.toString(), "courtId", "clay-1",
+                        "startsAt", "2026-12-24T09:00:00Z", "playerIds", PLAYERS))
+                .post("/sagas/fairy-tale").then().statusCode(200).body("bookingId", equalTo(booking.toString()));
+
+        org.awaitility.Awaitility.await().atMost(java.time.Duration.ofSeconds(30)).untilAsserted(() ->
+                assertThat(FakeParticipants.calls(booking)).containsExactly("hold fairy-tale", "reserve quota",
+                        "charge " + booking + ":ana", "charge " + booking + ":ben", "charge " + booking + ":carla",
+                        "charge " + booking + ":dan", "confirm"));
+    }
+
+    @Test
     void retriesAStepThatFailsTechnically() {
         FakeParticipants.FAIL_NEXT_QUOTA_CALL.set(true);
         UUID booking = UUID.randomUUID();

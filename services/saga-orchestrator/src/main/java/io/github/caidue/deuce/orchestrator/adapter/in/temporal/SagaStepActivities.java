@@ -15,7 +15,7 @@ public interface SagaStepActivities {
 
     Hold holdSlot(SagaRequest request);
 
-    StepResult reserveQuota(UUID bookingId, List<String> playerIds, Instant slotEndsAt);
+    StepResult reserveQuota(UUID bookingId, List<String> playerIds, Instant slotEndsAt, String sagaType);
 
     StepResult chargeShare(UUID bookingId, ShareDue share);
 

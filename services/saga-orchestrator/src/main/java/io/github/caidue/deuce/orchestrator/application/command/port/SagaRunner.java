@@ -4,9 +4,12 @@ import io.github.caidue.deuce.orchestrator.application.saga.SagaOutcome;
 import io.github.caidue.deuce.orchestrator.application.saga.SagaRequest;
 import java.util.Optional;
 
-/** Starts a durable saga (Temporal workflow) and waits a bounded time for its outcome. */
+/** Starts a durable saga (Temporal workflow), named by its booking id. */
 public interface SagaRunner {
 
-    /** Empty if the saga is still running when the wait ends; it completes in the background. */
-    Optional<SagaOutcome> runEpic(SagaRequest request);
+    /** Starts the saga (or joins it) and waits a bounded time. Empty if it is still running; it completes later. */
+    Optional<SagaOutcome> run(SagaRequest request);
+
+    /** Starts the saga (or finds it running or finished) and returns at once. */
+    void start(SagaRequest request);
 }

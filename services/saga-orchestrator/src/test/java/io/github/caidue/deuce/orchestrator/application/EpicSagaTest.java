@@ -19,7 +19,7 @@ class EpicSagaTest {
 
     private static final List<String> PLAYERS = List.of("ana", "ben", "carla", "dan");
     private static final SagaRequest REQUEST =
-            new SagaRequest(UUID.randomUUID(), "clay-1", Instant.parse("2026-12-24T09:00:00Z"), PLAYERS);
+            new SagaRequest(UUID.randomUUID(), "epic", "clay-1", Instant.parse("2026-12-24T09:00:00Z"), PLAYERS);
 
     private static final Instant SLOT_ENDS_AT = Instant.parse("2026-12-24T10:00:00Z");
 
@@ -38,7 +38,7 @@ class EpicSagaTest {
         }
 
         @Override
-        public StepResult reserveQuota(UUID bookingId, List<String> playerIds, Instant slotEndsAt) {
+        public StepResult reserveQuota(UUID bookingId, List<String> playerIds, Instant slotEndsAt, String sagaType) {
             calls.add(slotEndsAt.equals(SLOT_ENDS_AT) ? "reserve quota" : "reserve quota until " + slotEndsAt);
             return quota;
         }

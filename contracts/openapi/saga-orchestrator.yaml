@@ -1,7 +1,7 @@
 openapi: 3.0.3
 info:
   title: saga-orchestrator
-  version: 1.0.0
+  version: 1.1.0
   description: Runs orchestrated sagas on Temporal. Consumers - booking-service.
 servers:
   - url: http://localhost:8104
@@ -27,8 +27,29 @@ paths:
           content:
             application/problem+json:
               schema: {$ref: '#/components/schemas/Problem'}
+  /sagas/fairy-tale:
+    post:
+      operationId: startFairyTale
+      tags: [Sagas]
+      description: Starts the doubles booking as a Fairy Tale saga (sync, eventual, orchestrated) and answers at once. booking-service already holds the slot; the outcome reaches booking-service through its participant API. Starting twice with the same booking id changes nothing.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/DoublesSagaRequest'}
+      responses:
+        '200':
+          description: Started (or already running or finished). 200, not 202, like every generated server method here
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/SagaStarted'}
 components:
   schemas:
+    SagaStarted:
+      type: object
+      required: [bookingId]
+      properties:
+        bookingId: {type: string, format: uuid}
     DoublesSagaRequest:
       type: object
       required: [bookingId, courtId, startsAt, playerIds]

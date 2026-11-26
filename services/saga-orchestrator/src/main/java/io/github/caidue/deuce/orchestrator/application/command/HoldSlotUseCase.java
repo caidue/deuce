@@ -8,8 +8,6 @@ import jakarta.enterprise.context.ApplicationScoped;
 @ApplicationScoped
 public class HoldSlotUseCase {
 
-    static final String SAGA_TYPE = "epic";
-
     private final BookingParticipant booking;
 
     HoldSlotUseCase(BookingParticipant booking) {
@@ -17,6 +15,6 @@ public class HoldSlotUseCase {
     }
 
     public Hold handle(HoldSlotCommand command) {
-        return booking.hold(command.request(), SAGA_TYPE);
+        return booking.hold(command.request(), command.request().sagaType());
     }
 }

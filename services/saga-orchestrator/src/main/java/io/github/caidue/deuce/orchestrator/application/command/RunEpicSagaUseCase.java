@@ -16,6 +16,6 @@ public class RunEpicSagaUseCase {
     }
 
     public Optional<SagaOutcome> handle(RunEpicSagaCommand command) {
-        return runner.runEpic(command.request());
+        return runner.run(command.request());
     }
 }

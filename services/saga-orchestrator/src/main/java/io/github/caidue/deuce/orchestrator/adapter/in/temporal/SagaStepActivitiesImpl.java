@@ -55,8 +55,8 @@ public class SagaStepActivitiesImpl implements SagaStepActivities {
     }
 
     @Override
-    public StepResult reserveQuota(UUID bookingId, List<String> playerIds, Instant slotEndsAt) {
-        return reserveQuota.handle(new ReserveQuotaCommand(bookingId, playerIds, slotEndsAt));
+    public StepResult reserveQuota(UUID bookingId, List<String> playerIds, Instant slotEndsAt, String sagaType) {
+        return reserveQuota.handle(new ReserveQuotaCommand(bookingId, playerIds, slotEndsAt, sagaType));
     }
 
     @Override

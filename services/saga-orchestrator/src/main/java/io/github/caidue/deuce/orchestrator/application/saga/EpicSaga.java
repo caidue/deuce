@@ -3,7 +3,8 @@ package io.github.caidue.deuce.orchestrator.application.saga;
 import java.util.UUID;
 
 /**
- * The Epic saga (sync, atomic, orchestrated) for a doubles booking, written by hand: run the steps in order and,
+ * The sync orchestrated saga for a doubles booking, written by hand. Epic (atomic) and Fairy Tale (eventual) run
+ * exactly this; they differ only in whether booking-service's client waits (ADR 0012): run the steps in order and,
  * when one says no, undo the earlier ones in reverse order. Plain, deterministic Java, so Temporal can replay it
  * and tests can run it with fake steps.
  *
@@ -29,7 +30,7 @@ public final class EpicSaga {
             return SagaOutcome.failed(booking, hold.rejection());
         }
 
-        StepResult quota = steps.reserveQuota(booking, request.playerIds(), hold.slotEndsAt());
+        StepResult quota = steps.reserveQuota(booking, request.playerIds(), hold.slotEndsAt(), request.sagaType());
         if (!quota.succeeded()) {
             steps.failBooking(booking, "QUOTA_REJECTED");
             return SagaOutcome.failed(booking, "QUOTA_REJECTED");

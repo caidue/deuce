@@ -36,8 +36,8 @@ public class EpicSagaWorkflowImpl implements EpicSagaWorkflow {
         }
 
         @Override
-        public StepResult reserveQuota(UUID bookingId, List<String> playerIds, Instant slotEndsAt) {
-            return activities.reserveQuota(bookingId, playerIds, slotEndsAt);
+        public StepResult reserveQuota(UUID bookingId, List<String> playerIds, Instant slotEndsAt, String sagaType) {
+            return activities.reserveQuota(bookingId, playerIds, slotEndsAt, sagaType);
         }
 
         @Override
