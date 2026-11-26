@@ -16,7 +16,6 @@ import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.atomic.AtomicInteger;
 import org.awaitility.Awaitility;
-import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -41,18 +40,10 @@ class DoublesSagaSystemTest {
 
     @BeforeAll
     static void startStack() {
-        stack = new DeuceStack();
-        stack.start();
+        stack = DeuceStack.shared();
         booking = stack.url(stack.booking);
         player = stack.url(stack.player);
         payment = stack.url(stack.payment);
-    }
-
-    @AfterAll
-    static void stopStack() {
-        if (stack != null) {
-            stack.stop();
-        }
     }
 
     @AfterEach

@@ -28,6 +28,18 @@ import org.testcontainers.utility.MountableFile;
 final class DeuceStack {
 
     private static final Path ROOT = Path.of("..").toAbsolutePath().normalize();
+    private static DeuceStack shared;
+
+    /** One landscape for all system tests of the build: started on first use, stopped when the JVM exits. */
+    static synchronized DeuceStack shared() {
+        if (shared == null) {
+            DeuceStack stack = new DeuceStack();
+            stack.start();
+            Runtime.getRuntime().addShutdownHook(new Thread(stack::stop));
+            shared = stack;
+        }
+        return shared;
+    }
     private static final List<String> CONNECTORS = List.of("booking-outbox", "player-outbox", "payment-outbox");
 
     private final Network network = Network.newNetwork();
@@ -77,6 +89,11 @@ final class DeuceStack {
             "QUARKUS_REST_CLIENT_BOOKING_SERVICE_URL", "http://booking-service:8101",
             "QUARKUS_REST_CLIENT_PLAYER_SERVICE_URL", "http://player-service:8102",
             "QUARKUS_REST_CLIENT_PAYMENT_SERVICE_URL", "http://payment-service:8103"));
+    final GenericContainer<?> lab = service("lab-service", 8107, Map.of(
+            "_PROD_QUARKUS_DATASOURCE_JDBC_URL", "jdbc:postgresql://postgres:5432/lab",
+            "QUARKUS_REST_CLIENT_BOOKING_SERVICE_URL", "http://booking-service:8101",
+            "QUARKUS_REST_CLIENT_PLAYER_SERVICE_URL", "http://player-service:8102",
+            "QUARKUS_REST_CLIENT_PAYMENT_SERVICE_URL", "http://payment-service:8103"));
 
     private GenericContainer<?> service(String name, int port, Map<String, String> env) {
         Path app = ROOT.resolve("services").resolve(name).resolve("target/quarkus-app");
@@ -99,19 +116,34 @@ final class DeuceStack {
 
     void start() {
         Startables.deepStart(postgres, kafka, redis, temporal).join();
-        Startables.deepStart(connect, booking, player, payment, orchestrator).join();
+        createTelemetryTopic();
+        Startables.deepStart(connect, booking, player, payment, orchestrator, lab).join();
         // The services have created their outbox tables and publications; now Debezium can stream them.
         CONNECTORS.forEach(this::registerConnector);
     }
 
     void stop() {
-        List.of(orchestrator, payment, player, booking, connect, temporal, redis, kafka, postgres)
+        List.of(lab, orchestrator, payment, player, booking, connect, temporal, redis, kafka, postgres)
                 .forEach(GenericContainer::stop);
         network.close();
     }
 
     String url(GenericContainer<?> service) {
         return "http://%s:%d".formatted(service.getHost(), service.getFirstMappedPort());
+    }
+
+    /** Like kafka-init in compose: lab.saga-steps belongs to no connector (ADR 0011). */
+    private void createTelemetryTopic() {
+        try {
+            var result = kafka.execInContainer("/opt/kafka/bin/kafka-topics.sh", "--bootstrap-server", "kafka:19092",
+                    "--create", "--if-not-exists", "--topic", "lab.saga-steps", "--partitions", "3",
+                    "--replication-factor", "1");
+            if (result.getExitCode() != 0) {
+                throw new IllegalStateException(result.getStderr());
+            }
+        } catch (Exception e) {
+            throw new IllegalStateException("Could not create lab.saga-steps", e);
+        }
     }
 
     private void registerConnector(String name) {

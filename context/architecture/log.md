@@ -2,6 +2,8 @@
 
 ## 2026-11-26
 
+**Updated** service landscape and saga telemetry: lab-service runs scenarios, records steps and streams them (SSE).
+
 **Added** saga telemetry (ADR 0011): participants report steps through `libs/saga-telemetry`.
 
 **Updated** outbox and inbox: Kafka Connect runs with exactly-once source support; measured, a crash no longer redelivers. The inbox stays for consumer-side redeliveries.

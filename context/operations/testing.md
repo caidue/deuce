@@ -6,7 +6,7 @@ tags: [operations, testing, testcontainers, pact, archunit]
 status: stable
 generated:
   by: claude-code/claude-opus-5-5
-  at: "2026-11-26T12:00:00Z"
+  at: "2026-11-26T16:00:00Z"
 ---
 
 # Layers
@@ -18,7 +18,8 @@ generated:
 | Service tests | `@QuarkusTest` per service | REST and Kafka adapters against real Postgres, Redis, Kafka (Dev Services) or Temporal (Dev Services) | Docker |
 | Outbox relay | `OutboxRelayTest` (booking) | Debezium delivers every event exactly once through restarts and crashes (ADR 0009) | Docker |
 | Contracts | `*PactTest` (consumers), `*PactVerificationTest` (providers) | Providers do what consumers rely on (status codes, problem types, message fields) | Docker |
-| System | `system-tests` (`DoublesSagaSystemTest`) | Every saga variant keeps the invariants against the real services (ADR 0010) | Docker, built services |
+| System | `system-tests` (`DoublesSagaSystemTest`, `LabRunSystemTest`) | Every saga variant keeps the invariants against the real services (ADR 0010); a lab run records the whole saga from telemetry (ADR 0011). One shared landscape | Docker, built services |
+| Lab | `LabRunTest` (lab-service) | Runs, recordings and the SSE stream, with `FakeClub` reporting real steps through Kafka | Docker |
 
 # Commands
 

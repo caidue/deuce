@@ -1,0 +1,99 @@
+package io.github.caidue.deuce.lab.adapter;
+
+import static io.restassured.RestAssured.given;
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.hamcrest.Matchers.equalTo;
+
+import io.quarkus.test.common.http.TestHTTPResource;
+import io.quarkus.test.junit.QuarkusTest;
+import io.restassured.http.ContentType;
+import io.restassured.path.json.JsonPath;
+import java.io.BufferedReader;
+import java.io.InputStreamReader;
+import java.net.URI;
+import java.net.URL;
+import java.net.http.HttpClient;
+import java.net.http.HttpRequest;
+import java.net.http.HttpResponse;
+import java.nio.charset.StandardCharsets;
+import java.time.Duration;
+import java.util.List;
+import java.util.Map;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.CopyOnWriteArrayList;
+import org.awaitility.Awaitility;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
+
+/** A run from request to recording, against {@link FakeClub} and the real Kafka telemetry path. */
+@QuarkusTest
+class LabRunTest {
+
+    @TestHTTPResource("/lab/stream")
+    URL stream;
+
+    static String start(String scenario, String sagaType) {
+        return given().contentType(ContentType.JSON).body(Map.of("scenario", scenario, "sagaType", sagaType))
+                .post("/lab/runs").then().statusCode(202).extract().path("runId");
+    }
+
+    static JsonPath awaitFinished(String run) {
+        Awaitility.await().atMost(Duration.ofSeconds(30)).until(() ->
+                "FINISHED".equals(given().get("/lab/runs/" + run).then().extract().path("run.status")));
+        return given().get("/lab/runs/" + run).then().statusCode(200).extract().jsonPath();
+    }
+
+    @ParameterizedTest(name = "{0} via {1}")
+    @CsvSource({
+            "EVERYONE_PAYS,     epic,      CONFIRMED, 0",
+            "PAYMENT_DECLINED,  anthology, FAILED,    4",
+            "NO_MEMBERSHIP,     epic,      FAILED,    1"})
+    void playsTheScenarioAndRecordsTheSaga(String scenario, String sagaType, String outcome, int compensations) {
+        String run = start(scenario, sagaType);
+
+        JsonPath recording = awaitFinished(run);
+
+        assertThat(recording.getInt("version")).isEqualTo(1);
+        assertThat(recording.getString("run.outcome")).isEqualTo(outcome);
+        assertThat(recording.getList("run.invariants.holds", Boolean.class)).isNotEmpty().containsOnly(true);
+        assertThat(recording.getInt("run.metrics.compensations")).isEqualTo(compensations);
+        assertThat(recording.getList("steps.step", String.class)).startsWith("HOLD_SLOT")
+                .contains(outcome.equals("CONFIRMED") ? "CONFIRM_BOOKING" : "FAIL_BOOKING");
+        given().get("/lab/sagas/" + recording.getString("run.bookingId") + "/steps").then()
+                .body("size()", equalTo(recording.getList("steps").size()));
+    }
+
+    @Test
+    void streamsStepsAndRunChangesLive() throws Exception {
+        List<String> lines = new CopyOnWriteArrayList<>();
+        HttpClient http = HttpClient.newHttpClient();
+        CompletableFuture<Void> reading = http.sendAsync(HttpRequest.newBuilder(URI.create(stream.toString()))
+                        .header("Accept", "text/event-stream").build(), HttpResponse.BodyHandlers.ofInputStream())
+                .thenAccept(response -> {
+                    try (BufferedReader reader = new BufferedReader(
+                            new InputStreamReader(response.body(), StandardCharsets.UTF_8))) {
+                        reader.lines().forEach(lines::add);
+                    } catch (Exception e) {
+                        // the test closes the connection
+                    }
+                });
+        Thread.sleep(500);   // subscribed before the run starts
+
+        String run = start("PAYMENT_DECLINED", "epic");
+        awaitFinished(run);
+
+        Awaitility.await().atMost(Duration.ofSeconds(10)).untilAsserted(() -> assertThat(lines)
+                .anySatisfy(line -> assertThat(line).contains("\"type\":\"run\"", run, "\"status\":\"FINISHED\""))
+                .anySatisfy(line -> assertThat(line).contains("\"type\":\"step\"", "\"step\":\"REFUND_SHARE\"")));
+        reading.cancel(true);
+    }
+
+    @Test
+    void rejectsUnknownScenariosAndSagaTypes() {
+        given().contentType(ContentType.JSON).body(Map.of("scenario", "RAIN", "sagaType", "epic"))
+                .post("/lab/runs").then().statusCode(400).body("type", equalTo("INVALID_RUN"));
+        given().contentType(ContentType.JSON).body(Map.of("scenario", "EVERYONE_PAYS", "sagaType", "horror-story"))
+                .post("/lab/runs").then().statusCode(400).body("type", equalTo("INVALID_RUN"));
+    }
+}

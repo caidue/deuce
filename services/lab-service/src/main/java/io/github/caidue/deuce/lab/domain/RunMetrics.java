@@ -1,0 +1,33 @@
+package io.github.caidue.deuce.lab.domain;
+
+import java.time.Duration;
+import java.time.Instant;
+import java.util.Comparator;
+import java.util.List;
+import java.util.Optional;
+
+/**
+ * What the lab measures per run (docs/PLAN.md §5), from the reported steps and the times the lab observed.
+ *
+ * @param latencyMillis             from the booking request to booking-service's final step (confirm or fail)
+ * @param inconsistencyWindowMillis from that final step to the last step of any participant: how long the services
+ *                                  disagreed after the booking already showed its outcome
+ * @param settledAfterMillis        from the lab seeing the final status to all invariants holding
+ */
+public record RunMetrics(long latencyMillis, long inconsistencyWindowMillis, long settledAfterMillis, int steps,
+                         int compensations, int services) {
+
+    public static RunMetrics of(Instant requestedAt, Instant finalStatusSeenAt, Instant settledAt, List<SagaStep> steps) {
+        Instant end = steps.stream().filter(SagaStep::endsTheBooking).map(SagaStep::occurredAt)
+                .min(Comparator.naturalOrder()).orElse(finalStatusSeenAt);
+        Optional<Instant> last = steps.stream().map(SagaStep::occurredAt).max(Comparator.naturalOrder());
+        long window = last.filter(end::isBefore).map(at -> Duration.between(end, at).toMillis()).orElse(0L);
+        return new RunMetrics(
+                Math.max(0, Duration.between(requestedAt, end).toMillis()),
+                window,
+                Math.max(0, Duration.between(finalStatusSeenAt, settledAt).toMillis()),
+                steps.size(),
+                (int) steps.stream().filter(SagaStep::compensation).count(),
+                (int) steps.stream().map(SagaStep::service).distinct().count());
+    }
+}

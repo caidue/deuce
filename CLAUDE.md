@@ -22,7 +22,7 @@ cd frontend && npx ng test --watch=false              # frontend tests (Vitest)
 - `contracts/`: event schemas (`events/<owner>/<event>.v<n>.json`) and `asyncapi.yaml`; services generate classes from them with `jsonschema2pojo-maven-plugin`.
 - `infra/compose/debezium/<service>-outbox.json`: one Debezium connector per service with an outbox (booking, player, payment).
 - `contracts/openapi/*.yaml`: HTTP between services. Providers implement generated interfaces (`quarkus-openapi-generator-server`, `use=openapitools`), consumers use generated REST clients. `contracts/pacts/`: consumer pacts, committed.
-- `system-tests`: starts the landscape with Testcontainers from the built `quarkus-app` folders and runs the saga failure suite for every variant. Needs `./mvnw package` (or a full build) first.
+- `system-tests`: starts the landscape once (`DeuceStack.shared()`) with Testcontainers from the built `quarkus-app` folders, runs the saga failure suite for every variant and a lab run per variant. Needs `./mvnw package` (or a full build) first.
 - Every service has an `ArchitectureTest` with `@AnalyzeClasses(locations = ModuleClasses.class)`, `BoundaryRules.service("<package>")` and `DeuceArchitectureRules`. A new service copies it.
 - `pom.xml`: Quarkus BOM and all backend versions. `services/pom.xml`: common extensions and the service isolation rule. Container image versions are pinned in `infra/compose/compose.yaml`.
 - `frontend`: Angular 22 + Phaser 4. Phaser renders only the world (`src/app/world`), Angular renders all panels.
@@ -62,6 +62,7 @@ cd frontend && npx ng test --watch=false              # frontend tests (Vitest)
 | 8101–8107 | booking, player, payment, saga-orchestrator, notification, weather, lab |
 | | booking API: `GET /courts`, `GET /courts/{id}/availability?date=`, `POST /bookings`, `GET /bookings/{id}`, `POST /bookings/{id}/confirmation`, `POST /bookings/{id}/cancellation`, `POST /doubles-bookings` (`X-Saga-Type`), `GET /doubles-bookings/{id}` |
 | | lab controls: `PUT /psp/faults` on payment-service (decline players, add delay); `PUT /players/{id}` on player-service |
+| | lab API: `POST /lab/runs` (`{scenario, sagaType}`), `GET /lab/runs`, `GET /lab/runs/{id}` (recording), `GET /lab/sagas/{id}/steps`, `GET /lab/stream` (SSE) |
 | 4200 | frontend dev server |
 | 29092 | Kafka (host listener; `kafka:9092` inside compose) |
 | 5432 / 6379 | Postgres / Redis |

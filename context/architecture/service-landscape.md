@@ -6,7 +6,7 @@ tags: [architecture, services]
 status: stable
 generated:
   by: claude-code/claude-opus-5-5
-  at: "2026-11-26T00:30:00Z"
+  at: "2026-11-26T16:00:00Z"
 ---
 
 # Services
@@ -20,7 +20,7 @@ generated:
 | saga-orchestrator | 8104 | Temporal workers for orchestrated sagas | Epic saga on Temporal |
 | notification-service | 8105 | Simulated notifications (Kafka consumer) | notifies held courts through the inbox |
 | weather-service | 8106 | Simulated weather feed, rain events | skeleton |
-| lab-service | 8107 | Scenarios, fault controls, telemetry, run recording, SSE to the UI | skeleton |
+| lab-service | 8107 | Scenarios, fault controls, telemetry, run recording, SSE to the UI | runs, steps, invariants, metrics, SSE (ADR 0011); Toxiproxy faults pending |
 
 All services are [Quarkus](../technology/quarkus.md) 3.33 LTS on Java 25 with a health endpoint at `/q/health`. Inside, each service is a [hexagon with one use case per endpoint](hexagonal-architecture.md) and uses [CQRS on its own database](cqrs.md).
 

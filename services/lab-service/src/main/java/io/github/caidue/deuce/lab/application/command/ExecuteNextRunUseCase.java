@@ -1,0 +1,183 @@
+package io.github.caidue.deuce.lab.application.command;
+
+import io.github.caidue.deuce.lab.application.command.port.BookingDesk;
+import io.github.caidue.deuce.lab.application.command.port.BookingDesk.Attempt;
+import io.github.caidue.deuce.lab.application.command.port.BookingDesk.Booking;
+import io.github.caidue.deuce.lab.application.command.port.LiveUpdates;
+import io.github.caidue.deuce.lab.application.command.port.PaymentDesk;
+import io.github.caidue.deuce.lab.application.command.port.PlayerRegistry;
+import io.github.caidue.deuce.lab.application.command.port.RunRepository;
+import io.github.caidue.deuce.lab.application.command.port.SagaStepRepository;
+import io.github.caidue.deuce.lab.domain.InvariantCheck;
+import io.github.caidue.deuce.lab.domain.Run;
+import io.github.caidue.deuce.lab.domain.RunMetrics;
+import io.github.caidue.deuce.lab.domain.SagaStep;
+import io.github.caidue.deuce.lab.domain.ServiceStates;
+import jakarta.enterprise.context.ApplicationScoped;
+import java.time.Clock;
+import java.time.Duration;
+import java.time.Instant;
+import java.time.LocalDate;
+import java.time.LocalTime;
+import java.time.ZoneId;
+import java.util.List;
+import java.util.Optional;
+import java.util.UUID;
+import java.util.concurrent.ThreadLocalRandom;
+import java.util.function.Supplier;
+import org.jboss.logging.Logger;
+
+/**
+ * Plays the oldest queued run against the real services, the same way for every saga variant:
+ *
+ * <ol>
+ *   <li>register four fresh players with the scenario's memberships and set the provider's faults;</li>
+ *   <li>book a free slot with the run's saga type and wait for the booking's final status;</li>
+ *   <li>wait until all invariants hold (or the settle timeout passes) and measure the run from the saga steps.</li>
+ * </ol>
+ *
+ * Not transactional: it waits on other services for seconds. Each save is its own transaction.
+ */
+@ApplicationScoped
+public class ExecuteNextRunUseCase {
+
+    private static final Logger LOG = Logger.getLogger(ExecuteNextRunUseCase.class);
+    private static final ZoneId CLUB = ZoneId.of("Europe/Berlin");
+    private static final List<String> COURTS = List.of("clay-1", "clay-2", "indoor-1", "padel-1");
+    private static final int PLAYERS = 4;
+    private static final int SLOT_ATTEMPTS = 5;
+
+    private final RunRepository runs;
+    private final SagaStepRepository steps;
+    private final PlayerRegistry players;
+    private final BookingDesk bookings;
+    private final PaymentDesk payments;
+    private final LiveUpdates live;
+    private final RunTimings timings;
+    private final Clock clock;
+
+    ExecuteNextRunUseCase(RunRepository runs, SagaStepRepository steps, PlayerRegistry players, BookingDesk bookings,
+                          PaymentDesk payments, LiveUpdates live, RunTimings timings, Clock clock) {
+        this.runs = runs;
+        this.steps = steps;
+        this.players = players;
+        this.bookings = bookings;
+        this.payments = payments;
+        this.live = live;
+        this.timings = timings;
+        this.clock = clock;
+    }
+
+    /** Returns the id of the run it played, if any was queued. */
+    public Optional<UUID> handle(ExecuteNextRunCommand command) {
+        Optional<Run> next = runs.nextQueued();
+        next.ifPresent(this::play);
+        return next.map(Run::id);
+    }
+
+    private void play(Run run) {
+        List<String> playerIds = List.of();
+        try {
+            playerIds = players.registerFresh(run.id(), run.scenario().memberships());
+            payments.setFaults(run.scenario().declined(playerIds), run.scenario().providerDelayMillis());
+
+            Booked booked = bookFreeSlot(run, playerIds);
+            run.start(booked.bookingId(), booked.requestedAt());
+            runs.save(run);
+            live.run(run, playerIds);
+
+            Booking outcome = await("the booking's final status", timings.sagaTimeout(),
+                    () -> bookings.booking(booked.bookingId()).filter(b -> !b.pending()));
+            Instant finalSeen = clock.instant();
+            payments.setFaults(List.of(), 0);   // compensations should not be slowed down by the scenario
+
+            List<InvariantCheck> checks = settle(outcome);
+            Instant settled = clock.instant();
+            List<SagaStep> sagaSteps = awaitFinalStep(booked.bookingId());
+            run.finish(outcome.status(), outcome.failureReason(), checks,
+                    RunMetrics.of(booked.requestedAt(), finalSeen, settled, sagaSteps), clock.instant());
+        } catch (RuntimeException e) {
+            LOG.warnf(e, "Run %s aborted", run.id());
+            run.abort(e.getMessage() == null ? e.getClass().getSimpleName() : e.getMessage(), clock.instant());
+        } finally {
+            clearFaults();
+        }
+        runs.save(run);
+        live.run(run, playerIds);
+    }
+
+    private record Booked(UUID bookingId, Instant requestedAt) {}
+
+    /** Picks a random future slot; tries another one if it is taken (no saga starts then). */
+    private Booked bookFreeSlot(Run run, List<String> playerIds) {
+        String lastRejection = null;
+        for (int attempt = 0; attempt < SLOT_ATTEMPTS; attempt++) {
+            ThreadLocalRandom random = ThreadLocalRandom.current();
+            String court = COURTS.get(random.nextInt(COURTS.size()));
+            Instant startsAt = LocalDate.now(clock.withZone(CLUB)).plusDays(random.nextInt(14, 400))
+                    .atTime(LocalTime.of(random.nextInt(9, 20), 0)).atZone(CLUB).toInstant();
+            Instant requestedAt = clock.instant();
+            Attempt booked = bookings.book(run.sagaType(), court, startsAt, playerIds);
+            if (booked.bookingId().isPresent()) {
+                return new Booked(booked.bookingId().get(), requestedAt);
+            }
+            lastRejection = booked.rejection();
+        }
+        throw new IllegalStateException("No slot could be held: " + lastRejection);
+    }
+
+    /** Asks every service until the invariants hold; after the settle timeout the failed checks are the result. */
+    private List<InvariantCheck> settle(Booking outcome) {
+        Instant deadline = clock.instant().plus(timings.settleTimeout());
+        LocalDate clubDate = outcome.startsAt().atZone(CLUB).toLocalDate();
+        while (true) {
+            ServiceStates states = new ServiceStates(outcome.status(), payments.charges(outcome.id()),
+                    players.quotaReserved(outcome.id()), bookings.slotStatus(outcome.courtId(), clubDate, outcome.startsAt()));
+            List<InvariantCheck> checks = states.invariants(PLAYERS);
+            if (checks.stream().allMatch(InvariantCheck::holds) || clock.instant().isAfter(deadline)) {
+                return checks;
+            }
+            pause();
+        }
+    }
+
+    /** Telemetry travels through Kafka, so the last steps may arrive a little after the services agree. */
+    private List<SagaStep> awaitFinalStep(UUID sagaId) {
+        Instant deadline = clock.instant().plus(Duration.ofSeconds(3));
+        List<SagaStep> sagaSteps = steps.forSaga(sagaId);
+        while (sagaSteps.stream().noneMatch(SagaStep::endsTheBooking) && clock.instant().isBefore(deadline)) {
+            pause();
+            sagaSteps = steps.forSaga(sagaId);
+        }
+        return sagaSteps;
+    }
+
+    private <T> T await(String what, Duration timeout, Supplier<Optional<T>> probe) {
+        Instant deadline = clock.instant().plus(timeout);
+        while (clock.instant().isBefore(deadline)) {
+            Optional<T> value = probe.get();
+            if (value.isPresent()) {
+                return value.get();
+            }
+            pause();
+        }
+        throw new IllegalStateException("Gave up waiting for " + what + " after " + timeout);
+    }
+
+    private void clearFaults() {
+        try {
+            payments.setFaults(List.of(), 0);
+        } catch (RuntimeException e) {
+            LOG.warnf("Could not clear the payment provider's faults: %s", e.getMessage());
+        }
+    }
+
+    private void pause() {
+        try {
+            Thread.sleep(timings.pollInterval());
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            throw new IllegalStateException("Interrupted", e);
+        }
+    }
+}

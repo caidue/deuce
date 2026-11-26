@@ -25,8 +25,8 @@ Option 3, with these rules.
 
 **lab-service** (hexagon like every service, own database `lab`):
 - Consumes `lab.saga-steps` and stores every step, also from sagas the lab did not start.
-- Starts runs: `POST /lab/runs` with a scenario (everyone pays, payment declined, player without membership, slow payment that lets the hold run out) and a saga type. It registers four fresh players, sets the PSP faults and books through booking-service's public API (contract in `contracts/openapi/booking-service.yaml`, verified by Pact).
-- After the booking's final status it checks the invariants and computes the metrics: latency, inconsistency window (final status → last step), steps, compensations.
+- Starts runs: `POST /lab/runs` with a scenario (`EVERYONE_PAYS`, `PAYMENT_DECLINED`, `NO_MEMBERSHIP`, `SLOW_PAYMENT`) and a saga type answers 202; a scheduled worker plays queued runs one at a time. It registers four fresh players, sets the PSP faults and books a random free slot through booking-service's public API (now in `contracts/openapi/booking-service.yaml`; Pact for it follows).
+- After the booking's final status it waits until the invariants hold (or 30 s pass) and computes the metrics: latency (request → booking-service's final step), inconsistency window (final step → last step of any participant), time until the services agree, steps, compensations, services involved.
 - Streams steps and run updates to the UI over Server-Sent Events (`GET /lab/stream`). A finished run can be fetched as JSON, which is also the replay format.
 
 **Fault toggles.** PSP faults first (decline players, delay). Network faults through Toxiproxy follow in this phase, when the service-to-service URLs can point at proxies.
@@ -36,4 +36,5 @@ Option 3, with these rules.
 - The UI follows every variant with the same vocabulary. Adding a variant adds no telemetry work, because the participants already report their steps.
 - Every participant use case that performs a saga step gets one extra port call. The library is tiny, but it is shared, so it must stay stable (ADR 0008 allowlist).
 - Telemetry can be incomplete. The UI shows what arrived, and the lab's invariant checks stay correct either way.
+- First measurement (system test, payment declined): Epic 9 steps, inconsistency window 0 ms (failing the booking is its last step); Anthology 9 steps, window about 850 ms (refunds and quota release arrive after the booking shows FAILED).
 - Timestamps come from different services' clocks. On one machine that is fine; across machines the inconsistency window is only as exact as the clock sync.

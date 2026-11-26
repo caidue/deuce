@@ -6,7 +6,7 @@ tags: [architecture, saga, telemetry, lab, kafka]
 status: draft
 generated:
   by: claude-code/claude-opus-5-5
-  at: "2026-11-26T14:00:00Z"
+  at: "2026-11-26T16:00:00Z"
 ---
 
 # Why
@@ -18,7 +18,7 @@ The UI follows sagas live and the lab measures them. Epic steps run over REST an
 1. A participant use case performs a saga step for the first time and calls its `SagaStepLog` port (`application.command.port`) with a `Report`: saga id (= booking id), step, rejected or not, reason, player and amount.
 2. The adapter `adapter.out.telemetry.LabSagaStepLog` hands it to `libs/saga-telemetry` (`SagaTelemetry.record`).
 3. The library registers a JTA synchronization and sends after the commit, nothing on rollback, right away without a transaction. Channel `saga-steps` → topic `lab.saga-steps`, key = saga id. Defaults come from the library's `META-INF/microprofile-config.properties` (no health check, short timeouts).
-4. lab-service consumes the topic (phase 3, in progress).
+4. lab-service consumes the topic, stores each step once (by step id) in `saga_step`, and pushes it to the UI over SSE (`GET /lab/stream`). A lab run's recording (`GET /lab/runs/{id}`) is the run plus its saga's steps.
 
 | Service | Steps |
 |---|---|

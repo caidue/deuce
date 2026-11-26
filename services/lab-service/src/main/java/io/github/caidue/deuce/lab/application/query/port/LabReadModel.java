@@ -1,0 +1,17 @@
+package io.github.caidue.deuce.lab.application.query.port;
+
+import io.github.caidue.deuce.lab.application.query.view.RunView;
+import io.github.caidue.deuce.lab.application.query.view.StepView;
+import java.util.List;
+import java.util.Optional;
+import java.util.UUID;
+
+public interface LabReadModel {
+
+    /** The latest runs, newest first. */
+    List<RunView> runs(int limit);
+
+    Optional<RunView> run(UUID runId);
+
+    List<StepView> steps(UUID sagaId);
+}
