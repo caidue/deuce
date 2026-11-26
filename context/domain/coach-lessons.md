@@ -1,0 +1,33 @@
+---
+type: Domain Concept
+title: Coach lessons
+description: One-hour lessons with a coach; the lesson saga with its pivot and the payouts to coach and club (coaching-service, ADR 0018).
+tags: [domain, coaching, saga, pivot, payout, temporal]
+status: stable
+resource: ../../docs/adr/0018-coach-lessons-pivot-and-payouts.md
+generated:
+  by: claude-code/claude-opus-5-5
+  at: "2026-11-26T19:30:00Z"
+---
+
+# Rules
+
+- A **coach** has a lesson price and a **court fee**. The club keeps the court fee and the coach gets the rest. A lesson keeps the price it was booked at.
+- A lesson lasts one hour on a court, booked as a singles booking in the player's name. A coach teaches one lesson at a time (COACH_BOOKED).
+- Statuses: PENDING (saga running), BOOKED (paid), SETTLED (coach and club paid), FAILED (with the reason).
+
+# The lesson saga
+
+```
+reserve coach ─ hold court ─ confirm court ─ charge player ══ pivot ══ booked ─ pay coach ┐ settled
+                     compensatable                                           pay club  ┘ retriable
+```
+
+- **Compensatable** steps are undone in reverse when a later step before the pivot says no: the court is cancelled and the lesson fails, which frees the coach's hour.
+- The **pivot** is the charge, the last step that may say no. The court is confirmed *before* it, because a confirmation can still fail (the hold ran out). That way no refund is ever needed.
+- The **retriable** steps after the pivot can be delayed but never refused. Each payout is a Temporal activity, run side by side and retried without limit with the same idempotency key (`POST /payouts` on payment-service; 503 PAYEE_UNREACHABLE means try again).
+- The payouts always add up to the charge.
+
+# Where
+
+coaching-service (8109) runs the saga as workflow `LessonSaga` on [Temporal](../technology/temporal.md) task queue `lessons`. `POST /lessons` waits up to 20 s for BOOKED or FAILED. Contract: `contracts/openapi/coaching-service.yaml`. Compare the [doubles split payment](doubles-split-payment.md), which has no steps after its pivot that must not fail.

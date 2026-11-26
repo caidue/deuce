@@ -1,13 +1,13 @@
 ---
 type: Technology
 title: Temporal
-description: Temporal runs the orchestrated saga variants as durable workflows in saga-orchestrator.
+description: Temporal runs the orchestrated saga variants in saga-orchestrator and the lesson saga in coaching-service as durable workflows.
 tags: [technology, temporal, orchestration, saga]
 status: stable
 resource: http://localhost:8233
 generated:
   by: claude-code/claude-opus-5-5
-  at: "2026-11-26T00:30:00Z"
+  at: "2026-11-26T19:30:00Z"
 ---
 
 # Setup
@@ -31,3 +31,4 @@ In the UI, the orchestrator is the umpire on the chair.
 # Alternatives considered
 
 Camunda 8 (licence restrictions for self-managed production), Axon (event-sourcing focus), a hand-rolled state machine (reinventing durability).
+- coaching-service (ADR 0018): worker on task queue `lessons`, workflow `LessonSaga` (`LessonWorkflowImpl`) runs the plain-Java `application.saga.LessonSaga`. Payouts use a second activity stub (backoff up to 30 s) and run side by side (`Async.procedure` + `Promise.allOf`), so one unreachable payee does not hold up the others. `TemporalLessonRunner` only starts the workflow (`lesson-<id>`); `POST /lessons` waits on the lesson's status in its own database.

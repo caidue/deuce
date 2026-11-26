@@ -6,7 +6,7 @@ Deuce is a tennis and padel club booking platform, built to learn and show how d
 
 ![Phase 0 club scene](docs/images/phase0-club.png)
 
-> Status: **Phase 5** (more of the domain: rain, rush hour). Four players book a court together and split the price; `X-Saga-Type` picks one of the eight saga variants from *Software Architecture: The Hard Parts*. One failure suite (declined payments, rejected quota, a hold that runs out while charging) runs against all eight and checks that no hold, charge or quota is left behind. The lab plays scenarios against the real services and records each saga from the steps the participants report; the UI follows it live or replays a recorded run (`frontend/public/replays`). The UI picks the variant on a saga cube and compares all eight from the lab's runs. Load benchmarks (Gatling) for all eight are below, including a rush hour of 200 players through the gateway.
+> Status: **Phase 5** (more of the domain: rain, rush hour, tournaments, coach lessons). Four players book a court together and split the price; `X-Saga-Type` picks one of the eight saga variants from *Software Architecture: The Hard Parts*. One failure suite (declined payments, rejected quota, a hold that runs out while charging) runs against all eight and checks that no hold, charge or quota is left behind. The lab plays scenarios against the real services and records each saga from the steps the participants report; the UI follows it live or replays a recorded run (`frontend/public/replays`). The UI picks the variant on a saga cube and compares all eight from the lab's runs. Load benchmarks (Gatling) for all eight are below, including a rush hour of 200 players through the gateway.
 
 | Anthology, a payment is declined: every undo step, in the order it happened | Epic, the link to the bank is cut: the umpire waits at the fence |
 |---|---|
@@ -85,6 +85,20 @@ Sunday 10:00, 200 players (50 groups) want the four courts at once, through the 
 Run it yourself: `./mvnw -pl load gatling:test -Dsimulation=RushHourSimulation -Dsaga=epic` (needs the gateway on 8080).
 
 In the lab, scenario *Rush hour* plays twelve groups through the gateway and shows every answer at the club's gate (✓ got a court, ✗ taken, ! turned back). A live run with Anthology had 4 winners, 40 "taken" and 24 "turned back", and every invariant held.
+
+### Tournaments and coach lessons
+
+Two more services, each about one pattern.
+
+- **tournament-service** (ADR 0017) keeps entry lists the way real tournaments do: the strongest entrants get the draw, not the fastest. The entry decision runs under a row lock in Postgres, and a Redis sorted set serves the draw and "where am I". In `TournamentSystemTest`, 20 members enter a draw of 8 at the same moment and the 8 best ratings end up in it, whatever order the entries arrived in.
+- **coaching-service** (ADR 0018) runs a saga with a **pivot**:
+
+  ```
+  hold court ─ confirm court ─ charge player ══ pivot ══ booked ─ pay coach ┐ settled
+                                                                 pay club  ┘ (retried, never undone)
+  ```
+
+  The court is confirmed before the money moves, so the charge is the last step that may say no; nothing after it is ever undone. Each payout is a Temporal activity that is retried until the provider pays. In `LessonSystemTest`, the lesson stays booked while the coach cannot be reached, and the club is paid anyway.
 
 ## Stack
 

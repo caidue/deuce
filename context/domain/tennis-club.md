@@ -6,7 +6,7 @@ tags: [domain, overview]
 status: stable
 generated:
   by: claude-code/claude-opus-5-5
-  at: "2026-11-25T15:30:00Z"
+  at: "2026-11-26T19:30:00Z"
 ---
 
 # Tennis club
@@ -28,6 +28,6 @@ Every technology in Deuce solves a real problem here:
 
 - Phase 1: single-player court booking with slot hold
 - Phase 2: doubles split payment
-- Phase 5: rain cancellation, rush hour, optional tournaments and coach lessons
+- Phase 5: rain cancellation, rush hour, [tournaments](tournaments.md) and [coach lessons](coach-lessons.md)
 
 Owning services are listed in the [service landscape](../architecture/service-landscape.md). Terms are defined in the [glossary](glossary.md).

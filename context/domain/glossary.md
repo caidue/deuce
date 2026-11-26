@@ -6,7 +6,7 @@ tags: [domain, glossary]
 status: stable
 generated:
   by: claude-code/claude-opus-5-5
-  at: "2026-11-26T12:00:00Z"
+  at: "2026-11-26T19:30:00Z"
 ---
 
 # Terms
@@ -26,3 +26,8 @@ generated:
 | Compensation | A step that semantically undoes an earlier saga step (refund, release hold, release quota). |
 | Saga variant | One of the 8 combinations of communication, consistency and coordination. See [saga variants](../architecture/saga-variants.md). |
 | PSP | Payment service provider. In Deuce a simulated one inside payment-service. |
+| Rating | A player's playing strength in player-service (0 to 3000, higher is stronger); tournaments rank entries by it. |
+| Draw | The places of a tournament: the best-rated entries up to its draw size. |
+| Waitlist (tournament) | The entries behind the draw, in ranking order; the first moves up when someone in the draw withdraws. |
+| Pivot | The go/no-go step of a saga: the last one that may say no. Steps before it are compensatable, steps after it are only retried. In a lesson it is the charge. |
+| Payout | Money the club collected, paid out to a payee (the coach, the club); never declined, retried until paid. |

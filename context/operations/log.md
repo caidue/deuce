@@ -2,6 +2,8 @@
 
 ## 2026-11-26
 
+**Updated** ports (8108, 8109) and testing (`TournamentSystemTest`, `LessonSystemTest`).
+
 **Updated** testing (`SchemaRegistrySystemTest`, CI job `contracts`), ports (8091) and local development (`schema-registry-init`, ADR 0016).
 
 **Updated** testing: Pact for every contract (ADR 0015).

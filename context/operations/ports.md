@@ -6,7 +6,7 @@ tags: [operations, ports]
 status: stable
 generated:
   by: claude-code/claude-opus-5-5
-  at: "2026-11-26T17:00:00Z"
+  at: "2026-11-26T19:30:00Z"
 ---
 
 | Port | Component |
@@ -19,6 +19,8 @@ generated:
 | 8105 | notification-service |
 | 8106 | weather-service |
 | 8107 | lab-service |
+| 8108 | tournament-service |
+| 8109 | coaching-service |
 | 4200 | frontend dev server |
 | 29092 | Kafka (host listener) |
 | 5432 | Postgres |

@@ -2,6 +2,8 @@
 
 ## 2026-11-26
 
+**Added** tournaments (ADR 0017) and coach lessons (ADR 0018); updated tennis club and glossary.
+
 **Updated** booking lifecycle: the waitlist is rebuilt from the bookings, outdoor courts cannot be held while it rains, players are notified about rain.
 
 **Updated** booking lifecycle: rain, RAINED_OUT, the indoor waitlist (ADR 0013).
