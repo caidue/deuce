@@ -204,6 +204,12 @@ export interface RunRecording {
   version: 1;
   run: RunView;
   steps: SagaStep[];
+  /** A tournament run's entry lists, in order (ADR 0020). Absent in older recordings, empty for other runs. */
+  boards?: RecordedBoard[];
+}
+
+export interface RecordedBoard extends BoardUpdate {
+  at: string;
 }
 
 /** GET /lab/comparison: finished runs of one saga in one scenario, aggregated. */

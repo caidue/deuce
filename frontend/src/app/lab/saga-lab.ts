@@ -123,12 +123,16 @@ export class SagaLab {
     this.run.set(null);
     this.result.set(null);
     this.board.set(null);
+    this.previousBoard.set(null);
+    this.boards.length = 0;
     if (!saga) return;
     this.sagaTypes.set(saga, recording.run.sagaType);
     this.replayFaults = recording.run.faults ?? [];
     this.faults.set([]);
     this.follow(saga);
     recording.steps.forEach((step) => this.enqueue(step));
+    // A tournament run has no saga steps; its entry board plays back one change per board beat (ADR 0020).
+    this.boards.push(...(recording.boards ?? []));
     this.pendingResult = recording.run;
   }
 
@@ -168,6 +172,7 @@ export class SagaLab {
 
   /** Visible for tests: one beat of the entry board, which shows the next change of the list. */
   boardBeat(): void {
+    if (this.mode() === 'replay' && this.queue.length) return;   // a replay plays its steps first
     const next = this.boards.shift();
     if (!next) return;
     this.previousBoard.set(this.board());

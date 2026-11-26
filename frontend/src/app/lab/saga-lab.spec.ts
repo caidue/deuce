@@ -224,6 +224,44 @@ describe('SagaLab', () => {
     expect(lab.message()).toContain('holds a court');
   });
 
+  it('replays a tournament run from its recorded boards and shows the result after the last one', () => {
+    const open = { name: 'Cup', drawSize: 8, draw: [], waitlist: [], playerId: null, change: 'OPEN', at: '' };
+    const entered = { ...open, draw: [{ playerId: 'lab-1-ana', rating: 1500 }], playerId: 'lab-1-ana', change: 'IN_DRAW' };
+    const recording = {
+      version: 1 as const,
+      steps: [],
+      boards: [open, entered],
+      run: {
+        id: 'r',
+        scenario: 'TOURNAMENT_ENTRIES' as const,
+        sagaType: 'tournament' as const,
+        status: 'FINISHED' as const,
+        requestedAt: '',
+        bookingId: 't',
+        startedAt: null,
+        finishedAt: null,
+        outcome: 'DRAWN' as const,
+        failureReason: null,
+        error: null,
+        invariants: [{ name: 'the best ratings are in the draw', holds: true, detail: '' }],
+        metrics: null,
+      },
+    };
+
+    lab.replay(recording);
+    lab.beat();
+    expect(lab.result()).toBeNull();   // the boards are still to come
+
+    lab.boardBeat();
+    lab.boardBeat();
+    lab.beat();
+
+    expect(lab.mode()).toBe('replay');
+    expect(lab.board()?.change).toBe('IN_DRAW');
+    expect(lab.result()?.outcome).toBe('DRAWN');
+    expect(lab.message()).toBe('The draw is made. Every invariant holds.');
+  });
+
   it('keeps the entry board and the one before it', () => {
     const board = { name: 'Cup', drawSize: 8, draw: [], waitlist: [], playerId: null, change: 'OPEN' };
     lab.receive({ type: 'board', board, step: null, run: null, fault: null, at: '' });

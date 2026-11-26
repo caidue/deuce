@@ -112,6 +112,8 @@ export class LabControls {
     { file: 'payment-declined-epic.json', label: 'Payment declined, Epic' },
     { file: 'payment-declined-anthology.json', label: 'Payment declined, Anthology' },
     { file: 'bank-cut-off-epic.json', label: 'Bank cut off, Epic' },
+    { file: 'lesson-coach-unreachable.json', label: 'Lesson, coach unreachable' },
+    { file: 'cup-entries.json', label: 'Cup: 16 enter a draw of 8' },
   ];
 
   protected start(): void {
