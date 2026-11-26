@@ -136,6 +136,46 @@ services:
         condition: service_healthy
     restart: on-failure
 
+  # Schema registry (ADR 0016): every version of every contract, with a compatibility rule. Its history is kept
+  # in Postgres, so a breaking edit to a contract is caught against what was registered before.
+  schema-registry:
+    image: apicurio/apicurio-registry:3.3.5
+    ports:
+      - "8091:8080"
+    environment:
+      APICURIO_STORAGE_KIND: sql
+      APICURIO_STORAGE_SQL_KIND: postgresql
+      APICURIO_DATASOURCE_URL: jdbc:postgresql://postgres:5432/schema_registry
+      APICURIO_DATASOURCE_USERNAME: schema_registry
+      APICURIO_DATASOURCE_PASSWORD: schema_registry
+      # The default pool keeps 20 to 100 connections; the registry needs few, and all pools share max_connections.
+      APICURIO_DATASOURCE_JDBC_INITIAL_SIZE: "2"
+      APICURIO_DATASOURCE_JDBC_MIN_SIZE: "2"
+      APICURIO_DATASOURCE_JDBC_MAX_SIZE: "5"
+    depends_on:
+      postgres:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fs http://localhost:9000/health/ready > /dev/null"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  # Registers every file in contracts/ and fails, listing the causes, if one breaks compatibility. Run it again
+  # after changing a contract: docker compose -f infra/compose/compose.yaml run --rm schema-registry-init
+  schema-registry-init:
+    image: quay.io/debezium/connect:3.7.1.Final   # only for its python3; no extra image
+    entrypoint: ["python3", "-I", "/schema-registry/register-schemas.py"]
+    environment:
+      REGISTRY_URL: http://schema-registry:8080
+      CONTRACTS_DIR: /contracts
+    volumes:
+      - ./schema-registry:/schema-registry:ro
+      - ../../contracts:/contracts:ro
+    depends_on:
+      schema-registry:
+        condition: service_healthy
+
   redis:
     image: redis:8.8.4
     ports:

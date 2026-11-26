@@ -40,3 +40,19 @@ END
 $$;
 
 GRANT CONNECT ON DATABASE booking, player, payment, weather TO debezium;
+
+-- Schema registry (ADR 0016): Apicurio keeps every registered contract version here, so the history it checks
+-- compatibility against survives restarts. Its own login and database, like a service.
+DO $$
+BEGIN
+    IF NOT EXISTS (SELECT FROM pg_roles WHERE rolname = 'schema_registry') THEN
+        CREATE ROLE schema_registry LOGIN PASSWORD 'schema_registry';
+    END IF;
+END
+$$;
+
+SELECT 'CREATE DATABASE schema_registry OWNER schema_registry'
+WHERE NOT EXISTS (SELECT FROM pg_database WHERE datname = 'schema_registry')
+\gexec
+
+REVOKE ALL ON DATABASE schema_registry FROM PUBLIC;

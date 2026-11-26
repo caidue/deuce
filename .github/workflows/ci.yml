@@ -44,6 +44,29 @@ jobs:
       - run: npx ng test --watch=false
       - run: npx ng build
 
+  contracts:
+    # The schema registry (ADR 0016) replays the base commit's contracts, then this commit's: a change to a
+    # versioned event or command schema that old consumers cannot read fails the build.
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - name: Start the schema registry
+        run: docker run -d --name schema-registry -p 8091:8080 apicurio/apicurio-registry:3.3.5
+      - name: Register the base commit's contracts
+        env:
+          BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+        run: |
+          if git cat-file -e "$BASE^{commit}" 2>/dev/null; then
+            git worktree add --detach "$RUNNER_TEMP/base" "$BASE"
+            CONTRACTS_DIR="$RUNNER_TEMP/base/contracts" python3 -I infra/compose/schema-registry/register-schemas.py
+          else
+            echo "No base commit to compare with"
+          fi
+      - name: Contracts stay compatible
+        run: CONTRACTS_DIR=contracts python3 -I infra/compose/schema-registry/register-schemas.py
+
   infra:
     runs-on: ubuntu-latest
     steps:
