@@ -34,9 +34,13 @@ class CourtsPactTest {
     @Inject
     RestCourtDesk courts;
 
-    private static PactDslJsonBody hold(String startsAt) {
-        return new PactDslJsonBody().stringValue("courtId", "clay-1").stringValue("startsAt", startsAt)
-                .stringValue("playerId", "pact-learner");
+    private static final UUID FREE_HOLD = UUID.fromString("7a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c40");
+    private static final UUID TAKEN_HOLD = UUID.fromString("7a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c41");
+    private static final UUID REPEATED_HOLD = UUID.fromString("7a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c42");
+
+    private static PactDslJsonBody hold(UUID booking, String startsAt) {
+        return new PactDslJsonBody().stringValue("bookingId", booking.toString()).stringValue("courtId", "clay-1")
+                .stringValue("startsAt", startsAt).stringValue("playerId", "pact-learner");
     }
 
     @Pact(consumer = "coaching-service")
@@ -45,11 +49,31 @@ class CourtsPactTest {
                 .given("clay-1 at 2031-03-04T09:00:00Z is free")
                 .uponReceiving("a hold of the court of a lesson")
                 .method("POST").path("/bookings").headers(Map.of("Content-Type", "application/json"))
-                .body(hold("2031-03-04T09:00:00Z"))
+                .body(hold(FREE_HOLD, "2031-03-04T09:00:00Z"))
                 .willRespondWith().status(201)
-                .body(new PactDslJsonBody().uuid("bookingId", EXAMPLE)
+                .body(new PactDslJsonBody().stringValue("bookingId", FREE_HOLD.toString())
                         .stringMatcher("holdExpiresAt", INSTANT, "2030-06-01T10:05:00Z"))
                 .toPact();
+    }
+
+    @Pact(consumer = "coaching-service")
+    RequestResponsePact repeatsTheHold(PactDslWithProvider builder) {
+        return builder
+                .given("booking 7a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c42 holds clay-1 at 2031-03-04T11:00:00Z for pact-learner")
+                .uponReceiving("a hold of a lesson's court repeated after a crash")
+                .method("POST").path("/bookings").headers(Map.of("Content-Type", "application/json"))
+                .body(hold(REPEATED_HOLD, "2031-03-04T11:00:00Z"))
+                .willRespondWith().status(200)
+                .body(new PactDslJsonBody().stringValue("bookingId", REPEATED_HOLD.toString())
+                        .stringMatcher("holdExpiresAt", INSTANT, "2030-06-01T10:05:00Z"))
+                .toPact();
+    }
+
+    @Test
+    @PactTestFor(pactMethod = "repeatsTheHold")
+    void aRepeatedHoldGetsTheSameBooking() {
+        assertThat(courts.hold(REPEATED_HOLD, "clay-1", Instant.parse("2031-03-04T11:00:00Z"), "pact-learner"))
+                .isEqualTo(CourtHold.held(REPEATED_HOLD));
     }
 
     @Pact(consumer = "coaching-service")
@@ -58,7 +82,7 @@ class CourtsPactTest {
                 .given("clay-1 at 2031-03-04T10:00:00Z is booked")
                 .uponReceiving("a hold of a court someone else booked")
                 .method("POST").path("/bookings").headers(Map.of("Content-Type", "application/json"))
-                .body(hold("2031-03-04T10:00:00Z"))
+                .body(hold(TAKEN_HOLD, "2031-03-04T10:00:00Z"))
                 .willRespondWith().status(409).headers(Map.of("Content-Type", "application/problem+json"))
                 .body(new PactDslJsonBody().stringValue("type", "SLOT_BOOKED"))
                 .toPact();
@@ -89,14 +113,14 @@ class CourtsPactTest {
     @Test
     @PactTestFor(pactMethod = "holdsTheCourt")
     void holdsTheCourt() {
-        assertThat(courts.hold("clay-1", Instant.parse("2031-03-04T09:00:00Z"), "pact-learner"))
-                .isEqualTo(CourtHold.held(EXAMPLE));
+        assertThat(courts.hold(FREE_HOLD, "clay-1", Instant.parse("2031-03-04T09:00:00Z"), "pact-learner"))
+                .isEqualTo(CourtHold.held(FREE_HOLD));
     }
 
     @Test
     @PactTestFor(pactMethod = "courtTaken")
     void aTakenCourtIsABusinessAnswer() {
-        assertThat(courts.hold("clay-1", Instant.parse("2031-03-04T10:00:00Z"), "pact-learner"))
+        assertThat(courts.hold(TAKEN_HOLD, "clay-1", Instant.parse("2031-03-04T10:00:00Z"), "pact-learner"))
                 .isEqualTo(CourtHold.rejected("SLOT_BOOKED"));
     }
 

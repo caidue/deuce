@@ -8,7 +8,8 @@ import java.util.UUID;
 /** booking-service's singles API: the court of a lesson, booked in the player's name. */
 public interface CourtDesk {
 
-    CourtHold hold(String courtId, Instant startsAt, String playerId);
+    /** Holds the court as booking {@code bookingId}; asking again with the same id returns the same hold. */
+    CourtHold hold(UUID bookingId, String courtId, Instant startsAt, String playerId);
 
     /** Confirms the held court; confirming a confirmed booking again is fine. */
     StepResult confirm(UUID bookingId);

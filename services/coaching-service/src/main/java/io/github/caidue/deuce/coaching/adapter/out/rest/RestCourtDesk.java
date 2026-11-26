@@ -26,9 +26,9 @@ class RestCourtDesk implements CourtDesk {
     }
 
     @Override
-    public CourtHold hold(String courtId, Instant startsAt, String playerId) {
+    public CourtHold hold(UUID bookingId, String courtId, Instant startsAt, String playerId) {
         try {
-            return CourtHold.held(bookings.holdCourt(new HoldCourtRequest().courtId(courtId)
+            return CourtHold.held(bookings.holdCourt(new HoldCourtRequest().bookingId(bookingId).courtId(courtId)
                     .startsAt(startsAt.atOffset(ZoneOffset.UTC)).playerId(playerId)).getBookingId());
         } catch (WebApplicationException e) {
             if (Problems.isAnswer(e)) {

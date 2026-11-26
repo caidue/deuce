@@ -57,12 +57,11 @@ public class FakeParticipants implements CourtDesk, PaymentDesk {
     }
 
     @Override
-    public CourtHold hold(String courtId, Instant startsAt, String playerId) {
+    public CourtHold hold(UUID booking, String courtId, Instant startsAt, String playerId) {
         record(playerId, "hold " + courtId);
         if (takenCourts.contains(courtId + "@" + startsAt)) {
             return CourtHold.rejected("SLOT_BOOKED");
         }
-        UUID booking = UUID.randomUUID();
         players.put(booking, playerId);
         return CourtHold.held(booking);
     }

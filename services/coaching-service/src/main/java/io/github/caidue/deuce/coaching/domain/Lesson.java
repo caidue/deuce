@@ -1,5 +1,6 @@
 package io.github.caidue.deuce.coaching.domain;
 
+import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.List;
@@ -57,6 +58,14 @@ public final class Lesson {
                                  String failureReason) {
         return new Lesson(id, coachId, playerId, courtId, startsAt, priceCents, courtFeeCents, status, bookingId,
                 failureReason);
+    }
+
+    /**
+     * The id of the lesson's court booking at booking-service, derived from the lesson: a retried hold names the same
+     * booking and gets the same hold back instead of finding the court held (ADR 0020).
+     */
+    public UUID courtBookingId() {
+        return UUID.nameUUIDFromBytes(("court-of-lesson:" + id).getBytes(StandardCharsets.UTF_8));
     }
 
     /** Coach and club split the price: the club the court fee, the coach the rest. They add up to the price. */

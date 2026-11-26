@@ -10,9 +10,8 @@ import jakarta.enterprise.context.ApplicationScoped;
 import java.time.Clock;
 
 /**
- * Saga step 1: hold the court in the player's name and remember the booking. A retry after the booking was
- * remembered returns it. booking-service's singles hold takes no idempotency key, so a crash between its answer and
- * our commit leaves a hold that runs out by itself, and the retry fails the lesson (ADR 0018).
+ * Saga step 1: hold the court in the player's name and remember the booking. The booking's id is derived from the
+ * lesson, so a retry after a crash between booking-service's answer and our commit gets the same hold back (ADR 0020).
  */
 @ApplicationScoped
 public class HoldLessonCourtUseCase {
@@ -35,7 +34,7 @@ public class HoldLessonCourtUseCase {
         if (lesson.bookingId() != null) {
             return CourtHold.held(lesson.bookingId());
         }
-        CourtHold hold = courts.hold(request.courtId(), request.startsAt(), request.playerId());
+        CourtHold hold = courts.hold(lesson.courtBookingId(), request.courtId(), request.startsAt(), request.playerId());
         if (hold.held()) {
             store.update(request.lessonId(), held -> held.courtHeld(hold.bookingId()));
         }

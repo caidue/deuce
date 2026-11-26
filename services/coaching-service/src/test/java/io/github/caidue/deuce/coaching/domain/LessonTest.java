@@ -52,4 +52,13 @@ class LessonTest {
     private static Lesson lesson() {
         return Lesson.request(UUID.randomUUID(), MILA, "ana", "clay-1", NOW.plusSeconds(86_400), NOW);
     }
+
+    @Test
+    void theCourtBookingIsNamedAfterTheLessonSoARetriedHoldFindsItsOwn() {
+        Lesson lesson = lesson();
+
+        assertThat(lesson.courtBookingId()).isEqualTo(Lesson.restore(lesson.id(), "tomas", "ben", "clay-2",
+                lesson.startsAt(), 4800, 1500, LessonStatus.PENDING, null, null).courtBookingId());
+        assertThat(lesson.courtBookingId()).isNotEqualTo(lesson().courtBookingId()).isNotEqualTo(lesson.id());
+    }
 }
