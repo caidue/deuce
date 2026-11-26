@@ -9,6 +9,7 @@ import io.github.caidue.deuce.lab.application.command.port.PaymentDesk;
 import io.github.caidue.deuce.lab.application.command.port.PlayerRegistry;
 import io.github.caidue.deuce.lab.application.command.port.RunRepository;
 import io.github.caidue.deuce.lab.application.command.port.SagaStepRepository;
+import io.github.caidue.deuce.lab.domain.FaultWindow;
 import io.github.caidue.deuce.lab.domain.InvariantCheck;
 import io.github.caidue.deuce.lab.domain.NetworkFault;
 import io.github.caidue.deuce.lab.domain.Run;
@@ -26,6 +27,7 @@ import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 import java.util.concurrent.ThreadLocalRandom;
+import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.Supplier;
 import org.jboss.logging.Logger;
 
@@ -82,11 +84,16 @@ public class ExecuteNextRunUseCase {
 
     private void play(Run run) {
         List<String> playerIds = List.of();
+        FaultTimer faultTimer = new FaultTimer();
         try {
             playerIds = players.registerFresh(run.id(), run.scenario().memberships());
             payments.setFaults(run.scenario().declined(playerIds), run.scenario().providerDelayMillis());
             run.scenario().networkFault().ifPresent(fault -> {
-                network.apply(fault, () -> live.fault(fault, false));
+                faultTimer.started(fault, clock.instant());
+                network.apply(fault, () -> {
+                    faultTimer.ended(clock.instant());
+                    live.fault(fault, false);
+                });
                 live.fault(fault, true);
             });
 
@@ -99,6 +106,7 @@ public class ExecuteNextRunUseCase {
                     () -> bookings.booking(booked.bookingId()).filter(b -> !b.pending()));
             Instant finalSeen = clock.instant();
             clearFaults(run);   // compensations should not be slowed down by the scenario
+            faultTimer.ended(clock.instant());
 
             List<InvariantCheck> checks = settle(outcome);
             Instant settled = clock.instant();
@@ -110,12 +118,34 @@ public class ExecuteNextRunUseCase {
             run.abort(e.getMessage() == null ? e.getClass().getSimpleName() : e.getMessage(), clock.instant());
         } finally {
             clearFaults(run);
+            faultTimer.ended(clock.instant());
         }
+        faultTimer.window().ifPresent(run::recordFault);
         runs.save(run);
         live.run(run, playerIds);
     }
 
     private record Booked(UUID bookingId, Instant requestedAt) {}
+
+    /** The fault's start, and its end: when Toxiproxy restored a cut link, or when the lab cleared the faults. */
+    private static final class FaultTimer {
+        private NetworkFault fault;
+        private Instant startedAt;
+        private final AtomicReference<Instant> endedAt = new AtomicReference<>();
+
+        void started(NetworkFault active, Instant at) {
+            fault = active;
+            startedAt = at;
+        }
+
+        void ended(Instant at) {
+            endedAt.compareAndSet(null, at);
+        }
+
+        Optional<FaultWindow> window() {
+            return fault == null ? Optional.empty() : Optional.of(new FaultWindow(fault, startedAt, endedAt.get()));
+        }
+    }
 
     /** Picks a random future slot; tries another one if it is taken (no saga starts then). */
     private Booked bookFreeSlot(Run run, List<String> playerIds) {

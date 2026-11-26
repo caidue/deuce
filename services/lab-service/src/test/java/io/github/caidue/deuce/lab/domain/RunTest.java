@@ -28,6 +28,18 @@ class RunTest {
     }
 
     @Test
+    void recordsOnlyItsScenariosNetworkFault() {
+        Run run = Run.queue(UUID.randomUUID(), Scenario.BANK_UNREACHABLE, "epic", NOW);
+        NetworkFault cut = Scenario.BANK_UNREACHABLE.networkFault().orElseThrow();
+        run.recordFault(new FaultWindow(cut, NOW, NOW.plusSeconds(4)));
+        assertThat(run.faultWindow().endedAt()).isEqualTo(NOW.plusSeconds(4));
+
+        Run plain = Run.queue(UUID.randomUUID(), Scenario.EVERYONE_PAYS, "epic", NOW);
+        assertThatThrownBy(() -> plain.recordFault(new FaultWindow(cut, NOW, NOW)))
+                .isInstanceOf(IllegalArgumentException.class);
+    }
+
+    @Test
     void knowsOnlyImplementedSagaTypes() {
         assertThatThrownBy(() -> Run.queue(UUID.randomUUID(), Scenario.EVERYONE_PAYS, "horror-story", NOW))
                 .isInstanceOf(IllegalArgumentException.class);

@@ -59,4 +59,19 @@ class RunEntity {
 
     @Column(name = "finished_at")
     Instant finishedAt;
+
+    @Column(name = "fault_kind")
+    String faultKind;
+
+    @Column(name = "fault_link")
+    String faultLink;
+
+    @Column(name = "fault_millis")
+    Integer faultMillis;
+
+    @Column(name = "fault_started_at")
+    Instant faultStartedAt;
+
+    @Column(name = "fault_ended_at")
+    Instant faultEndedAt;
 }

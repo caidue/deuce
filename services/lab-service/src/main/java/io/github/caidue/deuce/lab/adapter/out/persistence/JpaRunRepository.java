@@ -4,7 +4,9 @@ import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import io.github.caidue.deuce.lab.application.command.port.RunRepository;
+import io.github.caidue.deuce.lab.domain.FaultWindow;
 import io.github.caidue.deuce.lab.domain.InvariantCheck;
+import io.github.caidue.deuce.lab.domain.NetworkFault;
 import io.github.caidue.deuce.lab.domain.Run;
 import io.github.caidue.deuce.lab.domain.RunMetrics;
 import io.github.caidue.deuce.lab.domain.Scenario;
@@ -56,6 +58,14 @@ class JpaRunRepository implements RunRepository {
         }
         entity.error = run.error() == null ? null : run.error().substring(0, Math.min(1000, run.error().length()));
         entity.finishedAt = run.finishedAt();
+        FaultWindow window = run.faultWindow();
+        if (window != null) {
+            entity.faultKind = window.fault().kind().name();
+            entity.faultLink = window.fault().link();
+            entity.faultMillis = window.fault().millis();
+            entity.faultStartedAt = window.startedAt();
+            entity.faultEndedAt = window.endedAt();
+        }
         if (isNew) {
             entityManager.persist(entity);   // all fields set first: the insert captures them now
         }
@@ -75,7 +85,9 @@ class JpaRunRepository implements RunRepository {
                 e.steps, e.compensations, e.services);
         return Run.restore(e.id, Scenario.valueOf(e.scenario), e.sagaType, e.requestedAt, Run.Status.valueOf(e.status),
                 e.bookingId, e.startedAt, e.outcome, e.failureReason, read(e.invariants), metrics, e.error,
-                e.finishedAt);
+                e.finishedAt, e.faultKind == null ? null : new FaultWindow(new NetworkFault(
+                        NetworkFault.Kind.valueOf(e.faultKind), e.faultLink, e.faultMillis), e.faultStartedAt,
+                        e.faultEndedAt));
     }
 
     private String write(List<InvariantCheck> checks) {

@@ -35,6 +35,7 @@ public final class Run {
     private RunMetrics metrics;
     private String error;
     private Instant finishedAt;
+    private FaultWindow faultWindow;
 
     private Run(UUID id, Scenario scenario, String sagaType, Instant requestedAt) {
         this.id = Objects.requireNonNull(id, "id");
@@ -58,7 +59,8 @@ public final class Run {
     /** Rebuilds a run from storage. */
     public static Run restore(UUID id, Scenario scenario, String sagaType, Instant requestedAt, Status status,
                               UUID bookingId, Instant startedAt, String outcome, String failureReason,
-                              List<InvariantCheck> invariants, RunMetrics metrics, String error, Instant finishedAt) {
+                              List<InvariantCheck> invariants, RunMetrics metrics, String error, Instant finishedAt,
+                              FaultWindow faultWindow) {
         Run run = new Run(id, scenario, sagaType, requestedAt);
         run.status = status;
         run.bookingId = bookingId;
@@ -69,6 +71,7 @@ public final class Run {
         run.metrics = metrics;
         run.error = error;
         run.finishedAt = finishedAt;
+        run.faultWindow = faultWindow;
         return run;
     }
 
@@ -99,6 +102,14 @@ public final class Run {
         error = why;
         finishedAt = now;
         status = Status.ABORTED;
+    }
+
+    /** Records when the scenario's network fault was active. */
+    public void recordFault(FaultWindow window) {
+        if (scenario.networkFault().filter(window.fault()::equals).isEmpty()) {
+            throw new IllegalArgumentException("Run %s has no fault %s".formatted(id, window.fault()));
+        }
+        faultWindow = window;
     }
 
     public boolean invariantsHold() {
@@ -161,5 +172,10 @@ public final class Run {
 
     public Instant finishedAt() {
         return finishedAt;
+    }
+
+    /** The network fault's active time, or null without one. */
+    public FaultWindow faultWindow() {
+        return faultWindow;
     }
 }

@@ -64,6 +64,35 @@ describe('SagaLab', () => {
     expect(lab.faults()).toEqual([]);
   });
 
+  it('shows a recorded fault while the replayed steps happened inside it', () => {
+    const cut = { link: 'orchestrator-to-payment', kind: 'CUT' as const, millis: 4000 };
+    lab.replay({
+      version: 1,
+      run: {
+        id: 'run',
+        scenario: 'BANK_UNREACHABLE',
+        sagaType: 'epic',
+        status: 'FINISHED',
+        requestedAt: '',
+        bookingId: 'e',
+        startedAt: null,
+        finishedAt: null,
+        outcome: 'CONFIRMED',
+        failureReason: null,
+        error: null,
+        invariants: [],
+        metrics: null,
+        faults: [{ ...cut, startedAt: new Date(T0 - 100).toISOString(), endedAt: new Date(T0 + 3900).toISOString() }],
+      },
+      steps: [step('e', 'HOLD_SLOT', 0), step('e', 'CHARGE_SHARE', 4500)],
+    });
+
+    lab.beat();
+    expect(lab.faults()).toEqual([{ ...cut, active: true }]);
+    lab.beat();
+    expect(lab.faults()).toEqual([]);
+  });
+
   it('replays a recording and shows its result when the last step was played', () => {
     const recording: RunRecording = {
       version: 1,

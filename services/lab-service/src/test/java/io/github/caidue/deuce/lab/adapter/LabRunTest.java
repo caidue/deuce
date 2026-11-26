@@ -59,6 +59,8 @@ class LabRunTest {
         assertThat(recording.getString("run.outcome")).isEqualTo(outcome);
         assertThat(recording.getList("run.invariants.holds", Boolean.class)).isNotEmpty().containsOnly(true);
         assertThat(recording.getInt("run.metrics.compensations")).isEqualTo(compensations);
+        assertThat(recording.getList("run.faults.kind", String.class)).as("the network fault, for replays")
+                .isEqualTo(scenario.equals("BANK_UNREACHABLE") ? List.of("CUT") : List.of());
         assertThat(recording.getList("steps.step", String.class)).startsWith("HOLD_SLOT")
                 .contains(outcome.equals("CONFIRMED") ? "CONFIRM_BOOKING" : "FAIL_BOOKING");
         given().get("/lab/sagas/" + recording.getString("run.bookingId") + "/steps").then()

@@ -93,6 +93,16 @@ export interface RunView {
   error: string | null;
   invariants: Invariant[];
   metrics: Metrics | null;
+  /** The run's network faults and when they were active. Older recordings have none. */
+  faults?: FaultWindow[];
+}
+
+export interface FaultWindow {
+  link: string;
+  kind: FaultUpdate['kind'];
+  millis: number;
+  startedAt: string;
+  endedAt: string;
 }
 
 /** GET /lab/runs/{id}: a run with all steps of its saga. Also the replay file format. */

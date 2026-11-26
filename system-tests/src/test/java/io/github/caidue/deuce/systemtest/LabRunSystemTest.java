@@ -55,7 +55,8 @@ class LabRunSystemTest {
 
     /**
      * The orchestrator cannot reach the bank for 4 s. Epic's charge fails technically, Temporal retries it (1 s, 2 s,
-     * 4 s apart), and the booking is confirmed once the link is back. Anthology never uses that link, so it does not
+     * 4 s apart), and the booking is confirmed once the link is back: the first charge comes after the recorded end
+     * of the fault (latency is not compared, because the cut starts before the booking request). Anthology never uses that link, so it does not
      * notice. The cut must end well before the 12 s holds of this stack: a longer one (8 s was tried) sometimes let
      * the next retry come after the hold ran out, and the booking then failed with HOLD_EXPIRED, which is correct
      * but not what this test checks.
@@ -68,8 +69,12 @@ class LabRunSystemTest {
         assertThat(recording.getString("run.status")).as(recording.getString("run.error")).isEqualTo("FINISHED");
         assertThat(recording.getString("run.outcome")).isEqualTo("CONFIRMED");
         assertThat(recording.getList("run.invariants.holds", Boolean.class)).hasSize(4).containsOnly(true);
+        assertThat(recording.getList("run.faults.kind", String.class)).containsExactly("CUT");
         if (sagaType.equals("epic")) {
-            assertThat(recording.getLong("run.metrics.latencyMillis")).as("waited for the link").isGreaterThan(4_000);
+            java.time.Instant restored = java.time.Instant.parse(recording.getString("run.faults[0].endedAt"));
+            java.time.Instant firstCharge = java.time.Instant.parse(
+                    recording.getString("steps.find { it.step == 'CHARGE_SHARE' }.occurredAt"));
+            assertThat(firstCharge).as("the bank was charged only once the link was back").isAfter(restored);
         }
     }
 

@@ -1,14 +1,14 @@
 {
   "version": 1,
   "run": {
-    "id": "dddc1645-016b-4e90-9755-ff0d752c7fca",
+    "id": "e78f1ad8-4d66-4d03-bbef-1e00bc462c26",
     "scenario": "PAYMENT_DECLINED",
     "sagaType": "anthology",
     "status": "FINISHED",
-    "requestedAt": "2026-11-26T07:57:30.367906Z",
-    "bookingId": "5d4c9670-54cf-42b6-ada8-062cfb3c385c",
-    "startedAt": "2026-11-26T07:57:34.033442Z",
-    "finishedAt": "2026-11-26T07:57:36.991845Z",
+    "requestedAt": "2026-11-26T09:24:43.746125Z",
+    "bookingId": "d251e42c-9345-4abf-a928-6f46533c88c0",
+    "startedAt": "2026-11-26T09:24:44.030257Z",
+    "finishedAt": "2026-11-26T09:24:48.825342Z",
     "outcome": "FAILED",
     "failureReason": "PAYMENT_DECLINED",
     "error": null,
@@ -35,18 +35,19 @@
       }
     ],
     "metrics": {
-      "latencyMillis": 2275,
-      "inconsistencyWindowMillis": 509,
-      "settledAfterMillis": 658,
+      "latencyMillis": 4050,
+      "inconsistencyWindowMillis": 635,
+      "settledAfterMillis": 662,
       "steps": 9,
       "compensations": 4,
       "services": 3
-    }
+    },
+    "faults": []
   },
   "steps": [
     {
-      "stepId": "c0523d34-28fe-4ab3-b413-9a83a8a94e55",
-      "sagaId": "5d4c9670-54cf-42b6-ada8-062cfb3c385c",
+      "stepId": "e792e9b5-9d61-4165-98e4-e9b7fa137c7d",
+      "sagaId": "d251e42c-9345-4abf-a928-6f46533c88c0",
       "sagaType": "anthology",
       "service": "booking-service",
       "step": "HOLD_SLOT",
@@ -55,11 +56,11 @@
       "reason": null,
       "playerId": null,
       "amountCents": null,
-      "occurredAt": "2026-11-26T07:57:34.053708Z"
+      "occurredAt": "2026-11-26T09:24:44.049058Z"
     },
     {
-      "stepId": "1bd0d8d9-fef0-4e5a-9f6c-dcaca68ee4b2",
-      "sagaId": "5d4c9670-54cf-42b6-ada8-062cfb3c385c",
+      "stepId": "7c4f6227-091a-4cde-84ec-d2009c48c76d",
+      "sagaId": "d251e42c-9345-4abf-a928-6f46533c88c0",
       "sagaType": "anthology",
       "service": "player-service",
       "step": "RESERVE_QUOTA",
@@ -68,76 +69,76 @@
       "reason": null,
       "playerId": null,
       "amountCents": null,
-      "occurredAt": "2026-11-26T07:57:34.327086Z"
+      "occurredAt": "2026-11-26T09:24:45.710014Z"
     },
     {
-      "stepId": "0fe3878a-b514-4aca-abb2-d7874c0e5364",
-      "sagaId": "5d4c9670-54cf-42b6-ada8-062cfb3c385c",
+      "stepId": "209b428f-87bc-470a-9ac4-73440faf2e03",
+      "sagaId": "d251e42c-9345-4abf-a928-6f46533c88c0",
       "sagaType": null,
       "service": "payment-service",
       "step": "CHARGE_SHARE",
       "compensation": false,
       "rejected": false,
       "reason": null,
-      "playerId": "lab-dddc1645-ana",
+      "playerId": "lab-e78f1ad8-ana",
       "amountCents": 700,
-      "occurredAt": "2026-11-26T07:57:35.067878Z"
+      "occurredAt": "2026-11-26T09:24:46.344066Z"
     },
     {
-      "stepId": "98c591b3-0378-46ac-aa0b-4e0011891d30",
-      "sagaId": "5d4c9670-54cf-42b6-ada8-062cfb3c385c",
+      "stepId": "597492a1-c390-47d0-90e0-d933ddb6c61e",
+      "sagaId": "d251e42c-9345-4abf-a928-6f46533c88c0",
       "sagaType": null,
       "service": "payment-service",
       "step": "CHARGE_SHARE",
       "compensation": false,
       "rejected": false,
       "reason": null,
-      "playerId": "lab-dddc1645-ben",
+      "playerId": "lab-e78f1ad8-ben",
       "amountCents": 700,
-      "occurredAt": "2026-11-26T07:57:35.079999Z"
+      "occurredAt": "2026-11-26T09:24:46.351674Z"
     },
     {
-      "stepId": "7ccfe70e-ab13-4ff6-996b-f0459715c8df",
-      "sagaId": "5d4c9670-54cf-42b6-ada8-062cfb3c385c",
+      "stepId": "fadd9f9d-43f5-49e0-b879-570667d593ff",
+      "sagaId": "d251e42c-9345-4abf-a928-6f46533c88c0",
       "sagaType": null,
       "service": "payment-service",
       "step": "CHARGE_SHARE",
       "compensation": false,
       "rejected": true,
       "reason": "DECLINED",
-      "playerId": "lab-dddc1645-carla",
+      "playerId": "lab-e78f1ad8-carla",
       "amountCents": 700,
-      "occurredAt": "2026-11-26T07:57:35.088965Z"
+      "occurredAt": "2026-11-26T09:24:46.358671Z"
     },
     {
-      "stepId": "7d349d21-8178-48be-a7da-f98d2469e8e0",
-      "sagaId": "5d4c9670-54cf-42b6-ada8-062cfb3c385c",
+      "stepId": "1b3254fd-f86c-474f-8088-aaf64053b700",
+      "sagaId": "d251e42c-9345-4abf-a928-6f46533c88c0",
       "sagaType": null,
       "service": "payment-service",
       "step": "REFUND_SHARE",
       "compensation": true,
       "rejected": false,
       "reason": "PAYMENT_DECLINED",
-      "playerId": "lab-dddc1645-ana",
+      "playerId": "lab-e78f1ad8-ana",
       "amountCents": 700,
-      "occurredAt": "2026-11-26T07:57:35.097030Z"
+      "occurredAt": "2026-11-26T09:24:46.365473Z"
     },
     {
-      "stepId": "82bafbfc-9629-4476-ad17-569d95159a88",
-      "sagaId": "5d4c9670-54cf-42b6-ada8-062cfb3c385c",
+      "stepId": "a1863059-2832-450a-a104-04ba7557b8ec",
+      "sagaId": "d251e42c-9345-4abf-a928-6f46533c88c0",
       "sagaType": null,
       "service": "payment-service",
       "step": "REFUND_SHARE",
       "compensation": true,
       "rejected": false,
       "reason": "PAYMENT_DECLINED",
-      "playerId": "lab-dddc1645-ben",
+      "playerId": "lab-e78f1ad8-ben",
       "amountCents": 700,
-      "occurredAt": "2026-11-26T07:57:35.101616Z"
+      "occurredAt": "2026-11-26T09:24:46.371601Z"
     },
     {
-      "stepId": "f6baaa75-1d07-47f3-b597-41e5fec37a40",
-      "sagaId": "5d4c9670-54cf-42b6-ada8-062cfb3c385c",
+      "stepId": "f008ab88-fa7a-45cf-813c-3f759aba6914",
+      "sagaId": "d251e42c-9345-4abf-a928-6f46533c88c0",
       "sagaType": "anthology",
       "service": "booking-service",
       "step": "FAIL_BOOKING",
@@ -146,11 +147,11 @@
       "reason": "PAYMENT_DECLINED",
       "playerId": null,
       "amountCents": null,
-      "occurredAt": "2026-11-26T07:57:36.308486Z"
+      "occurredAt": "2026-11-26T09:24:48.080583Z"
     },
     {
-      "stepId": "85ab35a8-246e-476c-a00d-274c2e2be96c",
-      "sagaId": "5d4c9670-54cf-42b6-ada8-062cfb3c385c",
+      "stepId": "ccf4df98-ae7f-42a1-9853-2c71a17a93f1",
+      "sagaId": "d251e42c-9345-4abf-a928-6f46533c88c0",
       "sagaType": null,
       "service": "player-service",
       "step": "RELEASE_QUOTA",
@@ -159,7 +160,7 @@
       "reason": null,
       "playerId": null,
       "amountCents": null,
-      "occurredAt": "2026-11-26T07:57:36.817723Z"
+      "occurredAt": "2026-11-26T09:24:48.716273Z"
     }
   ]
 }

@@ -88,6 +88,7 @@ export class LabControls {
   protected readonly replays = [
     { file: 'payment-declined-epic.json', label: 'Payment declined, Epic' },
     { file: 'payment-declined-anthology.json', label: 'Payment declined, Anthology' },
+    { file: 'bank-cut-off-epic.json', label: 'Bank cut off, Epic' },
   ];
 
   protected start(): void {

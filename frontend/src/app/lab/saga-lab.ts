@@ -1,6 +1,6 @@
 import { DestroyRef, Injectable, computed, inject, signal } from '@angular/core';
 import { LabApi } from './lab-api';
-import { FaultUpdate, LiveEvent, RunRecording, RunUpdate, RunView, SagaStep, SagaType, Scenario } from './lab-types';
+import { FaultUpdate, FaultWindow, LiveEvent, RunRecording, RunUpdate, RunView, SagaStep, SagaType, Scenario } from './lab-types';
 import { narrate } from './narration';
 
 /** A step as the UI plays it: with the real time since the saga's first step. */
@@ -44,6 +44,8 @@ export class SagaLab {
   private readonly sagaTypes = new Map<string, SagaType>();
   private firstStepAt = 0;
   private pendingResult: RunView | null = null;
+  /** Replay only: when the recorded run's network faults were active. */
+  private replayFaults: FaultWindow[] = [];
   private timer?: ReturnType<typeof setInterval>;
   private closeStream?: () => void;
 
@@ -85,6 +87,8 @@ export class SagaLab {
     this.result.set(null);
     if (!saga) return;
     this.sagaTypes.set(saga, recording.run.sagaType);
+    this.replayFaults = recording.run.faults ?? [];
+    this.faults.set([]);
     this.follow(saga);
     recording.steps.forEach((step) => this.enqueue(step));
     this.pendingResult = recording.run;
@@ -111,6 +115,7 @@ export class SagaLab {
     };
     this.played.update((steps) => [...steps, played]);
     this.message.set(narrate(step));
+    if (this.mode() === 'replay') this.showRecordedFaults(at);
     this.listeners.forEach((listener) => listener(played));
   }
 
@@ -151,7 +156,17 @@ export class SagaLab {
     this.queue.splice(index < 0 ? this.queue.length : index, 0, step);
   }
 
+  /** A recorded fault is shown while the replayed steps happened inside its window. */
+  private showRecordedFaults(at: number): void {
+    this.faults.set(
+      this.replayFaults
+        .filter((w) => Date.parse(w.startedAt) <= at && at < Date.parse(w.endedAt))
+        .map((w) => ({ link: w.link, kind: w.kind, millis: w.millis, active: true })),
+    );
+  }
+
   private showResultWhenDone(): void {
+    if (this.mode() === 'replay' && this.queue.length === 0) this.faults.set([]);
     const result = this.pendingResult;
     if (!result || (result.bookingId && result.bookingId !== this.followed())) return;
     this.pendingResult = null;

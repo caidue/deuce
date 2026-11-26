@@ -1,0 +1,148 @@
+{
+  "version": 1,
+  "run": {
+    "id": "b7d4a5d3-55ef-4834-a6bc-6ba5f2b7986d",
+    "scenario": "BANK_UNREACHABLE",
+    "sagaType": "epic",
+    "status": "FINISHED",
+    "requestedAt": "2026-11-26T09:24:48.878417Z",
+    "bookingId": "0090fd45-460b-4377-a5f2-bc7ac17ac5f6",
+    "startedAt": "2026-11-26T09:24:49.054413Z",
+    "finishedAt": "2026-11-26T09:24:56.316361Z",
+    "outcome": "CONFIRMED",
+    "failureReason": null,
+    "error": null,
+    "invariants": [
+      {
+        "name": "no double charges",
+        "holds": true,
+        "detail": "4 captured charges for 4 players"
+      },
+      {
+        "name": "every share is paid",
+        "holds": true,
+        "detail": "4 of 4 players charged"
+      },
+      {
+        "name": "the slot is booked",
+        "holds": true,
+        "detail": "slot BOOKED"
+      },
+      {
+        "name": "the quota is reserved",
+        "holds": true,
+        "detail": "reserved"
+      }
+    ],
+    "metrics": {
+      "latencyMillis": 7210,
+      "inconsistencyWindowMillis": 0,
+      "settledAfterMillis": 16,
+      "steps": 7,
+      "compensations": 0,
+      "services": 3
+    },
+    "faults": [
+      {
+        "link": "orchestrator-to-payment",
+        "kind": "CUT",
+        "millis": 4000,
+        "startedAt": "2026-11-26T09:24:49.031378Z",
+        "endedAt": "2026-11-26T09:24:53.055263Z"
+      }
+    ]
+  },
+  "steps": [
+    {
+      "stepId": "fcdcf2fc-7cc9-42f4-92ae-da9a1e204ae4",
+      "sagaId": "0090fd45-460b-4377-a5f2-bc7ac17ac5f6",
+      "sagaType": "epic",
+      "service": "booking-service",
+      "step": "HOLD_SLOT",
+      "compensation": false,
+      "rejected": false,
+      "reason": null,
+      "playerId": null,
+      "amountCents": null,
+      "occurredAt": "2026-11-26T09:24:49.083845Z"
+    },
+    {
+      "stepId": "effeb8e8-71e3-4920-9007-ab7e684a3af3",
+      "sagaId": "0090fd45-460b-4377-a5f2-bc7ac17ac5f6",
+      "sagaType": "epic",
+      "service": "player-service",
+      "step": "RESERVE_QUOTA",
+      "compensation": false,
+      "rejected": false,
+      "reason": null,
+      "playerId": null,
+      "amountCents": null,
+      "occurredAt": "2026-11-26T09:24:49.102008Z"
+    },
+    {
+      "stepId": "10455211-221d-44c1-a8d8-648315a6ce36",
+      "sagaId": "0090fd45-460b-4377-a5f2-bc7ac17ac5f6",
+      "sagaType": null,
+      "service": "payment-service",
+      "step": "CHARGE_SHARE",
+      "compensation": false,
+      "rejected": false,
+      "reason": null,
+      "playerId": "lab-b7d4a5d3-ana",
+      "amountCents": 800,
+      "occurredAt": "2026-11-26T09:24:56.180294Z"
+    },
+    {
+      "stepId": "77d2a4eb-0336-4506-bb35-e6b1bb0118e6",
+      "sagaId": "0090fd45-460b-4377-a5f2-bc7ac17ac5f6",
+      "sagaType": null,
+      "service": "payment-service",
+      "step": "CHARGE_SHARE",
+      "compensation": false,
+      "rejected": false,
+      "reason": null,
+      "playerId": "lab-b7d4a5d3-ben",
+      "amountCents": 800,
+      "occurredAt": "2026-11-26T09:24:56.204346Z"
+    },
+    {
+      "stepId": "151eb8f4-3953-4eec-9a66-e67d1012bb85",
+      "sagaId": "0090fd45-460b-4377-a5f2-bc7ac17ac5f6",
+      "sagaType": null,
+      "service": "payment-service",
+      "step": "CHARGE_SHARE",
+      "compensation": false,
+      "rejected": false,
+      "reason": null,
+      "playerId": "lab-b7d4a5d3-carla",
+      "amountCents": 800,
+      "occurredAt": "2026-11-26T09:24:56.225785Z"
+    },
+    {
+      "stepId": "cf581f71-a33f-4559-b00a-618e166baf52",
+      "sagaId": "0090fd45-460b-4377-a5f2-bc7ac17ac5f6",
+      "sagaType": null,
+      "service": "payment-service",
+      "step": "CHARGE_SHARE",
+      "compensation": false,
+      "rejected": false,
+      "reason": null,
+      "playerId": "lab-b7d4a5d3-dan",
+      "amountCents": 800,
+      "occurredAt": "2026-11-26T09:24:56.247574Z"
+    },
+    {
+      "stepId": "d0c2b9cb-abf2-4a06-85aa-d08a4b2f6c08",
+      "sagaId": "0090fd45-460b-4377-a5f2-bc7ac17ac5f6",
+      "sagaType": "epic",
+      "service": "booking-service",
+      "step": "CONFIRM_BOOKING",
+      "compensation": false,
+      "rejected": false,
+      "reason": null,
+      "playerId": null,
+      "amountCents": null,
+      "occurredAt": "2026-11-26T09:24:56.265295Z"
+    }
+  ]
+}

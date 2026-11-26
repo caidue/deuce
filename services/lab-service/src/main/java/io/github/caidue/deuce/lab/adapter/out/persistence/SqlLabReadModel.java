@@ -5,6 +5,7 @@ import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import io.github.caidue.deuce.lab.application.query.port.LabReadModel;
 import io.github.caidue.deuce.lab.application.query.view.RunView;
+import io.github.caidue.deuce.lab.application.query.view.RunView.FaultView;
 import io.github.caidue.deuce.lab.application.query.view.RunView.InvariantView;
 import io.github.caidue.deuce.lab.application.query.view.RunView.MetricsView;
 import io.github.caidue.deuce.lab.application.query.view.StepView;
@@ -96,7 +97,17 @@ class SqlLabReadModel implements LabReadModel {
         return new RunView(rows.getObject("id", UUID.class), rows.getString("scenario"), rows.getString("saga_type"),
                 rows.getString("status"), instant(rows, "requested_at"), rows.getObject("booking_id", UUID.class),
                 instant(rows, "started_at"), instant(rows, "finished_at"), rows.getString("outcome"),
-                rows.getString("failure_reason"), rows.getString("error"), checks(rows.getString("invariants")), metrics);
+                rows.getString("failure_reason"), rows.getString("error"), checks(rows.getString("invariants")), metrics,
+                faults(rows));
+    }
+
+    private static List<FaultView> faults(ResultSet rows) throws SQLException {
+        String kind = rows.getString("fault_kind");
+        if (kind == null) {
+            return List.of();
+        }
+        return List.of(new FaultView(rows.getString("fault_link"), kind, rows.getInt("fault_millis"),
+                instant(rows, "fault_started_at"), instant(rows, "fault_ended_at")));
     }
 
     private List<InvariantView> checks(String value) {

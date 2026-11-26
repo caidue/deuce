@@ -1,14 +1,14 @@
 {
   "version": 1,
   "run": {
-    "id": "d57c99bd-ef0c-44a3-965c-1a76ca0bd0ad",
+    "id": "0e56d41f-74a1-4973-92d0-7f8402d46552",
     "scenario": "PAYMENT_DECLINED",
     "sagaType": "epic",
     "status": "FINISHED",
-    "requestedAt": "2026-11-26T07:57:30.320682Z",
-    "bookingId": "e008811d-f5e7-445f-a697-ff94d6991574",
-    "startedAt": "2026-11-26T07:57:31.233397Z",
-    "finishedAt": "2026-11-26T07:57:33.207443Z",
+    "requestedAt": "2026-11-26T09:24:40.600198Z",
+    "bookingId": "5b5fac61-3435-4f36-af0e-a4434e5934cc",
+    "startedAt": "2026-11-26T09:24:41.249209Z",
+    "finishedAt": "2026-11-26T09:24:43.189237Z",
     "outcome": "FAILED",
     "failureReason": "PAYMENT_DECLINED",
     "error": null,
@@ -35,18 +35,19 @@
       }
     ],
     "metrics": {
-      "latencyMillis": 1830,
+      "latencyMillis": 1794,
       "inconsistencyWindowMillis": 0,
       "settledAfterMillis": 44,
       "steps": 9,
       "compensations": 4,
       "services": 3
-    }
+    },
+    "faults": []
   },
   "steps": [
     {
-      "stepId": "ec4cd6ab-29a4-4fd7-8993-f6c1e94aea9f",
-      "sagaId": "e008811d-f5e7-445f-a697-ff94d6991574",
+      "stepId": "df2208d2-469e-4213-8363-7885af07f759",
+      "sagaId": "5b5fac61-3435-4f36-af0e-a4434e5934cc",
       "sagaType": "epic",
       "service": "booking-service",
       "step": "HOLD_SLOT",
@@ -55,11 +56,11 @@
       "reason": null,
       "playerId": null,
       "amountCents": null,
-      "occurredAt": "2026-11-26T07:57:32.141050Z"
+      "occurredAt": "2026-11-26T09:24:42.128996Z"
     },
     {
-      "stepId": "ce5ce9a8-1fec-49bb-a8b4-3c3416f031c0",
-      "sagaId": "e008811d-f5e7-445f-a697-ff94d6991574",
+      "stepId": "87a346a0-0916-4813-a2da-f4607d04803f",
+      "sagaId": "5b5fac61-3435-4f36-af0e-a4434e5934cc",
       "sagaType": "epic",
       "service": "player-service",
       "step": "RESERVE_QUOTA",
@@ -68,76 +69,76 @@
       "reason": null,
       "playerId": null,
       "amountCents": null,
-      "occurredAt": "2026-11-26T07:57:32.233360Z"
+      "occurredAt": "2026-11-26T09:24:42.221474Z"
     },
     {
-      "stepId": "8c4ea590-b8e0-4eb3-b3c3-2b8597f8f882",
-      "sagaId": "e008811d-f5e7-445f-a697-ff94d6991574",
+      "stepId": "49644517-87ec-4323-a512-455fbd6b3625",
+      "sagaId": "5b5fac61-3435-4f36-af0e-a4434e5934cc",
       "sagaType": null,
       "service": "payment-service",
       "step": "CHARGE_SHARE",
       "compensation": false,
       "rejected": false,
       "reason": null,
-      "playerId": "lab-d57c99bd-ana",
+      "playerId": "lab-0e56d41f-ana",
       "amountCents": 600,
-      "occurredAt": "2026-11-26T07:57:32.830774Z"
+      "occurredAt": "2026-11-26T09:24:42.800906Z"
     },
     {
-      "stepId": "8a1fb518-944a-441a-914a-0bd7a6bfb6fe",
-      "sagaId": "e008811d-f5e7-445f-a697-ff94d6991574",
+      "stepId": "9a0a0c7e-16d1-43ee-9562-d36ba341fb0e",
+      "sagaId": "5b5fac61-3435-4f36-af0e-a4434e5934cc",
       "sagaType": null,
       "service": "payment-service",
       "step": "CHARGE_SHARE",
       "compensation": false,
       "rejected": false,
       "reason": null,
-      "playerId": "lab-d57c99bd-ben",
+      "playerId": "lab-0e56d41f-ben",
       "amountCents": 600,
-      "occurredAt": "2026-11-26T07:57:32.886953Z"
+      "occurredAt": "2026-11-26T09:24:42.859425Z"
     },
     {
-      "stepId": "8522b233-21ad-4674-b0f2-6a85dfd0938e",
-      "sagaId": "e008811d-f5e7-445f-a697-ff94d6991574",
+      "stepId": "ae882447-877c-4457-8161-c4c09b04ca3f",
+      "sagaId": "5b5fac61-3435-4f36-af0e-a4434e5934cc",
       "sagaType": null,
       "service": "payment-service",
       "step": "CHARGE_SHARE",
       "compensation": false,
       "rejected": true,
       "reason": "DECLINED",
-      "playerId": "lab-d57c99bd-carla",
+      "playerId": "lab-0e56d41f-carla",
       "amountCents": 600,
-      "occurredAt": "2026-11-26T07:57:32.910896Z"
+      "occurredAt": "2026-11-26T09:24:42.885940Z"
     },
     {
-      "stepId": "2dddea40-43af-4522-91c3-33d3def69a08",
-      "sagaId": "e008811d-f5e7-445f-a697-ff94d6991574",
+      "stepId": "28f7a8a8-498e-4691-ac23-7cb47e4f27db",
+      "sagaId": "5b5fac61-3435-4f36-af0e-a4434e5934cc",
       "sagaType": null,
       "service": "payment-service",
       "step": "REFUND_SHARE",
       "compensation": true,
       "rejected": false,
       "reason": null,
-      "playerId": "lab-d57c99bd-ana",
+      "playerId": "lab-0e56d41f-ana",
       "amountCents": 600,
-      "occurredAt": "2026-11-26T07:57:32.995789Z"
+      "occurredAt": "2026-11-26T09:24:42.975630Z"
     },
     {
-      "stepId": "341f7606-50e0-4c46-89c8-eacd8c871311",
-      "sagaId": "e008811d-f5e7-445f-a697-ff94d6991574",
+      "stepId": "1ee1c503-cc9b-4245-8fb1-d69a9c05a5ae",
+      "sagaId": "5b5fac61-3435-4f36-af0e-a4434e5934cc",
       "sagaType": null,
       "service": "payment-service",
       "step": "REFUND_SHARE",
       "compensation": true,
       "rejected": false,
       "reason": null,
-      "playerId": "lab-d57c99bd-ben",
+      "playerId": "lab-0e56d41f-ben",
       "amountCents": 600,
-      "occurredAt": "2026-11-26T07:57:33.001365Z"
+      "occurredAt": "2026-11-26T09:24:42.982255Z"
     },
     {
-      "stepId": "382381be-ff86-49e4-8ab5-6237bbe9db79",
-      "sagaId": "e008811d-f5e7-445f-a697-ff94d6991574",
+      "stepId": "f14703bb-ca54-4c48-996d-5a20d2681128",
+      "sagaId": "5b5fac61-3435-4f36-af0e-a4434e5934cc",
       "sagaType": null,
       "service": "player-service",
       "step": "RELEASE_QUOTA",
@@ -146,11 +147,11 @@
       "reason": null,
       "playerId": null,
       "amountCents": null,
-      "occurredAt": "2026-11-26T07:57:33.032229Z"
+      "occurredAt": "2026-11-26T09:24:43.012936Z"
     },
     {
-      "stepId": "f10b3f7d-57d6-40da-a820-0f39bacbb41c",
-      "sagaId": "e008811d-f5e7-445f-a697-ff94d6991574",
+      "stepId": "43195462-cd54-4e1f-903f-9cf07a89bed6",
+      "sagaId": "5b5fac61-3435-4f36-af0e-a4434e5934cc",
       "sagaType": "epic",
       "service": "booking-service",
       "step": "FAIL_BOOKING",
@@ -159,7 +160,7 @@
       "reason": "PAYMENT_DECLINED",
       "playerId": null,
       "amountCents": null,
-      "occurredAt": "2026-11-26T07:57:33.063786Z"
+      "occurredAt": "2026-11-26T09:24:43.043704Z"
     }
   ]
 }

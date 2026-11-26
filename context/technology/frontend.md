@@ -7,7 +7,7 @@ status: stable
 resource: ../../frontend
 generated:
   by: claude-code/claude-opus-5-5
-  at: "2026-11-26T17:00:00Z"
+  at: "2026-11-26T21:00:00Z"
 ---
 
 # Structure
@@ -20,7 +20,7 @@ generated:
 | `src/app/lab/saga-lab.ts` | Signal store: follows the newest saga, queues its steps in the order they happened, plays one per beat (time dilation, 1.1 s), keeps the last run's result. Live (SSE) or replay |
 | `src/app/lab/lab-api.ts`, `lab-types.ts` | lab-service client (`/lab/runs`, `/lab/stream` via `EventSource`) and its JSON types |
 | `src/app/lab/lab-controls.ts`, `saga-steps.ts`, `run-stats.ts`, `narration.ts` | Panels: scenario and saga picker, replay; the steps menu; metrics and invariants; text box lines |
-| `public/replays/` | Recorded runs (format of `GET /lab/runs/{id}`) that play without a backend |
+| `public/replays/` | Recorded runs (format of `GET /lab/runs/{id}`) that play without a backend; a replay shows a recorded network fault while its steps fall inside the fault's window |
 | `proxy.conf.json` | Dev server proxies `/lab` to lab-service on 8107 |
 | `src/app/world/club-map.ts` | Tile layout (Kenney Tiny Town indices) |
 | `src/app/ui/` | Menu box and typewriter text box |
