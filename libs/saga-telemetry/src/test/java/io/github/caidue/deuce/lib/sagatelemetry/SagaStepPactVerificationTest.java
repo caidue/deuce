@@ -48,4 +48,15 @@ class SagaStepPactVerificationTest {
                         .forPlayer("carla", 600L).rejected("DECLINED"));
         return new MessageAndMetadata(emitter.sent.getFirst().getPayload().getBytes(StandardCharsets.UTF_8), Map.of());
     }
+
+    @PactVerifyProvider("a PAY_OUT step of a lesson")
+    MessageAndMetadata lessonPayout() {
+        SagaTelemetryTest.RecordingEmitter emitter = new SagaTelemetryTest.RecordingEmitter();
+        ObjectMapper json = new ObjectMapper().registerModule(new JavaTimeModule())
+                .disable(SerializationFeature.WRITE_DATES_AS_TIMESTAMPS);
+        new SagaTelemetry(emitter, new SagaTelemetryTest.FakeTransactions(), json, "coaching-service")
+                .record(SagaStep.of(UUID.randomUUID(), Step.PAY_OUT, Instant.now()).withSagaType("lesson")
+                        .forPlayer("coach:mila", 4500L));
+        return new MessageAndMetadata(emitter.sent.getFirst().getPayload().getBytes(StandardCharsets.UTF_8), Map.of());
+    }
 }

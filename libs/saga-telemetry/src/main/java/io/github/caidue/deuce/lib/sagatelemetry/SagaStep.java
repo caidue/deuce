@@ -22,8 +22,18 @@ public record SagaStep(UUID sagaId, String sagaType, Step step, Outcome outcome,
         /** Rain hit the confirmed booking; it waits for an indoor court (ADR 0013). */
         RAIN_OUT(false),
         MOVE_INDOORS(false),
-        /** Undoes a confirmed booking after rain; the participants then refund and release. */
-        CANCEL_BOOKING(true);
+        /** Undoes a confirmed booking after rain, or the court of a failed lesson (ADR 0018). */
+        CANCEL_BOOKING(true),
+        /** Lessons (ADR 0018), reported by coaching-service, which orchestrates them: the coach's hour is taken. */
+        RESERVE_COACH(false),
+        /** The pivot of the lesson saga: the player paid. */
+        CHARGE_LESSON(false),
+        /** One part of the lesson's price paid out (playerId = the payee); retried until it is. */
+        PAY_OUT(false),
+        /** Coach and club are paid. */
+        SETTLE_LESSON(false),
+        /** The lesson failed before the pivot; the coach's hour is free again. */
+        RELEASE_COACH(true);
 
         private final boolean compensation;
 

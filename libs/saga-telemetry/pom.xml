@@ -96,7 +96,7 @@
                         </goals>
                         <configuration>
                             <sourcePaths>
-                                <sourcePath>${project.basedir}/../../contracts/events/lab/saga-step.v1.json</sourcePath>
+                                <sourcePath>${project.basedir}/../../contracts/events/lab/saga-step.v2.json</sourcePath>
                             </sourcePaths>
                             <targetPackage>io.github.caidue.deuce.lib.sagatelemetry.contract</targetPackage>
                         </configuration>

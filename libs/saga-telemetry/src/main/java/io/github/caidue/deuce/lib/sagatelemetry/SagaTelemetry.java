@@ -2,7 +2,7 @@ package io.github.caidue.deuce.lib.sagatelemetry;
 
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import io.github.caidue.deuce.lib.sagatelemetry.contract.SagaStepV1;
+import io.github.caidue.deuce.lib.sagatelemetry.contract.SagaStepV2;
 import io.smallrye.reactive.messaging.kafka.api.OutgoingKafkaRecordMetadata;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
@@ -75,15 +75,15 @@ public class SagaTelemetry {
         }
     }
 
-    private SagaStepV1 toContract(SagaStep step) {
-        return new SagaStepV1()
+    private SagaStepV2 toContract(SagaStep step) {
+        return new SagaStepV2()
                 .withStepId(UUID.randomUUID())
                 .withSagaId(step.sagaId())
                 .withSagaType(step.sagaType())
                 .withService(service)
-                .withStep(SagaStepV1.Step.fromValue(step.step().name()))
+                .withStep(step.step().name())
                 .withCompensation(step.step().compensation())
-                .withOutcome(SagaStepV1.Outcome.fromValue(step.outcome().name()))
+                .withOutcome(SagaStepV2.Outcome.fromValue(step.outcome().name()))
                 .withReason(step.reason())
                 .withPlayerId(step.playerId())
                 .withAmountCents(step.amountCents())

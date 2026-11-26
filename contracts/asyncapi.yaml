@@ -448,9 +448,9 @@ components:
       payload:
         $ref: './events/tournament/tournament-entry-changed.v1.json'
     SagaStep:
-      name: SagaStep.v1
+      name: SagaStep.v2
       payload:
-        $ref: './events/lab/saga-step.v1.json'
+        $ref: './events/lab/saga-step.v2.json'
   schemas:
     OutboxHeaders:
       type: object

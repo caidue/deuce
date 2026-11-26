@@ -1,0 +1,70 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "urn:deuce:events:lab:SagaStep:v2",
+  "title": "SagaStep v2",
+  "description": "Telemetry (ADR 0011, ADR 0019): a saga participant, or the orchestrator for participants that do not know the saga, performed a step or a compensation for the first time. Not a business event: no service acts on it, and it may be lost. v2 differs from v1 only in step: a name instead of an enum, so a new saga does not break the consumers (adding an enum value is a breaking change, ADR 0016). Consumers show steps they do not know as they are.",
+  "type": "object",
+  "additionalProperties": true,
+  "required": [
+    "stepId",
+    "sagaId",
+    "service",
+    "step",
+    "compensation",
+    "outcome",
+    "occurredAt"
+  ],
+  "properties": {
+    "stepId": {
+      "type": "string",
+      "format": "uuid",
+      "description": "Unique per report, so the lab can drop a step the producer sent twice."
+    },
+    "sagaId": {
+      "type": "string",
+      "format": "uuid",
+      "description": "Names the saga: the doubles booking id, or the lesson id."
+    },
+    "sagaType": {
+      "type": "string",
+      "description": "Saga variant (epic ... anthology) or saga kind (lesson), when the reporting service knows it."
+    },
+    "service": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Reporting service, e.g. payment-service."
+    },
+    "step": {
+      "type": "string",
+      "pattern": "^[A-Z][A-Z_]*$",
+      "description": "The step's name. Doubles: HOLD_SLOT, RESERVE_QUOTA, CHARGE_SHARE, CONFIRM_BOOKING, FAIL_BOOKING, RELEASE_QUOTA, REFUND_SHARE, RAIN_OUT, MOVE_INDOORS, CANCEL_BOOKING. Lessons (ADR 0018): RESERVE_COACH, HOLD_SLOT, CONFIRM_BOOKING, CHARGE_LESSON (the pivot), PAY_OUT, SETTLE_LESSON, CANCEL_BOOKING, RELEASE_COACH."
+    },
+    "compensation": {
+      "type": "boolean",
+      "description": "True for steps that undo an earlier one, e.g. FAIL_BOOKING, RELEASE_QUOTA, REFUND_SHARE, CANCEL_BOOKING, RELEASE_COACH."
+    },
+    "outcome": {
+      "type": "string",
+      "enum": [
+        "DONE",
+        "REJECTED"
+      ]
+    },
+    "reason": {
+      "type": "string",
+      "description": "Why the step was rejected, or why a compensation ran (e.g. PAYMENT_DECLINED)."
+    },
+    "playerId": {
+      "type": "string",
+      "description": "The player the step concerns; for PAY_OUT the payee (coach:<id> or club)."
+    },
+    "amountCents": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "occurredAt": {
+      "type": "string",
+      "format": "date-time"
+    }
+  }
+}
