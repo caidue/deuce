@@ -109,6 +109,35 @@ class LessonSystemTest {
                 .containsExactlyInAnyOrder("coach:tomas", "club");
     }
 
+    /**
+     * A cancellation (ADR 0021): the pivot accepts it, then everything goes back. While the bank cannot reach the
+     * coach, the player is refunded and the club's payout taken back; the coach's comes once the bank gets through.
+     */
+    @Test
+    void aCancelledLessonGivesEveryoneTheirMoneyBack() {
+        String player = member();
+        Instant hour = freshHour();
+        JsonPath lesson = book("mila", player, "clay-1", hour);
+        String id = lesson.getString("id");
+        String bookingId = lesson.getString("bookingId");
+        awaitStatus(id, "SETTLED");
+        faults(List.of(), List.of("coach:mila"));
+
+        String answered = given().baseUri(gateway).post("/lessons/" + id + "/cancellation").then().statusCode(200)
+                .extract().path("status");
+
+        assertThat(answered).isEqualTo("CANCELLED");   // the coach's payout is still out
+        assertThat(given().baseUri(payment).queryParam("bookingId", bookingId).get("/charges").jsonPath()
+                .getList("status")).containsExactly("REFUNDED");
+        given().baseUri(booking).get("/bookings/" + bookingId).then().body("status", equalTo("CANCELLED"));
+        faults(List.of(), List.of());
+        awaitStatus(id, "REFUNDED");
+        JsonPath payouts = given().baseUri(payment).queryParam("reference", id).get("/payouts").jsonPath();
+        assertThat(payouts.getList("status")).containsOnly("REVERSED").hasSize(2);
+        awaitEvent(id, "\"refundCents\":6000");   // LessonCancelled
+        assertThat(book("mila", member(), "clay-1", hour).getString("status")).isIn("BOOKED", "SETTLED");   // free again
+    }
+
     /** The lesson's event reached coaching.events through the outbox and Debezium. */
     private static void awaitEvent(String lesson, String expected) {
         Awaitility.await().atMost(Duration.ofSeconds(60)).pollInterval(Duration.ofSeconds(2)).untilAsserted(() ->

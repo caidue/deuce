@@ -123,7 +123,7 @@ class LabRunSystemTest {
      * card gives the confirmed court back with nothing to refund.
      */
     @ParameterizedTest(name = "{0}")
-    @ValueSource(strings = {"LESSON_COACH_UNREACHABLE", "LESSON_DECLINED"})
+    @ValueSource(strings = {"LESSON_COACH_UNREACHABLE", "LESSON_DECLINED", "LESSON_CANCELLED"})
     void playsALesson(String scenario) {
         JsonPath recording = play(scenario, "lesson");
 
@@ -131,7 +131,10 @@ class LabRunSystemTest {
         assertThat(recording.getList("run.invariants.holds", Boolean.class)).as(recording.getString("run.invariants"))
                 .isNotEmpty().containsOnly(true);
         List<String> steps = recording.getList("steps.step", String.class);
-        if (scenario.equals("LESSON_DECLINED")) {
+        if (scenario.equals("LESSON_CANCELLED")) {
+            assertThat(recording.getString("run.outcome")).isEqualTo("REFUNDED");
+            assertThat(steps).containsSubsequence("SETTLE_LESSON", "CANCEL_LESSON", "REFUND_LESSON", "CLOSE_LESSON");
+        } else if (scenario.equals("LESSON_DECLINED")) {
             assertThat(recording.getString("run.outcome")).isEqualTo("FAILED");
             assertThat(steps).containsSubsequence("CHARGE_LESSON", "CANCEL_BOOKING", "RELEASE_COACH");
         } else {
