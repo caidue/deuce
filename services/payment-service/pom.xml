@@ -120,6 +120,7 @@
                             <sourcePaths>
                                 <sourcePath>${project.basedir}/../../contracts/events/booking/doubles-booking-requested.v1.json</sourcePath>
                                 <sourcePath>${project.basedir}/../../contracts/events/booking/doubles-booking-failed.v1.json</sourcePath>
+                                <sourcePath>${project.basedir}/../../contracts/events/booking/doubles-booking-cancelled.v1.json</sourcePath>
                                 <sourcePath>${project.basedir}/../../contracts/events/player/quota-reserved.v1.json</sourcePath>
                                 <sourcePath>${project.basedir}/../../contracts/commands/payment/charge-shares.v1.json</sourcePath>
                                 <sourcePath>${project.basedir}/../../contracts/commands/payment/refund-booking.v1.json</sourcePath>
