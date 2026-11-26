@@ -1,12 +1,13 @@
-import { Component, inject, signal } from '@angular/core';
+import { Component, computed, inject, signal } from '@angular/core';
 import { MenuBox } from '../ui/menu-box';
-import { RunRecording, SAGAS, SCENARIOS, SagaType, Scenario, switches } from './lab-types';
+import { RunRecording, SCENARIOS, SagaType, Scenario, saga, switches } from './lab-types';
+import { SagaCube } from './saga-cube';
 import { SagaLab } from './saga-lab';
 
 /** Scenario picker, saga switch, start, and replay of a recorded run (file or one of the bundled replays). */
 @Component({
   selector: 'deuce-lab-controls',
-  imports: [MenuBox],
+  imports: [MenuBox, SagaCube],
   template: `
     <deuce-menu-box title="Lab">
       <fieldset>
@@ -20,12 +21,8 @@ import { SagaLab } from './saga-lab';
       </fieldset>
       <fieldset>
         <legend>Saga</legend>
-        @for (s of sagas; track s.id) {
-          <label [title]="switches(s)">
-            <input type="radio" name="saga" [checked]="sagaType() === s.id" (change)="sagaType.set(s.id)" />
-            {{ s.name }} <span class="muted">{{ switches(s) }}</span>
-          </label>
-        }
+        <deuce-saga-cube [selected]="sagaType()" (selectedChange)="sagaType.set($event)" />
+        <span class="muted">{{ current().name }}: {{ switches(current()) }}</span>
       </fieldset>
       <button type="button" (click)="start()" [disabled]="lab.busy()">▶ START</button>
       <fieldset>
@@ -85,10 +82,10 @@ import { SagaLab } from './saga-lab';
 export class LabControls {
   protected readonly lab = inject(SagaLab);
   protected readonly scenarios = SCENARIOS;
-  protected readonly sagas = SAGAS.filter((s) => s.implemented);
   protected readonly switches = switches;
   protected readonly scenario = signal<Scenario>('PAYMENT_DECLINED');
   protected readonly sagaType = signal<SagaType>('epic');
+  protected readonly current = computed(() => saga(this.sagaType()));
   /** Recorded with the lab against the real services; replays need no backend. */
   protected readonly replays = [
     { file: 'payment-declined-epic.json', label: 'Payment declined, Epic' },

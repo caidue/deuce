@@ -132,3 +132,17 @@ export interface RunRecording {
   run: RunView;
   steps: SagaStep[];
 }
+
+/** GET /lab/comparison: finished runs of one saga in one scenario, aggregated. */
+export interface ComparisonRow {
+  sagaType: SagaType;
+  scenario: Scenario;
+  runs: number;
+  medianLatencyMillis: number;
+  medianInconsistencyWindowMillis: number;
+  medianSteps: number;
+  medianCompensations: number;
+  confirmed: number;
+  failed: number;
+  brokenRuns: number;
+}

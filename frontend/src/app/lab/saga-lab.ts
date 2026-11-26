@@ -42,7 +42,6 @@ export class SagaLab {
   private readonly queue: SagaStep[] = [];
   private readonly listeners: ((step: PlayedStep) => void)[] = [];
   private readonly sagaTypes = new Map<string, SagaType>();
-  private firstStepAt = 0;
   private pendingResult: RunView | null = null;
   /** Replay only: when the recorded run's network faults were active. */
   private replayFaults: FaultWindow[] = [];
@@ -107,13 +106,15 @@ export class SagaLab {
       return;
     }
     const at = Date.parse(step.occurredAt);
-    if (this.played().length === 0) this.firstStepAt = at;
     const played: PlayedStep = {
       step,
-      sinceStartMillis: at - this.firstStepAt,
+      sinceStartMillis: 0,
       sagaType: this.sagaTypes.get(step.sagaId) ?? (step.sagaType as SagaType) ?? 'epic',
     };
-    this.played.update((steps) => [...steps, played]);
+    // The world plays steps as they arrive, but the list shows when they happened: telemetry can arrive late (a
+    // Horror Story's charges commit after the booking already failed).
+    this.played.update((steps) => chronological([...steps, played]));
+    played.sinceStartMillis = this.played().find((p) => p.step.stepId === step.stepId)?.sinceStartMillis ?? 0;
     this.message.set(narrate(step));
     if (this.mode() === 'replay') this.showRecordedFaults(at);
     this.listeners.forEach((listener) => listener(played));
@@ -182,6 +183,13 @@ export class SagaLab {
       );
     }
   }
+}
+
+/** Sorted by when the steps happened, with offsets from the earliest one. */
+function chronological(steps: PlayedStep[]): PlayedStep[] {
+  const sorted = [...steps].sort((a, b) => Date.parse(a.step.occurredAt) - Date.parse(b.step.occurredAt));
+  const first = sorted.length ? Date.parse(sorted[0].step.occurredAt) : 0;
+  return sorted.map((p) => ({ ...p, sinceStartMillis: Date.parse(p.step.occurredAt) - first }));
 }
 
 function faultMessage(fault: FaultUpdate): string {

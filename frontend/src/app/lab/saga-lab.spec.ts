@@ -54,6 +54,27 @@ describe('SagaLab', () => {
     expect(lab.message()).toContain('releases the court');
   });
 
+  it('lists late steps where they happened, not where they arrived', () => {
+    lab.receive({ type: 'step', step: step('h', 'HOLD_SLOT', 0), run: null, fault: null, at: '' });
+    lab.beat();
+    lab.receive({ type: 'step', step: step('h', 'FAIL_BOOKING', 5000, { compensation: true }), run: null, fault: null, at: '' });
+    lab.beat();
+    lab.receive({
+      type: 'step',
+      step: step('h', 'CHARGE_SHARE', 2400, { service: 'payment-service' }),
+      run: null,
+      fault: null,
+      at: '',
+    });
+    lab.beat();
+
+    expect(lab.played().map((p) => `${p.step.step}+${p.sinceStartMillis}`)).toEqual([
+      'HOLD_SLOT+0',
+      'CHARGE_SHARE+2400',
+      'FAIL_BOOKING+5000',
+    ]);
+  });
+
   it('keeps the active network faults and explains them', () => {
     const fault = { link: 'orchestrator-to-payment', kind: 'CUT' as const, millis: 4000, active: true };
     lab.receive({ type: 'fault', step: null, run: null, fault, at: '' });

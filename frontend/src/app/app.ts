@@ -2,19 +2,20 @@ import { Component, inject } from '@angular/core';
 import { LabControls } from './lab/lab-controls';
 import { RunStats } from './lab/run-stats';
 import { SagaLab } from './lab/saga-lab';
+import { SagaComparison } from './lab/saga-comparison';
 import { SagaSteps } from './lab/saga-steps';
 import { TextBox } from './ui/text-box';
 import { ClubWorld } from './world/club-world';
 
 @Component({
   selector: 'deuce-root',
-  imports: [ClubWorld, LabControls, RunStats, SagaSteps, TextBox],
+  imports: [ClubWorld, LabControls, RunStats, SagaComparison, SagaSteps, TextBox],
   templateUrl: './app.html',
   styles: `
     :host {
       display: grid;
       grid-template-columns: minmax(0, 3fr) minmax(260px, 1fr);
-      grid-template-rows: auto 1fr;
+      grid-template-rows: auto auto;
       align-items: start;
       gap: 12px;
       max-width: 1400px;

@@ -1,5 +1,5 @@
 import { Injectable } from '@angular/core';
-import { LiveEvent, RunRecording, RunView, SagaStep, SagaType, Scenario } from './lab-types';
+import { ComparisonRow, LiveEvent, RunRecording, RunView, SagaStep, SagaType, Scenario } from './lab-types';
 
 /** lab-service over HTTP. Relative URLs: the dev server proxies /lab (proxy.conf.json), later the gateway. */
 @Injectable({ providedIn: 'root' })
@@ -20,6 +20,10 @@ export class LabApi {
 
   async recording(runId: string): Promise<RunRecording> {
     return this.get(`/lab/runs/${runId}`);
+  }
+
+  async comparison(): Promise<ComparisonRow[]> {
+    return this.get('/lab/comparison');
   }
 
   async steps(sagaId: string): Promise<SagaStep[]> {

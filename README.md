@@ -6,7 +6,7 @@ Deuce is a tennis and padel club booking platform, built to learn and show how d
 
 ![Phase 0 club scene](docs/images/phase0-club.png)
 
-> Status: **Phase 4** (all eight sagas). Four players book a court together and split the price; `X-Saga-Type` picks one of the eight saga variants from *Software Architecture: The Hard Parts*. One failure suite (declined payments, rejected quota, a hold that runs out while charging) runs against all eight and checks that no hold, charge or quota is left behind. The lab plays scenarios against the real services and records each saga from the steps the participants report; the UI follows it live or replays a recorded run (`frontend/public/replays`). Still to come in phase 4: the saga cube, a comparison view and load benchmarks.
+> Status: **Phase 4** (all eight sagas). Four players book a court together and split the price; `X-Saga-Type` picks one of the eight saga variants from *Software Architecture: The Hard Parts*. One failure suite (declined payments, rejected quota, a hold that runs out while charging) runs against all eight and checks that no hold, charge or quota is left behind. The lab plays scenarios against the real services and records each saga from the steps the participants report; the UI follows it live or replays a recorded run (`frontend/public/replays`). The UI picks the variant on a saga cube and compares all eight from the lab's runs. Still to come in phase 4: load benchmarks.
 
 | Anthology, a payment is declined: every undo step, in the order it happened | Epic, the link to the bank is cut: the umpire waits at the fence |
 |---|---|
@@ -36,6 +36,10 @@ What the numbers show:
 - **Parallel is the fastest async variant**: it charges while the quota is checked. The price: a refused player costs four charges and four refunds (see the failure suite).
 - **Only the variants that call the bank over REST notice a cut link.** Epic and Fairy Tale wait 7 s (Temporal retries the charge); everything else does not use that link.
 - **Horror Story breaks.** With slow payments (1.5 s per charge) it gives up after its 5 s wait and answers FAILED, then the bank still charges two players and refunds all four 1.5 s later: the client's answer was false (3 of 3 runs). The invariants hold only because every compensation is idempotent.
+
+![Horror Story under slow payments, the saga cube and the comparison view](docs/screenshots/lab-horror-story-and-comparison.png)
+
+*Horror Story under slow payments (live, headless Chromium): the club was released at +5.0 s, then the bank still charged Carla and Dan and refunded everyone. Right: the saga cube; below: the comparison view from every finished lab run.*
 
 Details per variant: [ADR 0012](docs/adr/0012-the-remaining-six-sagas.md) and [saga variants](context/architecture/saga-variants.md). Load benchmarks (Gatling) follow.
 

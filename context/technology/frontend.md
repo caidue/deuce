@@ -19,7 +19,7 @@ generated:
 | `src/app/world/club-scene.ts` | The club scene: one animation per saga step (runner for Epic, envelope via Kafka for Anthology, purple undo, coins, court) |
 | `src/app/lab/saga-lab.ts` | Signal store: follows the newest saga, queues its steps in the order they happened, plays one per beat (time dilation, 1.1 s), keeps the last run's result. Live (SSE) or replay |
 | `src/app/lab/lab-api.ts`, `lab-types.ts` | lab-service client (`/lab/runs`, `/lab/stream` via `EventSource`) and its JSON types |
-| `src/app/lab/lab-controls.ts`, `saga-steps.ts`, `run-stats.ts`, `narration.ts` | Panels: scenario and saga picker, replay; the steps menu; metrics and invariants; text box lines |
+| `src/app/lab/lab-controls.ts`, `saga-cube.ts`, `saga-steps.ts`, `run-stats.ts`, `saga-comparison.ts`, `narration.ts` | Panels: scenario picker and the saga cube (three switches as axes, click a corner or flip a switch), replay; the steps menu (chronological: late telemetry is sorted in); metrics and invariants; the comparison of all eight from `GET /lab/comparison`; text box lines |
 | `public/replays/` | Recorded runs (format of `GET /lab/runs/{id}`) that play without a backend; a replay shows a recorded network fault while its steps fall inside the fault's window |
 | `proxy.conf.json` | Dev server proxies `/lab` to lab-service on 8107 |
 | `src/app/world/club-map.ts` | Tile layout (Kenney Tiny Town indices) |
