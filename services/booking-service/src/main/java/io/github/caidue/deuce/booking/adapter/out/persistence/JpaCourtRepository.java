@@ -7,6 +7,7 @@ import io.github.caidue.deuce.booking.domain.OpeningHours;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.persistence.EntityManager;
 import java.time.ZoneId;
+import java.util.List;
 import java.util.Optional;
 
 @ApplicationScoped
@@ -23,5 +24,11 @@ class JpaCourtRepository implements CourtRepository {
         return Optional.ofNullable(entityManager.find(CourtEntity.class, id.value()))
                 .map(court -> new Court(id,
                         new OpeningHours(court.opensAt, court.closesAt, ZoneId.of(court.timeZone)), court.priceCents));
+    }
+
+    @Override
+    public List<CourtId> indoorCourts() {
+        return entityManager.createQuery("select c.id from CourtEntity c where c.indoor = true order by c.id", String.class)
+                .getResultStream().map(CourtId::new).toList();
     }
 }

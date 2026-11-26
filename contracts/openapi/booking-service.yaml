@@ -175,7 +175,7 @@ components:
           type: array
           items: {type: string}
         priceCents: {type: integer, format: int64}
-        status: {type: string, description: 'PENDING, CONFIRMED or FAILED'}
+        status: {type: string, description: 'PENDING, CONFIRMED, FAILED, RAINED_OUT (waiting for an indoor court, ADR 0013) or CANCELLED'}
         failureReason: {type: string}
         holdExpiresAt: {type: string, format: date-time}
     CourtAvailability:

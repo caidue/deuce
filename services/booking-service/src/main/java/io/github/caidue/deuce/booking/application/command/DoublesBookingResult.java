@@ -12,6 +12,7 @@ public record DoublesBookingResult(BookingId bookingId, String status, Optional<
             case HELD -> "PENDING";
             case CONFIRMED -> "CONFIRMED";
             case FAILED, CANCELLED -> "FAILED";
+            case RAINED_OUT -> "RAINED_OUT";
         };
         return new DoublesBookingResult(booking.id(), status, Optional.ofNullable(booking.failureReason()));
     }

@@ -31,6 +31,18 @@ public sealed interface BookingEvent {
     record DoublesBookingConfirmed(BookingId bookingId, Slot slot, PlayerId player, List<PlayerId> players,
                                    String sagaType, Instant occurredAt) implements BookingEvent {}
 
+    /** Rain over the booking's outdoor court; it waits for an indoor court (ADR 0013). */
+    record BookingRainedOut(BookingId bookingId, Slot slot, PlayerId player, List<PlayerId> players,
+                            Instant occurredAt) implements BookingEvent {}
+
+    /** A rained-out booking got an indoor court at the same time. {@code slot} is the new one. */
+    record BookingMovedIndoors(BookingId bookingId, Slot slot, PlayerId player, List<PlayerId> players, CourtId from,
+                               Instant occurredAt) implements BookingEvent {}
+
+    /** A confirmed doubles booking was cancelled; the participants refund the shares and release the quota. */
+    record DoublesBookingCancelled(BookingId bookingId, Slot slot, PlayerId player, List<PlayerId> players,
+                                   String sagaType, String reason, Instant occurredAt) implements BookingEvent {}
+
     record DoublesBookingFailed(BookingId bookingId, Slot slot, PlayerId player, List<PlayerId> players,
                                 String sagaType, String reason, Instant occurredAt) implements BookingEvent {}
 }

@@ -1,0 +1,96 @@
+package io.github.caidue.deuce.booking.adapter;
+
+import static io.restassured.RestAssured.given;
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.hamcrest.Matchers.equalTo;
+
+import io.github.caidue.deuce.booking.TestSlots;
+import io.quarkus.test.junit.QuarkusTest;
+import io.quarkus.test.junit.TestProfile;
+import io.restassured.http.ContentType;
+import io.smallrye.reactive.messaging.kafka.companion.KafkaCompanion;
+import jakarta.inject.Inject;
+import java.nio.charset.StandardCharsets;
+import java.sql.Connection;
+import java.sql.PreparedStatement;
+import java.sql.ResultSet;
+import java.time.Duration;
+import java.time.Instant;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+import javax.sql.DataSource;
+import org.apache.kafka.clients.producer.ProducerRecord;
+import org.apache.kafka.common.header.internals.RecordHeader;
+import org.awaitility.Awaitility;
+import org.eclipse.microprofile.config.ConfigProvider;
+import org.junit.jupiter.api.Test;
+
+/**
+ * Rain over the club (ADR 0013): three doubles on outdoor courts at the same time, one indoor court. The booking made
+ * first moves indoors; the other two wait, then are cancelled (waitlist wait 3 s in tests) and announce it.
+ */
+@QuarkusTest
+@TestProfile(DoublesBookingTest.KeepOutboxRows.class)
+class RainTest {
+
+    private static final List<String> PLAYERS = List.of("ana", "ben", "carla", "dan");
+
+    @Inject
+    DataSource dataSource;
+
+    private static String confirmedDoubles(String court, Instant startsAt) {
+        String booking = UUID.randomUUID().toString();
+        given().contentType(ContentType.JSON)
+                .body(Map.of("bookingId", booking, "sagaType", "epic", "courtId", court, "startsAt", startsAt.toString(),
+                        "playerIds", PLAYERS))
+                .post("/internal/doubles-bookings").then().statusCode(200);
+        given().post("/internal/doubles-bookings/" + booking + "/confirmation").then().statusCode(200);
+        return booking;
+    }
+
+    @Test
+    void movesTheFirstBookingIndoorsAndCancelsTheRest() throws Exception {
+        Instant ten = TestSlots.at(TestSlots.freshDay(), 10);
+        List<String> outdoor = new ArrayList<>();
+        for (String court : List.of("clay-1", "clay-2", "padel-1")) {
+            outdoor.add(confirmedDoubles(court, ten));
+        }
+
+        try (KafkaCompanion kafka = new KafkaCompanion(
+                ConfigProvider.getConfig().getValue("kafka.bootstrap.servers", String.class))) {
+            kafka.produceStrings().fromRecords(new ProducerRecord<>("weather.events", null, UUID.randomUUID().toString(),
+                    """
+                    {"rainId":"%s","startsAt":"%s","endsAt":"%s","occurredAt":"2026-11-27T10:00:00Z"}""".formatted(
+                            UUID.randomUUID(), ten.minusSeconds(3600), ten.plusSeconds(3600)),
+                    List.of(new RecordHeader("id", UUID.randomUUID().toString().getBytes(StandardCharsets.UTF_8)),
+                            new RecordHeader("eventType", "RainStarted.v1".getBytes(StandardCharsets.UTF_8)))))
+                    .awaitCompletion();
+        }
+
+        Awaitility.await().atMost(Duration.ofSeconds(20)).untilAsserted(() -> {
+            given().get("/doubles-bookings/" + outdoor.get(0)).then().body("status", equalTo("CONFIRMED"))
+                    .body("courtId", equalTo("indoor-1"));
+            given().get("/doubles-bookings/" + outdoor.get(1)).then().body("status", equalTo("CANCELLED"));
+            given().get("/doubles-bookings/" + outdoor.get(2)).then().body("status", equalTo("CANCELLED"));
+        });
+        assertThat(outboxTypes(outdoor.get(0))).endsWith("BookingRainedOut.v1", "BookingMovedIndoors.v1");
+        assertThat(outboxTypes(outdoor.get(1))).endsWith("BookingRainedOut.v1", "DoublesBookingCancelled.v1");
+    }
+
+    private List<String> outboxTypes(String booking) throws Exception {
+        try (Connection connection = dataSource.getConnection();
+                PreparedStatement select = connection.prepareStatement(
+                        "SELECT type FROM outbox_event WHERE aggregateid = ? ORDER BY timestamp")) {
+            select.setString(1, booking);
+            try (ResultSet rows = select.executeQuery()) {
+                List<String> types = new ArrayList<>();
+                while (rows.next()) {
+                    types.add(rows.getString(1));
+                }
+                return types;
+            }
+        }
+    }
+}

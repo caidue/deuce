@@ -53,6 +53,9 @@ class BookingEntity {
     @Column(nullable = false)
     String status;
 
+    @Column(name = "rained_out_at")
+    Instant rainedOutAt;
+
     @Column(name = "hold_expires_at", nullable = false)
     Instant holdExpiresAt;
 

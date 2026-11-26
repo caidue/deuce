@@ -65,7 +65,7 @@ class SqlBookingReadModel implements BookingReadModel {
     private static final String DOUBLES_BOOKING = """
             SELECT b.id, b.saga_type, b.court_id, b.starts_at, b.starts_at + interval '1 hour' AS ends_at,
                    b.price_cents, b.failure_reason, b.hold_expires_at,
-                   CASE b.status WHEN 'HELD' THEN 'PENDING' WHEN 'CONFIRMED' THEN 'CONFIRMED' ELSE 'FAILED' END AS status,
+                   CASE b.status WHEN 'HELD' THEN 'PENDING' WHEN 'FAILED' THEN 'FAILED' ELSE b.status END AS status,
                    array_agg(p.player_id ORDER BY p.position) AS players
             FROM booking b JOIN booking_player p ON p.booking_id = b.id
             WHERE b.id = ? AND b.kind = 'DOUBLES'

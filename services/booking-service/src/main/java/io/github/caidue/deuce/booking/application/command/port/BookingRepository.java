@@ -3,6 +3,8 @@ package io.github.caidue.deuce.booking.application.command.port;
 import io.github.caidue.deuce.booking.domain.Booking;
 import io.github.caidue.deuce.booking.domain.BookingId;
 import io.github.caidue.deuce.booking.domain.Slot;
+import java.time.Instant;
+import java.util.List;
 import java.util.Optional;
 
 public interface BookingRepository {
@@ -22,4 +24,10 @@ public interface BookingRepository {
      *     if another booking of the same slot was confirmed first
      */
     void update(Booking booking);
+
+    /** Confirmed bookings on outdoor courts whose slot starts in [from, until): what rain hits (ADR 0013). */
+    List<Booking> confirmedOutdoorStartingIn(Instant from, Instant until);
+
+    /** Bookings still RAINED_OUT that were rained out at or before the cutoff. */
+    List<Booking> rainedOutAtOrBefore(Instant cutoff);
 }

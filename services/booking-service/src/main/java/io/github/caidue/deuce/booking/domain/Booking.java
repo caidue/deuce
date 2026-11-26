@@ -3,6 +3,9 @@ package io.github.caidue.deuce.booking.domain;
 import io.github.caidue.deuce.booking.domain.BookingEvent.BookingCancelled;
 import io.github.caidue.deuce.booking.domain.BookingEvent.BookingConfirmed;
 import io.github.caidue.deuce.booking.domain.BookingEvent.BookingHeld;
+import io.github.caidue.deuce.booking.domain.BookingEvent.BookingMovedIndoors;
+import io.github.caidue.deuce.booking.domain.BookingEvent.BookingRainedOut;
+import io.github.caidue.deuce.booking.domain.BookingEvent.DoublesBookingCancelled;
 import io.github.caidue.deuce.booking.domain.BookingEvent.DoublesBookingConfirmed;
 import io.github.caidue.deuce.booking.domain.BookingEvent.DoublesBookingFailed;
 import io.github.caidue.deuce.booking.domain.BookingEvent.DoublesBookingRequested;
@@ -34,7 +37,7 @@ public final class Booking {
     public static final int DOUBLES_PLAYERS = 4;
 
     private final BookingId id;
-    private final Slot slot;
+    private Slot slot;
     private final Kind kind;
     private final List<PlayerId> players;
     private final long priceCents;
@@ -43,6 +46,7 @@ public final class Booking {
     private final long version;
     private BookingStatus status;
     private String failureReason;
+    private Instant rainedOutAt;
     private final List<BookingEvent> events = new ArrayList<>();
 
     private Booking(BookingId id, Slot slot, Kind kind, List<PlayerId> players, long priceCents, String sagaType,
@@ -86,7 +90,18 @@ public final class Booking {
     public static Booking restore(BookingId id, Slot slot, Kind kind, List<PlayerId> players, long priceCents,
                                   String sagaType, BookingStatus status, String failureReason, Instant holdExpiresAt,
                                   long version) {
-        return new Booking(id, slot, kind, players, priceCents, sagaType, status, failureReason, holdExpiresAt, version);
+        return restore(id, slot, kind, players, priceCents, sagaType, status, failureReason, holdExpiresAt, null,
+                version);
+    }
+
+    /** Rebuilds a booking from storage, rained out at {@code rainedOutAt} if it is RAINED_OUT. Records no events. */
+    public static Booking restore(BookingId id, Slot slot, Kind kind, List<PlayerId> players, long priceCents,
+                                  String sagaType, BookingStatus status, String failureReason, Instant holdExpiresAt,
+                                  Instant rainedOutAt, long version) {
+        Booking booking = new Booking(id, slot, kind, players, priceCents, sagaType, status, failureReason,
+                holdExpiresAt, version);
+        booking.rainedOutAt = rainedOutAt;
+        return booking;
     }
 
     /** Choreographed saga: announce the held doubles booking, so the participants reserve quota and charge. */
@@ -127,6 +142,42 @@ public final class Booking {
         }
         status = BookingStatus.CANCELLED;
         events.add(new BookingCancelled(id, slot, player(), now));
+    }
+
+    // ---- Rain (ADR 0013) ---------------------------------------------------------------------------
+
+    /** Rain over the outdoor court: the confirmed booking waits for an indoor court, still paid for. */
+    public void rainOut(Instant now) {
+        requireStatus(BookingStatus.CONFIRMED, "rain out");
+        status = BookingStatus.RAINED_OUT;
+        rainedOutAt = now;
+        events.add(new BookingRainedOut(id, slot, player(), players, now));
+    }
+
+    /** An indoor court is free at the same time: play there. The players keep what they paid. */
+    public void moveTo(CourtId indoorCourt, Instant now) {
+        requireStatus(BookingStatus.RAINED_OUT, "move");
+        CourtId from = slot.court();
+        slot = new Slot(indoorCourt, slot.startsAt());
+        status = BookingStatus.CONFIRMED;
+        rainedOutAt = null;
+        events.add(new BookingMovedIndoors(id, slot, player(), players, from, now));
+    }
+
+    /** No indoor court in time: cancel, and the participants refund and release the quota. */
+    public void cancelRainedOut(Instant now) {
+        requireStatus(BookingStatus.RAINED_OUT, "cancel");
+        status = BookingStatus.CANCELLED;
+        failureReason = RAINED_OUT;
+        events.add(kind == Kind.DOUBLES
+                ? new DoublesBookingCancelled(id, slot, player(), players, sagaType, RAINED_OUT, now)
+                : new BookingCancelled(id, slot, player(), now));
+    }
+
+    public static final String RAINED_OUT = "RAINED_OUT";
+
+    public Instant rainedOutAt() {
+        return rainedOutAt;
     }
 
     public boolean holdExpired(Instant now) {

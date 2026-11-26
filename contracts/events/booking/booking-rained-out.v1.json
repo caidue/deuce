@@ -1,0 +1,41 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "urn:deuce:events:booking:BookingRainedOut:v1",
+  "title": "BookingRainedOut v1",
+  "description": "Rain over the booking's outdoor court (ADR 0013): it waits on the indoor waitlist, still paid for.",
+  "type": "object",
+  "additionalProperties": true,
+  "required": [
+    "bookingId",
+    "courtId",
+    "startsAt",
+    "playerIds",
+    "occurredAt"
+  ],
+  "properties": {
+    "bookingId": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "courtId": {
+      "type": "string",
+      "minLength": 1
+    },
+    "startsAt": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "playerIds": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "string",
+        "minLength": 1
+      }
+    },
+    "occurredAt": {
+      "type": "string",
+      "format": "date-time"
+    }
+  }
+}

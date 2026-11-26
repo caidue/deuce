@@ -25,4 +25,7 @@ class CourtEntity {
 
     @Column(name = "price_cents", nullable = false)
     long priceCents;
+
+    @Column(nullable = false)
+    boolean indoor;
 }

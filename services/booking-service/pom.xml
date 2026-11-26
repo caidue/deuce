@@ -47,6 +47,11 @@
             <groupId>io.quarkus</groupId>
             <artifactId>quarkus-redis-client</artifactId>
         </dependency>
+        <!-- The indoor waitlist worker (ADR 0013) -->
+        <dependency>
+            <groupId>io.quarkus</groupId>
+            <artifactId>quarkus-scheduler</artifactId>
+        </dependency>
         <dependency>
             <groupId>io.debezium</groupId>
             <artifactId>debezium-quarkus-outbox</artifactId>
@@ -152,6 +157,7 @@
                                 <sourcePath>${project.basedir}/../../contracts/events/player/quota-rejected.v1.json</sourcePath>
                                 <sourcePath>${project.basedir}/../../contracts/events/payment/payments-completed.v1.json</sourcePath>
                                 <sourcePath>${project.basedir}/../../contracts/events/payment/payments-failed.v1.json</sourcePath>
+                                <sourcePath>${project.basedir}/../../contracts/events/weather/rain-started.v1.json</sourcePath>
                                 <sourcePath>${project.basedir}/../../contracts/commands/booking/confirm-booking.v1.json</sourcePath>
                                 <sourcePath>${project.basedir}/../../contracts/commands/booking/fail-booking.v1.json</sourcePath>
                             </sourcePaths>

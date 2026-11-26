@@ -13,6 +13,8 @@ import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.OptimisticLockException;
 import jakarta.persistence.PersistenceException;
+import java.time.Instant;
+import java.util.List;
 import java.util.Optional;
 import org.hibernate.exception.ConstraintViolationException;
 
@@ -69,7 +71,31 @@ class JpaBookingRepository implements BookingRepository {
         }
         entity.status = booking.status().name();
         entity.failureReason = booking.failureReason();
+        entity.courtId = booking.slot().court().value();   // a rained-out booking can move indoors
+        entity.rainedOutAt = booking.rainedOutAt();
         flush();
+    }
+
+    @Override
+    public List<Booking> confirmedOutdoorStartingIn(Instant from, Instant until) {
+        return entityManager.createQuery("""
+                        select b from BookingEntity b, CourtEntity c
+                        where c.id = b.courtId and c.indoor = false and b.status = 'CONFIRMED'
+                          and b.startsAt >= :from and b.startsAt < :until
+                        order by b.startsAt, b.holdExpiresAt
+                        """, BookingEntity.class)
+                .setParameter("from", from)
+                .setParameter("until", until)
+                .getResultStream().map(JpaBookingRepository::toDomain).toList();
+    }
+
+    @Override
+    public List<Booking> rainedOutAtOrBefore(Instant cutoff) {
+        return entityManager.createQuery("""
+                        select b from BookingEntity b where b.status = 'RAINED_OUT' and b.rainedOutAt <= :cutoff
+                        """, BookingEntity.class)
+                .setParameter("cutoff", cutoff)
+                .getResultStream().map(JpaBookingRepository::toDomain).toList();
     }
 
     private void flush() {
@@ -103,6 +129,7 @@ class JpaBookingRepository implements BookingRepository {
                 BookingStatus.valueOf(entity.status),
                 entity.failureReason,
                 entity.holdExpiresAt,
+                entity.rainedOutAt,
                 entity.version);
     }
 }

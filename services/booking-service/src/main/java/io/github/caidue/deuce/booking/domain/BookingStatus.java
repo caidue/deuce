@@ -5,5 +5,7 @@ public enum BookingStatus {
     CONFIRMED,
     CANCELLED,
     /** A doubles booking whose saga failed; its hold is released. */
-    FAILED
+    FAILED,
+    /** Rain over an outdoor court (ADR 0013): waiting on the indoor waitlist, still paid for. */
+    RAINED_OUT
 }
