@@ -93,6 +93,14 @@ class BookingServicePactVerificationTest {
         }
     }
 
+    @State("booking 7a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c42 holds clay-1 at 2031-03-04T11:00:00Z for pact-learner")
+    void lessonCourtHeld() {
+        // The client chose the id, so setting the state up again gets the same hold (200).
+        given().contentType(ContentType.JSON).body(Map.of("bookingId", "7a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c42",
+                        "courtId", "clay-1", "startsAt", "2031-03-04T11:00:00Z", "playerId", "pact-learner"))
+                .post("/bookings").then().statusCode(org.hamcrest.Matchers.oneOf(200, 201));
+    }
+
     @State("a singles booking is held")
     Map<String, Object> singlesHeld() {
         return Map.of("bookingId", holdSingle("clay-1", TestSlots.at(TestSlots.freshDay(), 10).toString(), 201)

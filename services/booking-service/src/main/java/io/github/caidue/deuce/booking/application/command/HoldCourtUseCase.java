@@ -15,6 +15,7 @@ import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.transaction.Transactional;
 import java.time.Clock;
 import java.time.Instant;
+import java.util.List;
 
 /**
  * Holds a slot for a player: Redis keeps others away until the hold expires, and the booking is stored
@@ -47,6 +48,12 @@ public class HoldCourtUseCase {
 
     @Transactional
     public HeldCourt handle(HoldCourtCommand command) {
+        if (command.bookingId().isPresent()) {
+            var earlier = bookings.find(command.bookingId().get());
+            if (earlier.isPresent()) {
+                return repeated(earlier.get(), command);
+            }
+        }
         Court court = courts.find(command.court()).orElseThrow(() -> new BookingRejectedException(
                 Reason.UNKNOWN_COURT, "No court " + command.court().value()));
         Slot slot = new Slot(court.id(), command.startsAt());
@@ -56,7 +63,7 @@ public class HoldCourtUseCase {
             throw new BookingRejectedException(Reason.SLOT_BOOKED, "The slot is already booked");
         }
 
-        BookingId id = BookingId.newId();
+        BookingId id = command.bookingId().orElseGet(BookingId::newId);
         Instant expiresAt = holds.tryHold(slot, id).orElseThrow(() -> new BookingRejectedException(
                 Reason.SLOT_HELD, "Another player holds the slot"));
         try {
@@ -69,5 +76,21 @@ public class HoldCourtUseCase {
             holds.release(slot, id);
             throw e;
         }
+    }
+
+    /**
+     * The client repeats a hold it made before (it chose the id, ADR 0020): the same answer again, whatever became of
+     * the booking since. An id used for another slot or player is a client error.
+     */
+    private static HeldCourt repeated(Booking earlier, HoldCourtCommand command) {
+        boolean same = earlier.kind() == Booking.Kind.SINGLE
+                && earlier.slot().court().equals(command.court())
+                && earlier.slot().startsAt().equals(command.startsAt())
+                && earlier.players().equals(List.of(command.player()));
+        if (!same) {
+            throw new BookingRejectedException(Reason.INVALID_STATE,
+                    "Booking %s holds another slot or player".formatted(earlier.id().value()));
+        }
+        return new HeldCourt(earlier.id(), earlier.holdExpiresAt(), true);
     }
 }

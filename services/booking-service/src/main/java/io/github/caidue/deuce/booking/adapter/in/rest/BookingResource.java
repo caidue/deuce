@@ -21,6 +21,7 @@ import jakarta.ws.rs.POST;
 import jakarta.ws.rs.Path;
 import jakarta.ws.rs.PathParam;
 import java.net.URI;
+import java.util.Optional;
 import java.util.UUID;
 import org.jboss.resteasy.reactive.RestResponse;
 
@@ -46,11 +47,13 @@ public class BookingResource {
     /** Holds a slot for the player. The booking must be confirmed before the hold expires. */
     @POST
     public RestResponse<HoldCourtResponse> hold(@Valid @NotNull HoldCourtRequest request) {
-        HeldCourt held = holdCourt.handle(new HoldCourtCommand(
-                new CourtId(request.courtId()), request.startsAt(), new PlayerId(request.playerId())));
-        return RestResponse.ResponseBuilder.<HoldCourtResponse>created(URI.create("/bookings/" + held.bookingId()))
-                .entity(new HoldCourtResponse(held.bookingId().value(), held.holdExpiresAt()))
-                .build();
+        HeldCourt held = holdCourt.handle(new HoldCourtCommand(new CourtId(request.courtId()), request.startsAt(),
+                new PlayerId(request.playerId()), Optional.ofNullable(request.bookingId()).map(BookingId::new)));
+        HoldCourtResponse body = new HoldCourtResponse(held.bookingId().value(), held.holdExpiresAt());
+        return held.repeated()
+                ? RestResponse.ok(body)
+                : RestResponse.ResponseBuilder.<HoldCourtResponse>created(URI.create("/bookings/" + held.bookingId().value()))
+                        .entity(body).build();
     }
 
     @GET

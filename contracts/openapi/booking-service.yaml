@@ -1,7 +1,7 @@
 openapi: 3.0.3
 info:
   title: booking-service
-  version: 1.2.0
+  version: 1.3.0
   description: >-
     Two parts. The saga participant API under /internal (consumer saga-orchestrator, Epic; every call is idempotent
     per booking id; booking-service implements the generated interface). The public doubles booking and availability
@@ -143,13 +143,18 @@ paths:
           content:
             application/json:
               schema: {$ref: '#/components/schemas/HeldCourt'}
+        '200':
+          description: The same hold as before, for a repeated request with the same bookingId (ADR 0020)
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/HeldCourt'}
         '400':
           description: Invalid slot (type UNKNOWN_COURT, NOT_ON_FULL_HOUR, OUTSIDE_OPENING_HOURS or SLOT_IN_PAST)
           content:
             application/problem+json:
               schema: {$ref: '#/components/schemas/Problem'}
         '409':
-          description: Slot held or booked by someone else, or rain on an outdoor court (type SLOT_HELD, SLOT_BOOKED or RAINING)
+          description: Slot held or booked by someone else, rain on an outdoor court, or a bookingId used for another slot (type SLOT_HELD, SLOT_BOOKED, RAINING or INVALID_STATE)
           content:
             application/problem+json:
               schema: {$ref: '#/components/schemas/Problem'}
@@ -220,6 +225,7 @@ components:
         courtId: {type: string}
         startsAt: {type: string, format: date-time, description: On a full hour; a slot lasts one hour}
         playerId: {type: string}
+        bookingId: {type: string, format: uuid, description: 'Optional, chosen by the client: repeating the request with the same id returns the same hold (ADR 0020). Used for another slot or player it is refused (INVALID_STATE)'}
     HeldCourt:
       type: object
       required: [bookingId, holdExpiresAt]

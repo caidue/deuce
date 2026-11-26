@@ -2,6 +2,7 @@ package io.github.caidue.deuce.booking.adapter;
 
 import static io.restassured.RestAssured.given;
 import static org.hamcrest.Matchers.equalTo;
+import static org.hamcrest.Matchers.startsWith;
 import static org.hamcrest.Matchers.hasItems;
 import static org.hamcrest.Matchers.hasSize;
 import static org.hamcrest.Matchers.notNullValue;
@@ -12,6 +13,7 @@ import io.restassured.http.ContentType;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.util.Map;
+import java.util.UUID;
 import org.junit.jupiter.api.Test;
 
 @QuarkusTest
@@ -41,6 +43,25 @@ class BookingApiTest {
         given().post("/bookings/" + booking + "/cancellation").then().statusCode(204);
         given().get("/bookings/" + booking).then().body("status", equalTo("CANCELLED"));
         hold("clay-1", ten, "ben");
+    }
+
+    @Test
+    void aClientThatChoosesTheIdGetsTheSameHoldWhenItAsksAgain() {
+        Instant ten = TestSlots.at(TestSlots.freshDay(), 10);
+        String id = UUID.randomUUID().toString();
+        Map<String, Object> request = Map.of("courtId", "padel-1", "startsAt", ten.toString(), "playerId", "ana",
+                "bookingId", id);
+
+        String expires = given().contentType(ContentType.JSON).body(request).post("/bookings").then().statusCode(201)
+                .body("bookingId", equalTo(id)).extract().path("holdExpiresAt");
+        given().post("/bookings/" + id + "/confirmation").then().statusCode(204);
+
+        // A retry after the answer got lost, even once the booking is confirmed: the same hold, not SLOT_HELD.
+        given().contentType(ContentType.JSON).body(request).post("/bookings").then().statusCode(200)
+                .body("bookingId", equalTo(id)).body("holdExpiresAt", startsWith(expires.substring(0, 19)));   // stored in µs
+        given().contentType(ContentType.JSON)
+                .body(Map.of("courtId", "clay-2", "startsAt", ten.toString(), "playerId", "ana", "bookingId", id))
+                .post("/bookings").then().statusCode(409).body("type", equalTo("INVALID_STATE"));
     }
 
     @Test
