@@ -23,6 +23,9 @@ class NotificationEntity {
     @Column(name = "tournament_id")
     UUID tournamentId;
 
+    @Column(name = "lesson_id")
+    UUID lessonId;
+
     @Column(nullable = false)
     String kind;
 

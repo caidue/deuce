@@ -21,6 +21,7 @@ class JpaNotificationRepository implements NotificationRepository {
         entity.playerId = notification.playerId();
         entity.bookingId = notification.bookingId();
         entity.tournamentId = notification.tournamentId();
+        entity.lessonId = notification.lessonId();
         entity.kind = notification.kind().name();
         entity.text = notification.text();
         entity.createdAt = notification.createdAt();

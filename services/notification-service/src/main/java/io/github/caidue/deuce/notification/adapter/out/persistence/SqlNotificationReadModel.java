@@ -17,7 +17,7 @@ import javax.sql.DataSource;
 class SqlNotificationReadModel implements NotificationReadModel {
 
     private static final String FOR_PLAYER = """
-            SELECT id, booking_id, tournament_id, kind, text, created_at
+            SELECT id, booking_id, tournament_id, lesson_id, kind, text, created_at
             FROM notification
             WHERE player_id = ?
             ORDER BY created_at DESC
@@ -39,6 +39,7 @@ class SqlNotificationReadModel implements NotificationReadModel {
                 while (rows.next()) {
                     views.add(new NotificationView(rows.getObject("id", UUID.class),
                             rows.getObject("booking_id", UUID.class), rows.getObject("tournament_id", UUID.class),
+                            rows.getObject("lesson_id", UUID.class),
                             rows.getString("kind"), rows.getString("text"),
                             rows.getObject("created_at", OffsetDateTime.class).toInstant()));
                 }

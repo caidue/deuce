@@ -88,6 +88,17 @@
                         </configuration>
                     </execution>
                     <execution>
+                        <id>coaching-events</id>
+                        <goals>
+                            <goal>generate</goal>
+                        </goals>
+                        <configuration>
+                            <sourceDirectory>${project.basedir}/../../contracts/events/coaching</sourceDirectory>
+                            <targetPackage>io.github.caidue.deuce.notification.adapter.in.messaging.contract.coaching</targetPackage>
+                            <outputDirectory>${project.build.directory}/generated-sources/jsonschema2pojo-coaching</outputDirectory>
+                        </configuration>
+                    </execution>
+                    <execution>
                         <id>tournament-events</id>
                         <goals>
                             <goal>generate</goal>
