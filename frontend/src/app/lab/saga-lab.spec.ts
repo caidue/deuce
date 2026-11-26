@@ -85,6 +85,29 @@ describe('SagaLab', () => {
     expect(lab.faults()).toEqual([]);
   });
 
+  it('announces the rain on the outdoor courts', () => {
+    const rain = { link: 'outdoor-courts', kind: 'RAIN' as const, millis: 3_600_000, active: true };
+    lab.receive({ type: 'fault', step: null, run: null, fault: rain, at: '' });
+    expect(lab.faults()).toEqual([rain]);
+    expect(lab.message()).toBe('It starts to rain on the outdoor courts!');
+    lab.receive({ type: 'fault', step: null, run: null, fault: { ...rain, active: false }, at: '' });
+    expect(lab.message()).toBe('The rain is over.');
+  });
+
+  it('starts the rain only after the steps from before it were played', () => {
+    lab.receive({ type: 'step', step: step('r', 'HOLD_SLOT', 0), run: null, fault: null, at: '' });
+    lab.receive({ type: 'step', step: step('r', 'CONFIRM_BOOKING', 400), run: null, fault: null, at: '' });
+    const rain = { link: 'outdoor-courts', kind: 'RAIN' as const, millis: 3_600_000, active: true };
+    lab.receive({ type: 'fault', step: null, run: null, fault: rain, at: new Date(T0 + 1000).toISOString() });
+    expect(lab.faults()).toEqual([]);
+
+    lab.beat();
+    lab.beat();
+    expect(lab.faults()).toEqual([]);
+    lab.beat();
+    expect(lab.faults()).toEqual([rain]);
+  });
+
   it('shows a recorded fault while the replayed steps happened inside it', () => {
     const cut = { link: 'orchestrator-to-payment', kind: 'CUT' as const, millis: 4000 };
     lab.replay({

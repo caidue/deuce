@@ -32,7 +32,7 @@ export class SagaLab {
   readonly message = signal('Pick a scenario and a saga, then press START.');
   readonly run = signal<RunUpdate | null>(null);
   readonly result = signal<RunView | null>(null);
-  /** Network faults active right now, by link. The world draws them (mud, fence). */
+  /** Faults active right now, by link. The world draws them (mud, fence, rain). */
   readonly faults = signal<FaultUpdate[]>([]);
   readonly busy = computed(() => {
     const status = this.run()?.status;
@@ -40,6 +40,11 @@ export class SagaLab {
   });
 
   private readonly queue: SagaStep[] = [];
+  /**
+   * Live faults that arrived while steps from before them still wait to be played: the world shows them in the
+   * order things happened (rain falls after the booking was confirmed, not while the charges are still animated).
+   */
+  private readonly pendingFaults: { fault: FaultUpdate; at: number }[] = [];
   private readonly listeners: ((step: PlayedStep) => void)[] = [];
   private readonly sagaTypes = new Map<string, SagaType>();
   private pendingResult: RunView | null = null;
@@ -100,6 +105,7 @@ export class SagaLab {
 
   /** Visible for tests: one beat of the playback. */
   beat(): void {
+    this.applyFaultsBefore(this.queue[0]);
     const step = this.queue.shift();
     if (!step) {
       this.showResultWhenDone();
@@ -131,9 +137,12 @@ export class SagaLab {
       if (step.sagaId === this.followed()) this.enqueue(step);
     }
     if (event.type === 'fault' && event.fault) {
-      const fault = event.fault;
-      this.faults.update((all) => [...all.filter((f) => f.link !== fault.link), ...(fault.active ? [fault] : [])]);
-      this.message.set(faultMessage(fault));
+      const at = Date.parse(event.at);
+      if (this.queue.some((s) => Date.parse(s.occurredAt) < at)) {
+        this.pendingFaults.push({ fault: event.fault, at });
+      } else {
+        this.applyFault(event.fault);
+      }
     }
     if (event.type === 'run' && event.run) {
       this.run.set(event.run);
@@ -143,7 +152,21 @@ export class SagaLab {
     }
   }
 
+  private applyFault(fault: FaultUpdate): void {
+    this.faults.update((all) => [...all.filter((f) => f.link !== fault.link), ...(fault.active ? [fault] : [])]);
+    this.message.set(faultMessage(fault));
+  }
+
+  /** Applies the waiting faults that happened before the next step (all of them when nothing waits). */
+  private applyFaultsBefore(next: SagaStep | undefined): void {
+    const until = next ? Date.parse(next.occurredAt) : Infinity;
+    while (this.pendingFaults.length && this.pendingFaults[0].at <= until) {
+      this.applyFault(this.pendingFaults.shift()!.fault);
+    }
+  }
+
   private follow(sagaId: string): void {
+    this.applyFaultsBefore(undefined);
     this.followed.set(sagaId);
     this.queue.length = 0;
     this.played.set([]);
@@ -177,13 +200,15 @@ export class SagaLab {
     } else {
       const ok = result.invariants.every((i) => i.holds);
       this.message.set(
-        `${result.outcome === 'CONFIRMED' ? 'Booked!' : 'No booking.'} ${
+        `${OUTCOME_MESSAGES[result.outcome ?? 'FAILED']} ${
           ok ? 'Every invariant holds.' : 'An invariant is broken!'
         }`,
       );
     }
   }
 }
+
+const OUTCOME_MESSAGES = { CONFIRMED: 'Booked!', FAILED: 'No booking.', CANCELLED: 'Rained off.' } as const;
 
 /** Sorted by when the steps happened, with offsets from the earliest one. */
 function chronological(steps: PlayedStep[]): PlayedStep[] {
@@ -193,6 +218,9 @@ function chronological(steps: PlayedStep[]): PlayedStep[] {
 }
 
 function faultMessage(fault: FaultUpdate): string {
+  if (fault.kind === 'RAIN') {
+    return fault.active ? 'It starts to rain on the outdoor courts!' : 'The rain is over.';
+  }
   const road = fault.link === 'orchestrator-to-payment' ? 'the road from the umpire to the bank' : fault.link;
   if (!fault.active) return `The way is clear again on ${road}.`;
   return fault.kind === 'CUT'

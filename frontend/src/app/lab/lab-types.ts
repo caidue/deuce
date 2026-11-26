@@ -30,6 +30,7 @@ export const SCENARIOS = [
   { id: 'SLOW_PAYMENT', label: 'Slow payment' },
   { id: 'MUDDY_ROAD', label: 'Muddy road to the bank' },
   { id: 'BANK_UNREACHABLE', label: 'Bank cut off for 4 s' },
+  { id: 'RAIN', label: 'Rain after booking' },
 ] as const;
 export type Scenario = (typeof SCENARIOS)[number]['id'];
 
@@ -40,7 +41,10 @@ export type StepName =
   | 'CONFIRM_BOOKING'
   | 'FAIL_BOOKING'
   | 'RELEASE_QUOTA'
-  | 'REFUND_SHARE';
+  | 'REFUND_SHARE'
+  | 'RAIN_OUT'
+  | 'MOVE_INDOORS'
+  | 'CANCEL_BOOKING';
 
 export interface SagaStep {
   stepId: string;
@@ -63,16 +67,19 @@ export interface RunUpdate {
   status: 'QUEUED' | 'RUNNING' | 'FINISHED' | 'ABORTED';
   bookingId: string | null;
   playerIds: string[];
-  outcome: 'CONFIRMED' | 'FAILED' | null;
+  outcome: 'CONFIRMED' | 'FAILED' | 'CANCELLED' | null;
   failureReason: string | null;
   invariantsHold: boolean | null;
   error: string | null;
 }
 
-/** A network fault between services (Toxiproxy), e.g. on orchestrator-to-payment. */
+/**
+ * What a scenario breaks: a network fault between services (Toxiproxy), e.g. on orchestrator-to-payment, or rain on
+ * the outdoor courts (link outdoor-courts, ADR 0013).
+ */
 export interface FaultUpdate {
   link: string;
-  kind: 'LATENCY' | 'CUT';
+  kind: 'LATENCY' | 'CUT' | 'RAIN';
   millis: number;
   active: boolean;
 }
@@ -109,7 +116,7 @@ export interface RunView {
   bookingId: string | null;
   startedAt: string | null;
   finishedAt: string | null;
-  outcome: 'CONFIRMED' | 'FAILED' | null;
+  outcome: 'CONFIRMED' | 'FAILED' | 'CANCELLED' | null;
   failureReason: string | null;
   error: string | null;
   invariants: Invariant[];

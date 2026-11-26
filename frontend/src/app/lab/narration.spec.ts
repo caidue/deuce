@@ -28,4 +28,13 @@ describe('narration', () => {
     );
     expect(stepLabel(base)).toBe('CHARGE CARLA');
   });
+
+  it('tells what the rain did to the booking', () => {
+    const rain = { ...base, service: 'booking-service', rejected: false, playerId: null, amountCents: null, reason: 'RAINED_OUT' };
+    expect(narrate({ ...rain, step: 'RAIN_OUT' })).toBe('Rain! The clubhouse puts the players on the waitlist for the indoor court.');
+    expect(narrate({ ...rain, step: 'CANCEL_BOOKING', compensation: true })).toBe(
+      'UNDO: no indoor court freed up. The clubhouse cancels the booking (rained out).',
+    );
+    expect(stepLabel({ ...rain, step: 'MOVE_INDOORS' })).toBe('MOVE INDOORS');
+  });
 });

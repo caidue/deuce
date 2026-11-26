@@ -34,6 +34,8 @@ const SERVICE_PLACE: Record<string, Place> = {
  * - Anthology (choreographed): the umpire's chair stays empty; a yellow envelope goes from the service that acted
  *   last through the Kafka post office to the service that reacts.
  * - Compensations travel in purple, rejections end in a red cross, successes in a green tick.
+ * - Rain (ADR 0013): booking-service rains out, moves or cancels the booking by itself, and the refunds and quota
+ *   release follow its event through Kafka, whatever the saga type: after RAIN_OUT every step is choreographed.
  */
 export class ClubScene extends Phaser.Scene {
   private scoreboard?: Phaser.GameObjects.Text;
@@ -41,6 +43,8 @@ export class ClubScene extends Phaser.Scene {
   private players: Phaser.GameObjects.Sprite[] = [];
   private lastPlace: Place = 'booking';
   private faultLayer?: Phaser.GameObjects.Container;
+  /** Set by RAIN_OUT: from then on booking-service and its events drive the steps, not the saga. */
+  private afterRain = false;
 
   /** @param onReady called once the scene is built; scene.events only exists after Phaser booted the scene */
   constructor(private readonly onReady: (scene: ClubScene) => void = () => {}) {
@@ -69,7 +73,9 @@ export class ClubScene extends Phaser.Scene {
   /** Animates one saga step. Called once per beat by the world component. */
   play({ step, sagaType }: PlayedStep): void {
     const place = SERVICE_PLACE[step.service] ?? 'booking';
-    const { sync, orchestrated } = saga(sagaType);
+    if (step.step === 'HOLD_SLOT') this.afterRain = false;
+    if (step.step === 'RAIN_OUT') this.afterRain = true;
+    const { sync, orchestrated } = this.afterRain ? { sync: false, orchestrated: false } : saga(sagaType);
     const colour = step.compensation ? PALETTE.undo : sync ? PALETTE.sync : PALETTE.async;
     this.umpire?.setAlpha(orchestrated ? 1 : 0.25);
 
@@ -85,9 +91,14 @@ export class ClubScene extends Phaser.Scene {
       if (step.step === 'REFUND_SHARE') this.coin(place, PALETTE.undo, 1);
       if (step.step === 'CONFIRM_BOOKING' && !step.rejected) this.confirmCourt();
       if (step.step === 'FAIL_BOOKING') this.releaseCourt();
+      if (step.step === 'RAIN_OUT') this.waitForIndoorCourt();
+      if (step.step === 'MOVE_INDOORS') this.moveIndoors();
+      if (step.step === 'CANCEL_BOOKING') this.releaseCourt();
     };
 
-    if (step.step === 'HOLD_SLOT' && !this.firstStepFromUmpire(sagaType)) {
+    if (place === 'booking' && this.afterRain) {
+      this.time.delayedCall(300, arrive);   // booking-service's waitlist worker acts by itself
+    } else if (step.step === 'HOLD_SLOT' && !this.firstStepFromUmpire(sagaType)) {
       this.time.delayedCall(500, arrive);   // the client's request reaches the club
     } else if (orchestrated && sync) {
       this.runner(UMPIRE.x, UMPIRE.y, place, colour, arrive);
@@ -108,8 +119,10 @@ export class ClubScene extends Phaser.Scene {
    * orchestrator-to-payment): mud for latency, a fence for a cut link (docs/VISUAL_DESIGN.md §3).
    */
   showFaults(faults: FaultUpdate[]): void {
+    if (this.faultLayer) this.tweens.killTweensOf(this.faultLayer.list);
     this.faultLayer?.destroy();
     this.faultLayer = this.add.container(0, 0).setDepth(1);
+    if (faults.some((f) => f.kind === 'RAIN')) this.drawRain(this.faultLayer);
     for (const fault of faults.filter((f) => f.link === 'orchestrator-to-payment')) {
       const from = doorX('kafka') + 12;
       const to = doorX('payment') - 10;
@@ -127,6 +140,33 @@ export class ClubScene extends Phaser.Scene {
     }
   }
 
+  /**
+   * Rain over the club: a grey veil, puddles on the outdoor courts and drops that fall on a loop. Pixel shapes only,
+   * no image assets.
+   */
+  private drawRain(layer: Phaser.GameObjects.Container): void {
+    layer.add(this.add.rectangle(0, 0, this.scale.width, this.scale.height, 0x46506a, 0.25).setOrigin(0));
+    for (const c of COURTS) {
+      [[0.3, 0.35], [0.7, 0.6], [0.45, 0.8]].forEach(([fx, fy]) =>
+        layer.add(this.add.ellipse(c.x + c.w * fx, c.y + c.h * fy, 12, 4, 0x9fc6e8, 0.8)),
+      );
+    }
+    for (let i = 0; i < 48; i++) {
+      const x = (i * 37) % this.scale.width;
+      const y = (i * 53) % this.scale.height;
+      const drop = this.add.rectangle(x, y, 1, 4, 0xc8dcf0, 0.9);
+      layer.add(drop);
+      this.tweens.add({
+        targets: drop,
+        y: { from: -6, to: this.scale.height + 6 },
+        x: x - 6,
+        duration: 700,
+        delay: (i * 97) % 700,
+        repeat: -1,
+      });
+    }
+  }
+
   /** Epic's hold is the orchestrator's first call; in every other variant booking-service holds by itself. */
   private firstStepFromUmpire(sagaType: PlayedStep['sagaType']): boolean {
     return sagaType === 'epic';
@@ -138,6 +178,7 @@ export class ClubScene extends Phaser.Scene {
     this.players.forEach((p) => p.setPosition(-TILE, PATH_Y).setAlpha(1));
     this.scoreboard?.setText('C1 free').setColor(hex(PALETTE.grass));
     this.lastPlace = 'booking';
+    this.afterRain = false;
   }
 
   // ---- Messengers -------------------------------------------------------------------------------
@@ -209,6 +250,33 @@ export class ClubScene extends Phaser.Scene {
         tweens: [
           { x: spots[i][0], y: PATH_Y, duration: 500, delay: i * 80 },
           { y: spots[i][1], duration: 300 },
+        ],
+      }),
+    );
+  }
+
+  /** Rained out: the players leave the wet court and wait at the clubhouse for the indoor court. */
+  private waitForIndoorCourt(): void {
+    this.scoreboard?.setText('C1 rain').setColor(hex(PALETTE.fail));
+    this.walkPlayersFromCourtTo(doorX('booking'), DOOR_Y + 6);
+  }
+
+  /** Moved to the indoor court, which is inside the clubhouse. */
+  private moveIndoors(): void {
+    this.scoreboard?.setText('C1 indoor').setColor(hex(PALETTE.ok));
+    this.players.forEach((player, i) =>
+      this.tweens.add({ targets: player, y: DOOR_Y - 4, alpha: 0, duration: 400, delay: i * 80 }),
+    );
+  }
+
+  private walkPlayersFromCourtTo(x: number, y: number): void {
+    this.players.forEach((player, i) =>
+      this.tweens.chain({
+        targets: player,
+        tweens: [
+          { y: PATH_Y, duration: 250, delay: i * 80 },
+          { x: x - 12 + i * 8, duration: 600 },
+          { y, duration: 150 },
         ],
       }),
     );

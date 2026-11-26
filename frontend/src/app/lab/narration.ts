@@ -43,6 +43,12 @@ export function narrate(step: SagaStep): string {
       return `UNDO: ${where} refunds ${who}${euros(step.amountCents)}.`;
     case 'RELEASE_QUOTA':
       return `UNDO: ${where} gives the players their quota back.`;
+    case 'RAIN_OUT':
+      return `Rain! ${where} puts the players on the waitlist for the indoor court.`;
+    case 'MOVE_INDOORS':
+      return `${where} moves the game to the indoor court. Game on, dry!`;
+    case 'CANCEL_BOOKING':
+      return `UNDO: no indoor court freed up. ${where} cancels the booking${why}.`;
   }
 }
 
@@ -56,6 +62,9 @@ export function stepLabel(step: SagaStep): string {
     FAIL_BOOKING: 'RELEASE COURT',
     REFUND_SHARE: `REFUND ${playerName(step.playerId).toUpperCase()}`,
     RELEASE_QUOTA: 'RELEASE QUOTA',
+    RAIN_OUT: 'RAINED OUT',
+    MOVE_INDOORS: 'MOVE INDOORS',
+    CANCEL_BOOKING: 'CANCEL',
   };
   return labels[step.step];
 }
