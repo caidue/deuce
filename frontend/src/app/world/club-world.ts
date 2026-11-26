@@ -1,4 +1,4 @@
-import { Component, ElementRef, OnDestroy, afterNextRender, inject, viewChild } from '@angular/core';
+import { Component, ElementRef, OnDestroy, afterNextRender, effect, inject, signal, viewChild } from '@angular/core';
 import * as Phaser from 'phaser';
 import { SagaLab } from '../lab/saga-lab';
 import { ClubScene } from './club-scene';
@@ -28,8 +28,10 @@ export class ClubWorld implements OnDestroy {
   private game?: Phaser.Game;
   private stopListening?: () => void;
   private destroyed = false;
+  private readonly scene = signal<ClubScene | null>(null);
 
   constructor() {
+    effect(() => this.scene()?.showFaults(this.lab.faults()));
     afterNextRender(async () => {
       // Text in the scene uses the pixel font, so wait until it is available.
       await document.fonts.load('16px "Kenney Pixel"');
@@ -47,6 +49,7 @@ export class ClubWorld implements OnDestroy {
         scene: [scene],
       });
       scene.events.once('ready', () => {
+        this.scene.set(scene);
         this.stopListening = this.lab.onPlayed((played) => {
           if (played.step.step === 'HOLD_SLOT') scene.reset();
           scene.play(played);

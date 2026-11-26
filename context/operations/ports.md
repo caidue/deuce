@@ -6,7 +6,7 @@ tags: [operations, ports]
 status: stable
 generated:
   by: claude-code/claude-opus-5-5
-  at: "2026-11-25T15:30:00Z"
+  at: "2026-11-26T19:00:00Z"
 ---
 
 | Port | Component |
@@ -30,3 +30,4 @@ generated:
 | 3000 | Grafana |
 | 4317 / 4318 | OTLP gRPC / HTTP |
 | 8474 | Toxiproxy API |
+| 18103 | Toxiproxy proxy `orchestrator-to-payment` (saga-orchestrator calls payment-service through it) |

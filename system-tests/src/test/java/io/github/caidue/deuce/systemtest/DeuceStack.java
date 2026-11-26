@@ -63,6 +63,14 @@ final class DeuceStack {
             .withExposedPorts(8083)
             .waitingFor(Wait.forHttp("/").forStatusCode(200));
 
+    /** Like compose: saga-orchestrator reaches payment-service only through Toxiproxy, so the lab can cut the link. */
+    private final GenericContainer<?> toxiproxy = new GenericContainer<>("ghcr.io/shopify/toxiproxy:2.13.0")
+            .withNetwork(network).withNetworkAliases("toxiproxy")
+            .withCopyFileToContainer(MountableFile.forClasspathResource("toxiproxy.json"), "/config/toxiproxy.json")
+            .withCommand("-host=0.0.0.0", "-config=/config/toxiproxy.json")
+            .withExposedPorts(8474)
+            .waitingFor(Wait.forHttp("/version").forPort(8474));
+
     private final GenericContainer<?> redis = new GenericContainer<>("redis:8.8.4")
             .withNetwork(network).withNetworkAliases("redis").withExposedPorts(6379);
 
@@ -88,12 +96,13 @@ final class DeuceStack {
             "_PROD_QUARKUS_TEMPORAL_CONNECTION_TARGET", "temporal:7233",
             "QUARKUS_REST_CLIENT_BOOKING_SERVICE_URL", "http://booking-service:8101",
             "QUARKUS_REST_CLIENT_PLAYER_SERVICE_URL", "http://player-service:8102",
-            "QUARKUS_REST_CLIENT_PAYMENT_SERVICE_URL", "http://payment-service:8103"));
+            "QUARKUS_REST_CLIENT_PAYMENT_SERVICE_URL", "http://toxiproxy:18103"));
     final GenericContainer<?> lab = service("lab-service", 8107, Map.of(
             "_PROD_QUARKUS_DATASOURCE_JDBC_URL", "jdbc:postgresql://postgres:5432/lab",
             "QUARKUS_REST_CLIENT_BOOKING_SERVICE_URL", "http://booking-service:8101",
             "QUARKUS_REST_CLIENT_PLAYER_SERVICE_URL", "http://player-service:8102",
-            "QUARKUS_REST_CLIENT_PAYMENT_SERVICE_URL", "http://payment-service:8103"));
+            "QUARKUS_REST_CLIENT_PAYMENT_SERVICE_URL", "http://payment-service:8103",
+            "DEUCE_LAB_TOXIPROXY_HOST", "toxiproxy"));
 
     private GenericContainer<?> service(String name, int port, Map<String, String> env) {
         Path app = ROOT.resolve("services").resolve(name).resolve("target/quarkus-app");
@@ -115,7 +124,7 @@ final class DeuceStack {
     }
 
     void start() {
-        Startables.deepStart(postgres, kafka, redis, temporal).join();
+        Startables.deepStart(postgres, kafka, redis, temporal, toxiproxy).join();
         createTelemetryTopic();
         Startables.deepStart(connect, booking, player, payment, orchestrator, lab).join();
         // The services have created their outbox tables and publications; now Debezium can stream them.
@@ -123,7 +132,7 @@ final class DeuceStack {
     }
 
     void stop() {
-        List.of(lab, orchestrator, payment, player, booking, connect, temporal, redis, kafka, postgres)
+        List.of(lab, orchestrator, payment, player, booking, connect, toxiproxy, temporal, redis, kafka, postgres)
                 .forEach(GenericContainer::stop);
         network.close();
     }

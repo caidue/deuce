@@ -13,18 +13,36 @@ public enum Scenario {
     NO_MEMBERSHIP("The fourth player has no membership, so nobody is charged",
             List.of("MEMBER", "MEMBER", "MEMBER", "NONE"), Optional.empty(), 0),
     SLOW_PAYMENT("Every payment takes 1.5 s; the booking still succeeds, just slower",
-            List.of("MEMBER", "MEMBER", "MEMBER", "MEMBER"), Optional.empty(), 1500);
+            List.of("MEMBER", "MEMBER", "MEMBER", "MEMBER"), Optional.empty(), 1500),
+    MUDDY_ROAD("The road from the orchestrator to the bank adds 400 ms each way; choreography does not use it",
+            List.of("MEMBER", "MEMBER", "MEMBER", "MEMBER"), Optional.empty(), 0,
+            Optional.of(new NetworkFault(NetworkFault.Kind.LATENCY, NetworkFault.ORCHESTRATOR_TO_PAYMENT, 400))),
+    BANK_UNREACHABLE("The orchestrator cannot reach the bank for 4 s; Temporal retries the charge until it can",
+            List.of("MEMBER", "MEMBER", "MEMBER", "MEMBER"), Optional.empty(), 0,
+            Optional.of(new NetworkFault(NetworkFault.Kind.CUT, NetworkFault.ORCHESTRATOR_TO_PAYMENT, 4000)));
 
     private final String description;
     private final List<String> memberships;
     private final Optional<Integer> declinedPlayer;
     private final int providerDelayMillis;
+    private final Optional<NetworkFault> networkFault;
 
     Scenario(String description, List<String> memberships, Optional<Integer> declinedPlayer, int providerDelayMillis) {
+        this(description, memberships, declinedPlayer, providerDelayMillis, Optional.empty());
+    }
+
+    Scenario(String description, List<String> memberships, Optional<Integer> declinedPlayer, int providerDelayMillis,
+             Optional<NetworkFault> networkFault) {
         this.description = description;
         this.memberships = memberships;
         this.declinedPlayer = declinedPlayer;
         this.providerDelayMillis = providerDelayMillis;
+        this.networkFault = networkFault;
+    }
+
+    /** A fault on a network link between services, set before the booking (Toxiproxy). */
+    public Optional<NetworkFault> networkFault() {
+        return networkFault;
     }
 
     public String description() {

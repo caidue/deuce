@@ -62,7 +62,7 @@ cd frontend && npx ng test --watch=false              # frontend tests (Vitest)
 | 8101–8107 | booking, player, payment, saga-orchestrator, notification, weather, lab |
 | | booking API: `GET /courts`, `GET /courts/{id}/availability?date=`, `POST /bookings`, `GET /bookings/{id}`, `POST /bookings/{id}/confirmation`, `POST /bookings/{id}/cancellation`, `POST /doubles-bookings` (`X-Saga-Type`), `GET /doubles-bookings/{id}` |
 | | lab controls: `PUT /psp/faults` on payment-service (decline players, add delay); `PUT /players/{id}` on player-service |
-| | lab API: `POST /lab/runs` (`{scenario, sagaType}`), `GET /lab/runs`, `GET /lab/runs/{id}` (recording), `GET /lab/sagas/{id}/steps`, `GET /lab/stream` (SSE) |
+| | lab API: `POST /lab/runs` (`{scenario, sagaType}`; scenarios `EVERYONE_PAYS`, `PAYMENT_DECLINED`, `NO_MEMBERSHIP`, `SLOW_PAYMENT`, `MUDDY_ROAD`, `BANK_UNREACHABLE`), `GET /lab/runs`, `GET /lab/runs/{id}` (recording), `GET /lab/sagas/{id}/steps`, `GET /lab/stream` (SSE) |
 | 4200 | frontend dev server |
 | 29092 | Kafka (host listener; `kafka:9092` inside compose) |
 | 5432 / 6379 | Postgres / Redis |
@@ -70,4 +70,4 @@ cd frontend && npx ng test --watch=false              # frontend tests (Vitest)
 | 7233 / 8233 | Temporal gRPC / Temporal UI |
 | 8090 | Kafka UI |
 | 3000 / 4317 / 4318 | Grafana / OTLP gRPC / OTLP HTTP |
-| 8474 | Toxiproxy API |
+| 8474 / 18103 | Toxiproxy API / proxy saga-orchestrator → payment-service |

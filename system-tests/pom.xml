@@ -13,7 +13,7 @@
     <artifactId>system-tests</artifactId>
     <name>Deuce system tests</name>
     <description>Black-box tests of the running services (HTTP only), started from their built quarkus-app folders.
-        Runs after the services in the reactor. Skip with -DskipSystemTests.</description>
+        Runs after the services in the reactor. Skip with -DskipSystemTests (-DskipTests skips them too).</description>
 
     <properties>
         <skipSystemTests>false</skipSystemTests>
@@ -74,4 +74,19 @@
             </plugin>
         </plugins>
     </build>
+
+    <profiles>
+        <!-- skipTests must skip the landscape too: the surefire configuration below only looks at skipSystemTests. -->
+        <profile>
+            <id>skip-tests</id>
+            <activation>
+                <property>
+                    <name>skipTests</name>
+                </property>
+            </activation>
+            <properties>
+                <skipSystemTests>true</skipSystemTests>
+            </properties>
+        </profile>
+    </profiles>
 </project>

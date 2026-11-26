@@ -30,7 +30,7 @@ public class LabStreamResource {
     @RestStreamElementType(MediaType.APPLICATION_JSON)
     public Multi<LiveEvent> stream() {
         Multi<LiveEvent> heartbeats = Multi.createFrom().ticks().every(Duration.ofSeconds(15))
-                .map(tick -> new LiveEvent("heartbeat", null, null, Instant.now()));
+                .map(tick -> LiveEvent.heartbeat(Instant.now()));
         return Multi.createBy().merging().streams(Multi.createFrom().publisher(watchLab.handle(new WatchLabQuery())),
                 heartbeats);
     }

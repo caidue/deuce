@@ -1,0 +1,8 @@
+[
+  {
+    "name": "orchestrator-to-payment",
+    "listen": "0.0.0.0:18103",
+    "upstream": "payment-service:8103",
+    "enabled": true
+  }
+]

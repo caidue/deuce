@@ -155,12 +155,17 @@ services:
       - "4317:4317"
       - "4318:4318"
 
-  # Network fault injection between services (latency, partitions).
+  # Network fault injection between services (latency, partitions). The services run on the host, so the
+  # proxies forward to host.docker.internal. orchestrator-to-payment: saga-orchestrator calls payment-service
+  # through localhost:18103, and the lab adds latency or cuts the link (ADR 0011).
   toxiproxy:
     image: ghcr.io/shopify/toxiproxy:2.13.0
     command: ["-host=0.0.0.0", "-config=/config/toxiproxy.json"]
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
     ports:
       - "8474:8474"
+      - "18103:18103"
     volumes:
       - ./toxiproxy:/config:ro
 

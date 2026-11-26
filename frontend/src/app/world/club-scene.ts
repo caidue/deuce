@@ -1,5 +1,6 @@
 import * as Phaser from 'phaser';
 import type { PlayedStep } from '../lab/saga-lab';
+import type { FaultUpdate } from '../lab/lab-types';
 import { PALETTE } from '../theme/palette';
 import { BUILDINGS, DOORS, PATH_ROW, Place, TILE, groundLayer, objectLayer } from './club-map';
 
@@ -39,6 +40,7 @@ export class ClubScene extends Phaser.Scene {
   private umpire?: Phaser.GameObjects.Sprite;
   private players: Phaser.GameObjects.Sprite[] = [];
   private lastPlace: Place = 'booking';
+  private faultLayer?: Phaser.GameObjects.Container;
 
   constructor() {
     super('club');
@@ -93,6 +95,30 @@ export class ClubScene extends Phaser.Scene {
       this.time.delayedCall(200, arrive);   // the same service acts again on its own (e.g. the next charge)
     }
     this.lastPlace = place;
+  }
+
+  /**
+   * Draws the active network faults on the road from the umpire to the bank (Toxiproxy link
+   * orchestrator-to-payment): mud for latency, a fence for a cut link (docs/VISUAL_DESIGN.md §3).
+   */
+  showFaults(faults: FaultUpdate[]): void {
+    this.faultLayer?.destroy();
+    this.faultLayer = this.add.container(0, 0).setDepth(1);
+    for (const fault of faults.filter((f) => f.link === 'orchestrator-to-payment')) {
+      const from = doorX('kafka') + 12;
+      const to = doorX('payment') - 10;
+      if (fault.kind === 'LATENCY') {
+        for (let x = from; x < to; x += 9) {
+          this.faultLayer.add(this.add.ellipse(x, PATH_Y + ((x / 9) % 2) * 2 - 1, 8, 4, 0x6b4a2b));
+        }
+      } else {
+        const x = (from + to) / 2;
+        for (let dy = -6; dy <= 6; dy += 4) this.faultLayer.add(this.add.rectangle(x, PATH_Y + dy, 10, 1, 0x6b4a2b));
+        this.faultLayer.add(this.add.rectangle(x - 4, PATH_Y, 2, 14, 0x6b4a2b));
+        this.faultLayer.add(this.add.rectangle(x + 4, PATH_Y, 2, 14, 0x6b4a2b));
+        this.faultLayer.add(this.label(x - 3, PATH_Y - 22, '!', PALETTE.fail));
+      }
+    }
   }
 
   /** Back to the empty club, e.g. before a replay. */

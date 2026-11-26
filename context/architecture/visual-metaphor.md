@@ -6,7 +6,7 @@ tags: [architecture, frontend, visualization]
 status: stable
 generated:
   by: claude-code/claude-opus-5-5
-  at: "2026-11-26T17:00:00Z"
+  at: "2026-11-26T19:00:00Z"
 ---
 
 # Mapping
@@ -33,4 +33,4 @@ Every animation must come from a real event. The full concept is in `docs/VISUAL
 
 # Current state
 
-The scene is driven by saga steps from lab-service (phase 3): Club (booking), Players (player-service), Kafka post office and Bank (payment) along one path, the Redis scoreboard and court 1 with the umpire (saga-orchestrator, dimmed for choreography). Epic steps are blue runners sent by the umpire; Anthology steps are yellow envelopes from the service that acted last via the post office; compensations are purple. Still placeholder art; Toxiproxy mud and fences, crashed buildings and the cube are not there yet.
+The scene is driven by saga steps from lab-service (phase 3): Club (booking), Players (player-service), Kafka post office and Bank (payment) along one path, the Redis scoreboard and court 1 with the umpire (saga-orchestrator, dimmed for choreography). Epic steps are blue runners sent by the umpire; Anthology steps are yellow envelopes from the service that acted last via the post office; compensations are purple. Network faults on the road from the umpire to the bank show as mud (latency) or a fence (cut). Still placeholder art; crashed buildings and the cube are not there yet.

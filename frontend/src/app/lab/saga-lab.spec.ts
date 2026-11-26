@@ -36,21 +36,32 @@ describe('SagaLab', () => {
     const played: string[] = [];
     lab.onPlayed((p) => played.push(`${p.step.step}+${p.sinceStartMillis}`));
 
-    lab.receive({ type: 'step', step: step('a', 'HOLD_SLOT', 0), run: null, at: '' });
-    lab.receive({ type: 'step', step: step('b', 'HOLD_SLOT', 5), run: null, at: '' });
-    lab.receive({ type: 'step', step: step('b', 'FAIL_BOOKING', 900, { compensation: true }), run: null, at: '' });
+    lab.receive({ type: 'step', step: step('a', 'HOLD_SLOT', 0), run: null, fault: null, at: '' });
+    lab.receive({ type: 'step', step: step('b', 'HOLD_SLOT', 5), run: null, fault: null, at: '' });
+    lab.receive({ type: 'step', step: step('b', 'FAIL_BOOKING', 900, { compensation: true }), run: null, fault: null, at: '' });
     lab.receive({
       type: 'step',
       step: step('b', 'RESERVE_QUOTA', 300, { service: 'player-service', rejected: true, reason: 'NO_MEMBERSHIP' }),
       run: null,
+      fault: null,
       at: '',
     });
-    lab.receive({ type: 'step', step: step('a', 'CONFIRM_BOOKING', 400), run: null, at: '' });
+    lab.receive({ type: 'step', step: step('a', 'CONFIRM_BOOKING', 400), run: null, fault: null, at: '' });
     for (let i = 0; i < 4; i++) lab.beat();
 
     expect(lab.followed()).toBe('b');
     expect(played).toEqual(['HOLD_SLOT+0', 'RESERVE_QUOTA+295', 'FAIL_BOOKING+895']);
     expect(lab.message()).toContain('releases the court');
+  });
+
+  it('keeps the active network faults and explains them', () => {
+    const fault = { link: 'orchestrator-to-payment', kind: 'CUT' as const, millis: 4000, active: true };
+    lab.receive({ type: 'fault', step: null, run: null, fault, at: '' });
+    expect(lab.faults()).toEqual([fault]);
+    expect(lab.message()).toContain('A fence blocks the road from the umpire to the bank for 4 s');
+
+    lab.receive({ type: 'fault', step: null, run: null, fault: { ...fault, active: false }, at: '' });
+    expect(lab.faults()).toEqual([]);
   });
 
   it('replays a recording and shows its result when the last step was played', () => {
@@ -75,7 +86,7 @@ describe('SagaLab', () => {
     };
 
     lab.replay(recording);
-    lab.receive({ type: 'step', step: step('d', 'HOLD_SLOT', 0), run: null, at: '' });   // live is paused
+    lab.receive({ type: 'step', step: step('d', 'HOLD_SLOT', 0), run: null, fault: null, at: '' });   // live is paused
     lab.beat();
     lab.beat();
     expect(lab.result()).toBeNull();

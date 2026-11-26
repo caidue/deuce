@@ -25,11 +25,11 @@ Option 3, with these rules.
 
 **lab-service** (hexagon like every service, own database `lab`):
 - Consumes `lab.saga-steps` and stores every step, also from sagas the lab did not start.
-- Starts runs: `POST /lab/runs` with a scenario (`EVERYONE_PAYS`, `PAYMENT_DECLINED`, `NO_MEMBERSHIP`, `SLOW_PAYMENT`) and a saga type answers 202; a scheduled worker plays queued runs one at a time. It registers four fresh players, sets the PSP faults and books a random free slot through booking-service's public API (now in `contracts/openapi/booking-service.yaml`; Pact for it follows).
+- Starts runs: `POST /lab/runs` with a scenario (`EVERYONE_PAYS`, `PAYMENT_DECLINED`, `NO_MEMBERSHIP`, `SLOW_PAYMENT`, `MUDDY_ROAD`, `BANK_UNREACHABLE`) and a saga type answers 202; a scheduled worker plays queued runs one at a time. It registers four fresh players, sets the PSP faults and books a random free slot through booking-service's public API (now in `contracts/openapi/booking-service.yaml`; Pact for it follows).
 - After the booking's final status it waits until the invariants hold (or 30 s pass) and computes the metrics: latency (request → booking-service's final step), inconsistency window (final step → last step of any participant), time until the services agree, steps, compensations, services involved.
 - Streams steps and run updates to the UI over Server-Sent Events (`GET /lab/stream`). A finished run can be fetched as JSON, which is also the replay format.
 
-**Fault toggles.** PSP faults first (decline players, delay). Network faults through Toxiproxy follow in this phase, when the service-to-service URLs can point at proxies.
+**Fault toggles.** PSP faults (decline players, delay) through payment-service's API. Network faults through Toxiproxy: saga-orchestrator reaches payment-service only through the proxy `orchestrator-to-payment` (compose `localhost:18103`, system tests `toxiproxy:18103`). The proxies are configuration (`infra/compose/toxiproxy/toxiproxy.json`); the lab adds latency or disables a proxy through the Toxiproxy API (`toxiproxy-java`) and reports each fault on the live stream. Scenarios `MUDDY_ROAD` (+400 ms each way) and `BANK_UNREACHABLE` (link cut for 4 s). Measured: Epic waits for the link (Temporal retries the charge; 7.9 s instead of about 1 s), Anthology does not notice (it has no such link).
 
 ## Consequences
 

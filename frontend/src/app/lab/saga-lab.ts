@@ -1,6 +1,6 @@
 import { DestroyRef, Injectable, computed, inject, signal } from '@angular/core';
 import { LabApi } from './lab-api';
-import { LiveEvent, RunRecording, RunUpdate, RunView, SagaStep, SagaType, Scenario } from './lab-types';
+import { FaultUpdate, LiveEvent, RunRecording, RunUpdate, RunView, SagaStep, SagaType, Scenario } from './lab-types';
 import { narrate } from './narration';
 
 /** A step as the UI plays it: with the real time since the saga's first step. */
@@ -32,6 +32,8 @@ export class SagaLab {
   readonly message = signal('Pick a scenario and a saga, then press START.');
   readonly run = signal<RunUpdate | null>(null);
   readonly result = signal<RunView | null>(null);
+  /** Network faults active right now, by link. The world draws them (mud, fence). */
+  readonly faults = signal<FaultUpdate[]>([]);
   readonly busy = computed(() => {
     const status = this.run()?.status;
     return status === 'QUEUED' || status === 'RUNNING';
@@ -122,6 +124,11 @@ export class SagaLab {
       if (step.step === 'HOLD_SLOT' && step.sagaId !== this.followed()) this.follow(step.sagaId);
       if (step.sagaId === this.followed()) this.enqueue(step);
     }
+    if (event.type === 'fault' && event.fault) {
+      const fault = event.fault;
+      this.faults.update((all) => [...all.filter((f) => f.link !== fault.link), ...(fault.active ? [fault] : [])]);
+      this.message.set(faultMessage(fault));
+    }
     if (event.type === 'run' && event.run) {
       this.run.set(event.run);
       if (event.run.status === 'FINISHED' || event.run.status === 'ABORTED') {
@@ -160,4 +167,12 @@ export class SagaLab {
       );
     }
   }
+}
+
+function faultMessage(fault: FaultUpdate): string {
+  const road = fault.link === 'orchestrator-to-payment' ? 'the road from the umpire to the bank' : fault.link;
+  if (!fault.active) return `The way is clear again on ${road}.`;
+  return fault.kind === 'CUT'
+    ? `A fence blocks ${road} for ${fault.millis / 1000} s! The umpire keeps trying.`
+    : `Mud on ${road}: every trip takes ${fault.millis} ms longer each way.`;
 }

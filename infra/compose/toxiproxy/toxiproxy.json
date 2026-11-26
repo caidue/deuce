@@ -1,1 +1,8 @@
-[]
+[
+  {
+    "name": "orchestrator-to-payment",
+    "listen": "0.0.0.0:18103",
+    "upstream": "host.docker.internal:8103",
+    "enabled": true
+  }
+]

@@ -1,10 +1,12 @@
 package io.github.caidue.deuce.lab.adapter.out.live;
 
 import io.github.caidue.deuce.lab.application.command.port.LiveUpdates;
+import io.github.caidue.deuce.lab.application.live.FaultUpdate;
 import io.github.caidue.deuce.lab.application.live.LiveEvent;
 import io.github.caidue.deuce.lab.application.live.RunUpdate;
 import io.github.caidue.deuce.lab.application.live.StepUpdate;
 import io.github.caidue.deuce.lab.application.query.port.LiveFeed;
+import io.github.caidue.deuce.lab.domain.NetworkFault;
 import io.github.caidue.deuce.lab.domain.Run;
 import io.github.caidue.deuce.lab.domain.SagaStep;
 import jakarta.annotation.PreDestroy;
@@ -40,6 +42,12 @@ class InMemoryLiveFeed implements LiveUpdates, LiveFeed {
         publish(LiveEvent.run(new RunUpdate(run.id(), run.scenario().name(), run.sagaType(), run.status().name(),
                 run.bookingId(), List.copyOf(playerIds), run.outcome(), run.failureReason(),
                 run.status() == Run.Status.FINISHED ? run.invariantsHold() : null, run.error()), clock.instant()));
+    }
+
+    @Override
+    public void fault(NetworkFault fault, boolean active) {
+        publish(LiveEvent.fault(new FaultUpdate(fault.link(), fault.kind().name(), fault.millis(), active),
+                clock.instant()));
     }
 
     @Override

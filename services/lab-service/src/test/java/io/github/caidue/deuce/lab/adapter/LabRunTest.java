@@ -48,7 +48,8 @@ class LabRunTest {
     @CsvSource({
             "EVERYONE_PAYS,     epic,      CONFIRMED, 0",
             "PAYMENT_DECLINED,  anthology, FAILED,    4",
-            "NO_MEMBERSHIP,     epic,      FAILED,    1"})
+            "NO_MEMBERSHIP,     epic,      FAILED,    1",
+            "BANK_UNREACHABLE,  epic,      CONFIRMED, 0"})
     void playsTheScenarioAndRecordsTheSaga(String scenario, String sagaType, String outcome, int compensations) {
         String run = start(scenario, sagaType);
 
@@ -86,6 +87,22 @@ class LabRunTest {
         Awaitility.await().atMost(Duration.ofSeconds(10)).untilAsserted(() -> assertThat(lines)
                 .anySatisfy(line -> assertThat(line).contains("\"type\":\"run\"", run, "\"status\":\"FINISHED\""))
                 .anySatisfy(line -> assertThat(line).contains("\"type\":\"step\"", "\"step\":\"REFUND_SHARE\"")));
+        reading.cancel(true);
+    }
+
+    @Test
+    void streamsNetworkFaultsLive() throws Exception {
+        List<String> lines = new CopyOnWriteArrayList<>();
+        CompletableFuture<Void> reading = HttpClient.newHttpClient().sendAsync(HttpRequest.newBuilder(
+                        URI.create(stream.toString())).header("Accept", "text/event-stream").build(),
+                HttpResponse.BodyHandlers.ofLines()).thenAccept(response -> response.body().forEach(lines::add));
+        Thread.sleep(500);
+
+        awaitFinished(start("BANK_UNREACHABLE", "epic"));
+
+        Awaitility.await().atMost(Duration.ofSeconds(10)).untilAsserted(() -> assertThat(lines)
+                .anySatisfy(line -> assertThat(line).contains("\"type\":\"fault\"", "\"kind\":\"CUT\"", "\"active\":true"))
+                .anySatisfy(line -> assertThat(line).contains("\"type\":\"fault\"", "\"active\":false")));
         reading.cancel(true);
     }
 

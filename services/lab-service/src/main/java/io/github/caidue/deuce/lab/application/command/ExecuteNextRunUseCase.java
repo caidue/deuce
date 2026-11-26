@@ -4,11 +4,13 @@ import io.github.caidue.deuce.lab.application.command.port.BookingDesk;
 import io.github.caidue.deuce.lab.application.command.port.BookingDesk.Attempt;
 import io.github.caidue.deuce.lab.application.command.port.BookingDesk.Booking;
 import io.github.caidue.deuce.lab.application.command.port.LiveUpdates;
+import io.github.caidue.deuce.lab.application.command.port.NetworkFaults;
 import io.github.caidue.deuce.lab.application.command.port.PaymentDesk;
 import io.github.caidue.deuce.lab.application.command.port.PlayerRegistry;
 import io.github.caidue.deuce.lab.application.command.port.RunRepository;
 import io.github.caidue.deuce.lab.application.command.port.SagaStepRepository;
 import io.github.caidue.deuce.lab.domain.InvariantCheck;
+import io.github.caidue.deuce.lab.domain.NetworkFault;
 import io.github.caidue.deuce.lab.domain.Run;
 import io.github.caidue.deuce.lab.domain.RunMetrics;
 import io.github.caidue.deuce.lab.domain.SagaStep;
@@ -31,7 +33,7 @@ import org.jboss.logging.Logger;
  * Plays the oldest queued run against the real services, the same way for every saga variant:
  *
  * <ol>
- *   <li>register four fresh players with the scenario's memberships and set the provider's faults;</li>
+ *   <li>register four fresh players with the scenario's memberships, set the provider's and the network's faults;</li>
  *   <li>book a free slot with the run's saga type and wait for the booking's final status;</li>
  *   <li>wait until all invariants hold (or the settle timeout passes) and measure the run from the saga steps.</li>
  * </ol>
@@ -52,17 +54,20 @@ public class ExecuteNextRunUseCase {
     private final PlayerRegistry players;
     private final BookingDesk bookings;
     private final PaymentDesk payments;
+    private final NetworkFaults network;
     private final LiveUpdates live;
     private final RunTimings timings;
     private final Clock clock;
 
     ExecuteNextRunUseCase(RunRepository runs, SagaStepRepository steps, PlayerRegistry players, BookingDesk bookings,
-                          PaymentDesk payments, LiveUpdates live, RunTimings timings, Clock clock) {
+                          PaymentDesk payments, NetworkFaults network, LiveUpdates live, RunTimings timings,
+                          Clock clock) {
         this.runs = runs;
         this.steps = steps;
         this.players = players;
         this.bookings = bookings;
         this.payments = payments;
+        this.network = network;
         this.live = live;
         this.timings = timings;
         this.clock = clock;
@@ -80,6 +85,10 @@ public class ExecuteNextRunUseCase {
         try {
             playerIds = players.registerFresh(run.id(), run.scenario().memberships());
             payments.setFaults(run.scenario().declined(playerIds), run.scenario().providerDelayMillis());
+            run.scenario().networkFault().ifPresent(fault -> {
+                network.apply(fault, () -> live.fault(fault, false));
+                live.fault(fault, true);
+            });
 
             Booked booked = bookFreeSlot(run, playerIds);
             run.start(booked.bookingId(), booked.requestedAt());
@@ -89,7 +98,7 @@ public class ExecuteNextRunUseCase {
             Booking outcome = await("the booking's final status", timings.sagaTimeout(),
                     () -> bookings.booking(booked.bookingId()).filter(b -> !b.pending()));
             Instant finalSeen = clock.instant();
-            payments.setFaults(List.of(), 0);   // compensations should not be slowed down by the scenario
+            clearFaults(run);   // compensations should not be slowed down by the scenario
 
             List<InvariantCheck> checks = settle(outcome);
             Instant settled = clock.instant();
@@ -100,7 +109,7 @@ public class ExecuteNextRunUseCase {
             LOG.warnf(e, "Run %s aborted", run.id());
             run.abort(e.getMessage() == null ? e.getClass().getSimpleName() : e.getMessage(), clock.instant());
         } finally {
-            clearFaults();
+            clearFaults(run);
         }
         runs.save(run);
         live.run(run, playerIds);
@@ -164,12 +173,22 @@ public class ExecuteNextRunUseCase {
         throw new IllegalStateException("Gave up waiting for " + what + " after " + timeout);
     }
 
-    private void clearFaults() {
+    private void clearFaults(Run run) {
         try {
             payments.setFaults(List.of(), 0);
         } catch (RuntimeException e) {
             LOG.warnf("Could not clear the payment provider's faults: %s", e.getMessage());
         }
+        run.scenario().networkFault().ifPresent(fault -> {
+            try {
+                network.clear();
+                if (fault.kind() == NetworkFault.Kind.LATENCY) {
+                    live.fault(fault, false);
+                }
+            } catch (RuntimeException e) {
+                LOG.warnf("Could not clear the network faults: %s", e.getMessage());
+            }
+        });
     }
 
     private void pause() {

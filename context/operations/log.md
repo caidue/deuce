@@ -2,6 +2,8 @@
 
 ## 2026-11-26
 
+**Updated** ports: Toxiproxy proxy 18103. The system tests run Toxiproxy too; `-DskipTests` now also skips them.
+
 **Updated** testing: `LabRunSystemTest` and `LabRunTest`; the system tests share one landscape.
 
 **Updated** testing: the saga suite has a hold-expiry scenario (12 s holds in the system-test stack), `OutboxRelayTest` asserts exactly once after a crash.

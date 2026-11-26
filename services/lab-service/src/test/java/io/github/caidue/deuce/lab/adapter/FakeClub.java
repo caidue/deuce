@@ -1,8 +1,10 @@
 package io.github.caidue.deuce.lab.adapter;
 
 import io.github.caidue.deuce.lab.application.command.port.BookingDesk;
+import io.github.caidue.deuce.lab.application.command.port.NetworkFaults;
 import io.github.caidue.deuce.lab.application.command.port.PaymentDesk;
 import io.github.caidue.deuce.lab.application.command.port.PlayerRegistry;
+import io.github.caidue.deuce.lab.domain.NetworkFault;
 import io.github.caidue.deuce.lab.domain.ServiceStates;
 import io.quarkus.test.Mock;
 import jakarta.annotation.PreDestroy;
@@ -28,7 +30,7 @@ import org.eclipse.microprofile.config.ConfigProvider;
  */
 @Mock
 @ApplicationScoped
-class FakeClub implements BookingDesk, PlayerRegistry, PaymentDesk {
+class FakeClub implements BookingDesk, PlayerRegistry, PaymentDesk, NetworkFaults {
 
     private final Map<String, String> memberships = new ConcurrentHashMap<>();
     private final Map<UUID, Booking> bookings = new ConcurrentHashMap<>();
@@ -51,6 +53,17 @@ class FakeClub implements BookingDesk, PlayerRegistry, PaymentDesk {
     public void setFaults(List<String> declinedPlayers, int delayMillis) {
         declined = List.copyOf(declinedPlayers);
     }
+
+    /** The fake has no network: a cut ends at once. */
+    @Override
+    public void apply(NetworkFault fault, Runnable whenRestored) {
+        if (fault.kind() == NetworkFault.Kind.CUT) {
+            whenRestored.run();
+        }
+    }
+
+    @Override
+    public void clear() {}
 
     @Override
     public Attempt book(String sagaType, String courtId, Instant startsAt, List<String> playerIds) {

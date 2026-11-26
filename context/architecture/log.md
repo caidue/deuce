@@ -2,6 +2,8 @@
 
 ## 2026-11-26
 
+**Updated** service landscape, visual metaphor: network faults through Toxiproxy (orchestrator to payment).
+
 **Updated** outbox and inbox: traceparent comes from Debezium's tracing.
 
 **Updated** visual metaphor: the scene follows real saga steps.

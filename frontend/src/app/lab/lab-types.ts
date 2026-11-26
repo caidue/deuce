@@ -7,6 +7,8 @@ export const SCENARIOS = [
   { id: 'EVERYONE_PAYS', label: 'Everyone pays' },
   { id: 'NO_MEMBERSHIP', label: 'No membership' },
   { id: 'SLOW_PAYMENT', label: 'Slow payment' },
+  { id: 'MUDDY_ROAD', label: 'Muddy road to the bank' },
+  { id: 'BANK_UNREACHABLE', label: 'Bank cut off for 4 s' },
 ] as const;
 export type Scenario = (typeof SCENARIOS)[number]['id'];
 
@@ -46,10 +48,19 @@ export interface RunUpdate {
   error: string | null;
 }
 
+/** A network fault between services (Toxiproxy), e.g. on orchestrator-to-payment. */
+export interface FaultUpdate {
+  link: string;
+  kind: 'LATENCY' | 'CUT';
+  millis: number;
+  active: boolean;
+}
+
 export interface LiveEvent {
-  type: 'step' | 'run' | 'heartbeat';
+  type: 'step' | 'run' | 'fault' | 'heartbeat';
   step: SagaStep | null;
   run: RunUpdate | null;
+  fault: FaultUpdate | null;
   at: string;
 }
 

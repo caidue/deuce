@@ -52,4 +52,36 @@ class LabRunSystemTest {
                 "CHARGE_SHARE:REJECTED", "FAIL_BOOKING", "REFUND_SHARE", "REFUND_SHARE", "RELEASE_QUOTA");
         assertThat(recording.getInt("run.metrics.services")).isEqualTo(3);
     }
+
+    /**
+     * The orchestrator cannot reach the bank for 4 s. Epic's charge fails technically, Temporal retries it (1 s, 2 s,
+     * 4 s apart), and the booking is confirmed once the link is back. Anthology never uses that link, so it does not
+     * notice. The cut must end well before the 12 s holds of this stack: a longer one (8 s was tried) sometimes let
+     * the next retry come after the hold ran out, and the booking then failed with HOLD_EXPIRED, which is correct
+     * but not what this test checks.
+     */
+    @ParameterizedTest(name = "{0}")
+    @ValueSource(strings = {"epic", "anthology"})
+    void survivesACutLinkToTheBank(String sagaType) {
+        JsonPath recording = play("BANK_UNREACHABLE", sagaType);
+
+        assertThat(recording.getString("run.status")).as(recording.getString("run.error")).isEqualTo("FINISHED");
+        assertThat(recording.getString("run.outcome")).isEqualTo("CONFIRMED");
+        assertThat(recording.getList("run.invariants.holds", Boolean.class)).hasSize(4).containsOnly(true);
+        if (sagaType.equals("epic")) {
+            assertThat(recording.getLong("run.metrics.latencyMillis")).as("waited for the link").isGreaterThan(4_000);
+        }
+    }
+
+    private JsonPath play(String scenario, String sagaType) {
+        String run = given().baseUri(lab).contentType(ContentType.JSON)
+                .body(Map.of("scenario", scenario, "sagaType", sagaType))
+                .post("/lab/runs").then().statusCode(202).extract().path("runId");
+        Awaitility.await().atMost(Duration.ofSeconds(120)).pollInterval(Duration.ofMillis(500)).until(() ->
+                List.of("FINISHED", "ABORTED").contains(given().baseUri(lab).get("/lab/runs/" + run).then()
+                        .extract().path("run.status")));
+        JsonPath recording = given().baseUri(lab).get("/lab/runs/" + run).then().statusCode(200).extract().jsonPath();
+        System.out.printf("%s %s: %s%n", scenario, sagaType, recording.getMap("run.metrics"));
+        return recording;
+    }
 }
