@@ -88,11 +88,14 @@ final class DeuceStack {
             "_PROD_QUARKUS_REDIS_HOSTS", "redis://redis:6379",
             "DEUCE_BOOKING_HOLD_TTL", HOLD_TTL.toString(),
             "DEUCE_BOOKING_HORROR_STORY_WAIT", "PT10S",
-            "QUARKUS_REST_CLIENT_SAGA_ORCHESTRATOR_URL", "http://saga-orchestrator:8104"));
+            "QUARKUS_REST_CLIENT_SAGA_ORCHESTRATOR_URL", "http://saga-orchestrator:8104",
+            "QUARKUS_REST_CLIENT_PLAYER_SERVICE_URL", "http://player-service:8102"));
     final GenericContainer<?> player = service("player-service", 8102, Map.of(
-            "_PROD_QUARKUS_DATASOURCE_JDBC_URL", "jdbc:postgresql://postgres:5432/player"));
+            "_PROD_QUARKUS_DATASOURCE_JDBC_URL", "jdbc:postgresql://postgres:5432/player",
+            "QUARKUS_REST_CLIENT_PAYMENT_SERVICE_URL", "http://payment-service:8103"));
     final GenericContainer<?> payment = service("payment-service", 8103, Map.of(
-            "_PROD_QUARKUS_DATASOURCE_JDBC_URL", "jdbc:postgresql://postgres:5432/payment"));
+            "_PROD_QUARKUS_DATASOURCE_JDBC_URL", "jdbc:postgresql://postgres:5432/payment",
+            "QUARKUS_REST_CLIENT_BOOKING_SERVICE_URL", "http://booking-service:8101"));
     final GenericContainer<?> orchestrator = service("saga-orchestrator", 8104, Map.of(
             "_PROD_QUARKUS_TEMPORAL_CONNECTION_TARGET", "temporal:7233",
             "QUARKUS_REST_CLIENT_BOOKING_SERVICE_URL", "http://booking-service:8101",

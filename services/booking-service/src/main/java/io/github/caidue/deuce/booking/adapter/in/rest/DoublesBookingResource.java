@@ -5,6 +5,10 @@ import io.github.caidue.deuce.booking.application.command.BookDoublesAnthologyUs
 import io.github.caidue.deuce.booking.application.command.BookDoublesEpicCommand;
 import io.github.caidue.deuce.booking.application.command.BookDoublesEpicUseCase;
 import io.github.caidue.deuce.booking.application.command.BookDoublesFairyTaleCommand;
+import io.github.caidue.deuce.booking.application.command.BookDoublesPhoneTagCommand;
+import io.github.caidue.deuce.booking.application.command.BookDoublesPhoneTagUseCase;
+import io.github.caidue.deuce.booking.application.command.BookDoublesTimeTravelCommand;
+import io.github.caidue.deuce.booking.application.command.BookDoublesTimeTravelUseCase;
 import io.github.caidue.deuce.booking.application.command.BookDoublesFairyTaleUseCase;
 import io.github.caidue.deuce.booking.application.command.BookDoublesHorrorStoryCommand;
 import io.github.caidue.deuce.booking.application.command.BookDoublesHorrorStoryUseCase;
@@ -33,16 +37,21 @@ import org.jboss.resteasy.reactive.RestResponse;
 public class DoublesBookingResource {
 
     private final BookDoublesEpicUseCase bookEpic;
+    private final BookDoublesPhoneTagUseCase bookPhoneTag;
     private final BookDoublesFairyTaleUseCase bookFairyTale;
+    private final BookDoublesTimeTravelUseCase bookTimeTravel;
     private final BookDoublesHorrorStoryUseCase bookHorrorStory;
     private final BookDoublesAnthologyUseCase bookAnthology;
     private final GetDoublesBookingQueryHandler getDoublesBooking;
 
-    DoublesBookingResource(BookDoublesEpicUseCase bookEpic, BookDoublesFairyTaleUseCase bookFairyTale,
+    DoublesBookingResource(BookDoublesEpicUseCase bookEpic, BookDoublesPhoneTagUseCase bookPhoneTag,
+                           BookDoublesFairyTaleUseCase bookFairyTale, BookDoublesTimeTravelUseCase bookTimeTravel,
                            BookDoublesHorrorStoryUseCase bookHorrorStory, BookDoublesAnthologyUseCase bookAnthology,
                            GetDoublesBookingQueryHandler getDoublesBooking) {
         this.bookEpic = bookEpic;
+        this.bookPhoneTag = bookPhoneTag;
         this.bookFairyTale = bookFairyTale;
+        this.bookTimeTravel = bookTimeTravel;
         this.bookHorrorStory = bookHorrorStory;
         this.bookAnthology = bookAnthology;
         this.getDoublesBooking = getDoublesBooking;
@@ -58,6 +67,26 @@ public class DoublesBookingResource {
         DoublesBookingResult result = bookEpic.handle(new BookDoublesEpicCommand(new CourtId(request.courtId()),
                 request.startsAt(), request.playerIds().stream().map(PlayerId::new).toList()));
         return atomic(result, "epic");
+    }
+
+    /** Phone Tag: the client waits while booking → player → payment → booking call each other (ADR 0012). */
+    @POST
+    @Path("/phone-tag")
+    public RestResponse<DoublesBookingResponse> phoneTag(@Valid @NotNull DoublesBookingRequest request) {
+        DoublesBookingResult result = bookPhoneTag.handle(new BookDoublesPhoneTagCommand(
+                new CourtId(request.courtId()), request.startsAt(),
+                request.playerIds().stream().map(PlayerId::new).toList()));
+        return atomic(result, "phone-tag");
+    }
+
+    /** Time Travel: the Phone Tag call chain in the background; 202 PENDING at once (ADR 0012). */
+    @POST
+    @Path("/time-travel")
+    public RestResponse<DoublesBookingResponse> timeTravel(@Valid @NotNull DoublesBookingRequest request) {
+        DoublesBookingResult result = bookTimeTravel.handle(new BookDoublesTimeTravelCommand(
+                new CourtId(request.courtId()), request.startsAt(),
+                request.playerIds().stream().map(PlayerId::new).toList()));
+        return pending(result, "time-travel");
     }
 
     /** Fairy Tale: holds, starts the orchestrated saga and answers 202 PENDING; poll the Location (ADR 0012). */

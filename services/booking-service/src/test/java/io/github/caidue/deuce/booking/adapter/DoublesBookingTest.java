@@ -166,6 +166,25 @@ class DoublesBookingTest {
         assertThat(outboxTypes(booking)).containsExactly("DoublesBookingRequested.v1", "DoublesBookingFailed.v1");
     }
 
+    @Test
+    void phoneTagFailsTheBookingWhenTheChainRefuses() {
+        given().contentType(ContentType.JSON).header("X-Saga-Type", "phone-tag")
+                .body(request("indoor-1", TestSlots.at(TestSlots.freshDay(), 15)))
+                .post("/doubles-bookings").then().statusCode(409)
+                .body("status", equalTo("FAILED")).body("failureReason", equalTo("QUOTA_REJECTED"));
+    }
+
+    @Test
+    void timeTravelAnswersPendingAndRunsTheChainLater() {
+        String booking = given().contentType(ContentType.JSON).header("X-Saga-Type", "time-travel")
+                .body(request("indoor-1", TestSlots.at(TestSlots.freshDay(), 16)))
+                .post("/doubles-bookings").then().statusCode(202).body("status", equalTo("PENDING"))
+                .extract().path("bookingId");
+
+        awaitStatus(booking, "FAILED");
+        given().get("/doubles-bookings/" + booking).then().body("failureReason", equalTo("QUOTA_REJECTED"));
+    }
+
     /** The id of the doubles booking that holds the slot, or null while there is none. */
     private String heldBooking(String court, Instant slot) throws Exception {
         try (Connection connection = dataSource.getConnection();

@@ -37,6 +37,8 @@ Each request selects a variant with the `X-Saga-Type` header; booking-service pi
 | Variant | Entry | Coordination | Code |
 |---|---|---|---|
 | Epic | `POST /doubles-bookings/epic` waits (201, 409, or 504 after 20 s) | booking-service → saga-orchestrator (REST) → Temporal workflow `EpicSaga` → activities → participants over REST | `BookDoublesEpicUseCase`, `application.saga.EpicSaga`, `EpicSagaWorkflowImpl`, `SagaStepActivitiesImpl` |
+| Phone Tag | `POST /doubles-bookings/phone-tag` waits (201 or 409) | a REST call chain: booking-service holds, then calls player-service `POST /doubles-booking-chain` (reserve quota), which calls payment-service `POST /doubles-booking-chain` (charge every share), which calls booking-service's participant confirmation. A refusal travels back up; each service undoes its own part (refund, release quota, fail the booking). No transaction spans a call | `BookDoublesPhoneTagUseCase`, `DoublesChaining`, player and payment `ContinueChainUseCase`, `QuotaReserving`, `QuotaReleasing`, `Charging` |
+| Time Travel | `POST /doubles-bookings/time-travel` answers 202 PENDING | the Phone Tag chain, started on the managed executor after the answer | `BookDoublesTimeTravelUseCase`, `BackgroundWork` |
 | Fairy Tale | `POST /doubles-bookings/fairy-tale` answers 202 PENDING | booking-service holds (own transaction), then saga-orchestrator `POST /sagas/fairy-tale` starts the same workflow without waiting; its hold step finds the hold | `BookDoublesFairyTaleUseCase`, `StartFairyTaleSagaUseCase`, `EpicSaga` |
 | Horror Story | `POST /doubles-bookings/horror-story` waits (201, or 409 with the reason) | the Anthology events; booking-service polls its own booking (fresh transaction per read) and fails it with `TIMED_OUT` after `deuce.booking.horror-story-wait` (5 s) | `BookDoublesHorrorStoryUseCase`, `DoublesReading`, `DoublesFailing`, `ChoreographedSagas` |
 | Anthology | `POST /doubles-bookings/anthology` answers 202 PENDING | events only: DoublesBookingRequested → QuotaReserved/Rejected → PaymentsCompleted/Failed → DoublesBookingConfirmed/Failed | `BookDoublesAnthologyUseCase`, the `*Consumer` classes in player, payment and booking, `PaymentIntent` |
@@ -47,4 +49,4 @@ Measured with the lab on compose (2026-11-26), slow payments (1.5 s per charge):
 
 # Implementation order
 
-Phase 2: Epic and Anthology (opposite corners). Phase 4 (ADR 0012): Fairy Tale and Horror Story done; next Phone Tag and Time Travel (REST call chain), then Fantasy Fiction and Parallel (Kafka commands and Temporal signals). All run the [doubles split payment](../domain/doubles-split-payment.md).
+Phase 2: Epic and Anthology (opposite corners). Phase 4 (ADR 0012): Fairy Tale, Horror Story, Phone Tag and Time Travel done; next Fantasy Fiction and Parallel (Kafka commands and Temporal signals). All run the [doubles split payment](../domain/doubles-split-payment.md).

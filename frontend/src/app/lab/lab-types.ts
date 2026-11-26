@@ -3,9 +3,9 @@
 /** The eight sagas of Software Architecture: The Hard Parts, by their three switches (docs/PLAN.md §5, ADR 0012). */
 export const SAGAS = [
   { id: 'epic', name: 'Epic', sync: true, atomic: true, orchestrated: true, implemented: true },
-  { id: 'phone-tag', name: 'Phone Tag', sync: true, atomic: true, orchestrated: false, implemented: false },
+  { id: 'phone-tag', name: 'Phone Tag', sync: true, atomic: true, orchestrated: false, implemented: true },
   { id: 'fairy-tale', name: 'Fairy Tale', sync: true, atomic: false, orchestrated: true, implemented: true },
-  { id: 'time-travel', name: 'Time Travel', sync: true, atomic: false, orchestrated: false, implemented: false },
+  { id: 'time-travel', name: 'Time Travel', sync: true, atomic: false, orchestrated: false, implemented: true },
   { id: 'fantasy-fiction', name: 'Fantasy Fiction', sync: false, atomic: true, orchestrated: true, implemented: false },
   { id: 'horror-story', name: 'Horror Story', sync: false, atomic: true, orchestrated: false, implemented: true },
   { id: 'parallel', name: 'Parallel', sync: false, atomic: false, orchestrated: true, implemented: false },

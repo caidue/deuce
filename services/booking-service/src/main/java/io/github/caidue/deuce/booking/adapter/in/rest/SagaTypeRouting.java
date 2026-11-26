@@ -13,7 +13,7 @@ import org.jboss.resteasy.reactive.server.ServerRequestFilter;
 class SagaTypeRouting {
 
     static final String HEADER = "X-Saga-Type";
-    static final List<String> SUPPORTED = List.of("epic", "fairy-tale", "horror-story", "anthology");
+    static final List<String> SUPPORTED = List.of("epic", "phone-tag", "fairy-tale", "time-travel", "horror-story", "anthology");
 
     @ServerRequestFilter(preMatching = true)
     void route(ContainerRequestContext request) {

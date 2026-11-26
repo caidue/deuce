@@ -54,7 +54,7 @@ class DoublesSagaSystemTest {
     }
 
     @ParameterizedTest(name = "{0}")
-    @ValueSource(strings = {"epic", "fairy-tale", "horror-story", "anthology"})
+    @ValueSource(strings = {"epic", "phone-tag", "fairy-tale", "time-travel", "horror-story", "anthology"})
     void confirmsWhenEveryoneMayBookAndPays(String sagaType) {
         List<String> players = register("MEMBER", "MEMBER", "MEMBER", "MEMBER");
         Instant slot = freshSlot();
@@ -72,7 +72,7 @@ class DoublesSagaSystemTest {
     }
 
     @ParameterizedTest(name = "{0}")
-    @ValueSource(strings = {"epic", "fairy-tale", "horror-story", "anthology"})
+    @ValueSource(strings = {"epic", "phone-tag", "fairy-tale", "time-travel", "horror-story", "anthology"})
     void refundsReleasesAndFreesTheSlotWhenAPaymentIsDeclined(String sagaType) {
         List<String> players = register("MEMBER", "MEMBER", "MEMBER", "MEMBER");
         declineCharges(players.get(2));
@@ -92,7 +92,7 @@ class DoublesSagaSystemTest {
     }
 
     @ParameterizedTest(name = "{0}")
-    @ValueSource(strings = {"epic", "fairy-tale", "horror-story", "anthology"})
+    @ValueSource(strings = {"epic", "phone-tag", "fairy-tale", "time-travel", "horror-story", "anthology"})
     void chargesNobodyAndFreesTheSlotWhenAPlayerMayNotBook(String sagaType) {
         List<String> players = register("MEMBER", "MEMBER", "MEMBER", "NONE");
         Instant slot = freshSlot();
@@ -111,7 +111,7 @@ class DoublesSagaSystemTest {
     }
 
     @ParameterizedTest(name = "{0}")
-    @ValueSource(strings = {"epic", "fairy-tale", "horror-story", "anthology"})
+    @ValueSource(strings = {"epic", "phone-tag", "fairy-tale", "time-travel", "horror-story", "anthology"})
     void refundsEveryoneWhenTheHoldRunsOutWhileCharging(String sagaType) {
         List<String> players = register("MEMBER", "MEMBER", "MEMBER", "MEMBER");
         Duration perCharge = DeuceStack.HOLD_TTL.dividedBy(4).plusMillis(500);
