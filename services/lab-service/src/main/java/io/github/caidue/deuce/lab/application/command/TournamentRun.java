@@ -1,5 +1,6 @@
 package io.github.caidue.deuce.lab.application.command;
 
+import io.github.caidue.deuce.lab.application.command.port.BoardLog;
 import io.github.caidue.deuce.lab.application.command.port.LiveUpdates;
 import io.github.caidue.deuce.lab.application.command.port.PlayerRegistry;
 import io.github.caidue.deuce.lab.application.command.port.RunRepository;
@@ -44,14 +45,17 @@ public class TournamentRun {
     private final PlayerRegistry players;
     private final TournamentDesk tournaments;
     private final LiveUpdates live;
+    private final BoardLog boards;
     private final Clock clock;
     private final Object boardLock = new Object();
 
-    TournamentRun(RunRepository runs, PlayerRegistry players, TournamentDesk tournaments, LiveUpdates live, Clock clock) {
+    TournamentRun(RunRepository runs, PlayerRegistry players, TournamentDesk tournaments, LiveUpdates live,
+                  BoardLog boards, Clock clock) {
         this.runs = runs;
         this.players = players;
         this.tournaments = tournaments;
         this.live = live;
+        this.boards = boards;
         this.clock = clock;
     }
 
@@ -74,16 +78,16 @@ public class TournamentRun {
             run.start(tournament, requestedAt);
             runs.save(run);
             live.run(run, playerIds);
-            live.board(tournaments.board(tournament), null, "OPEN");
+            show(run, tournaments.board(tournament), null, "OPEN");
 
-            enterAtOnce(tournament, playerIds);
+            enterAtOnce(run, tournament, playerIds);
             Board before = tournaments.board(tournament);
             Instant finalSeen = clock.instant();
 
             String topSeed = before.draw().getFirst().playerId();
             tournaments.withdraw(tournament, topSeed);
             Board after = tournaments.board(tournament);
-            live.board(after, topSeed, "WITHDRAWN");
+            show(run, after, topSeed, "WITHDRAWN");
 
             List<InvariantCheck> checks = List.of(
                     EntryListCheck.strongestInTheDraw(rated, entries(before.draw()), DRAW_SIZE),
@@ -101,7 +105,7 @@ public class TournamentRun {
     }
 
     /** Everyone clicks at the same moment; after each answer the board as it is then goes to the live stream. */
-    private void enterAtOnce(UUID tournament, List<String> playerIds) {
+    private void enterAtOnce(Run run, UUID tournament, List<String> playerIds) {
         CountDownLatch go = new CountDownLatch(1);
         try (ExecutorService entries = Executors.newVirtualThreadPerTaskExecutor()) {
             List<Future<?>> clicks = new ArrayList<>();
@@ -110,7 +114,7 @@ public class TournamentRun {
                     go.await();
                     TournamentDesk.EntryAnswer answer = tournaments.enter(tournament, player);
                     synchronized (boardLock) {   // one board at a time, so the stream never goes back in time
-                        live.board(tournaments.board(tournament), player, answer.status());
+                        show(run, tournaments.board(tournament), player, answer.status());
                     }
                     return null;
                 }));
@@ -125,6 +129,12 @@ public class TournamentRun {
         } catch (ExecutionException e) {
             throw new IllegalStateException("An entry did not get an answer: " + e.getCause().getMessage(), e);
         }
+    }
+
+    /** To the live stream, and into the run's recording so it can be replayed (ADR 0020). */
+    private void show(Run run, Board board, String playerId, String change) {
+        live.board(board, playerId, change);
+        boards.record(run.id(), board, playerId, change, clock.instant());
     }
 
     private static List<Entry> entries(List<TournamentDesk.Place> places) {

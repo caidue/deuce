@@ -117,6 +117,9 @@ class LabRunTest {
         assertThat(recording.getString("run.sagaType")).isEqualTo("tournament");
         assertThat(recording.getString("run.outcome")).isEqualTo("DRAWN");
         assertThat(recording.getList("run.invariants.holds", Boolean.class)).hasSize(3).containsOnly(true);
+        // The recording keeps every board, in order, for a replay (ADR 0020).
+        assertThat(recording.getList("boards.change", String.class)).hasSize(18).startsWith("OPEN").endsWith("WITHDRAWN");
+        assertThat(recording.getInt("boards[-1].draw.size()")).isEqualTo(8);
         Awaitility.await().atMost(Duration.ofSeconds(10)).untilAsserted(() -> assertThat(lines)
                 .anySatisfy(line -> assertThat(line).contains("\"type\":\"board\"", "\"change\":\"OPEN\""))
                 .anySatisfy(line -> assertThat(line).contains("\"type\":\"board\"", "\"change\":\"WAITLISTED\""))

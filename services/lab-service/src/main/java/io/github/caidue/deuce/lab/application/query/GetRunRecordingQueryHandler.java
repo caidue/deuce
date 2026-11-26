@@ -20,6 +20,6 @@ public class GetRunRecordingQueryHandler {
 
     public Optional<RunRecordingView> handle(GetRunRecordingQuery query) {
         return readModel.run(query.runId()).map(run -> new RunRecordingView(FORMAT_VERSION, run,
-                run.bookingId() == null ? List.of() : readModel.steps(run.bookingId())));
+                run.bookingId() == null ? List.of() : readModel.steps(run.bookingId()), readModel.boards(run.id())));
     }
 }

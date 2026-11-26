@@ -4,6 +4,7 @@ import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import io.github.caidue.deuce.lab.application.query.port.LabReadModel;
+import io.github.caidue.deuce.lab.application.query.view.BoardView;
 import io.github.caidue.deuce.lab.application.query.view.ComparisonRow;
 import io.github.caidue.deuce.lab.application.query.view.RunView;
 import io.github.caidue.deuce.lab.application.query.view.RunView.FaultView;
@@ -79,6 +80,24 @@ class SqlLabReadModel implements LabReadModel {
                 return rows.next() ? Optional.of(run(rows)) : Optional.empty();
             }
         } catch (SQLException e) {
+            throw new IllegalStateException("Read model query failed", e);
+        }
+    }
+
+    @Override
+    public List<BoardView> boards(UUID runId) {
+        try (Connection connection = dataSource.getConnection();
+                PreparedStatement select = connection.prepareStatement(
+                        "SELECT board FROM run_board WHERE run_id = ? ORDER BY seq")) {
+            select.setObject(1, runId);
+            try (ResultSet rows = select.executeQuery()) {
+                List<BoardView> boards = new ArrayList<>();
+                while (rows.next()) {
+                    boards.add(json.readValue(rows.getString("board"), BoardView.class));
+                }
+                return boards;
+            }
+        } catch (SQLException | JsonProcessingException e) {
             throw new IllegalStateException("Read model query failed", e);
         }
     }
