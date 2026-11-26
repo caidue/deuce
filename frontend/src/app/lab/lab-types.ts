@@ -23,17 +23,33 @@ export function switches(s: Saga): string {
   return [s.sync ? 'sync' : 'async', s.atomic ? 'atomic' : 'eventual', s.orchestrated ? 'orchestrated' : 'choreographed'].join(' · ');
 }
 
+/**
+ * What a scenario plays: a doubles booking with the saga picked on the cube, a coach lesson (its own saga, ADR 0018), or
+ * a tournament's entries (no saga, ADR 0017). Lessons and tournaments have a fixed saga type (ADR 0019).
+ */
+export type ScenarioKind = 'doubles' | 'lesson' | 'tournament';
+
 export const SCENARIOS = [
-  { id: 'PAYMENT_DECLINED', label: 'Payment declined' },
-  { id: 'EVERYONE_PAYS', label: 'Everyone pays' },
-  { id: 'NO_MEMBERSHIP', label: 'No membership' },
-  { id: 'SLOW_PAYMENT', label: 'Slow payment' },
-  { id: 'MUDDY_ROAD', label: 'Muddy road to the bank' },
-  { id: 'BANK_UNREACHABLE', label: 'Bank cut off for 4 s' },
-  { id: 'RAIN', label: 'Rain after booking' },
-  { id: 'RUSH_HOUR', label: 'Rush hour: 12 groups, 4 courts' },
+  { id: 'PAYMENT_DECLINED', label: 'Payment declined', kind: 'doubles' },
+  { id: 'EVERYONE_PAYS', label: 'Everyone pays', kind: 'doubles' },
+  { id: 'NO_MEMBERSHIP', label: 'No membership', kind: 'doubles' },
+  { id: 'SLOW_PAYMENT', label: 'Slow payment', kind: 'doubles' },
+  { id: 'MUDDY_ROAD', label: 'Muddy road to the bank', kind: 'doubles' },
+  { id: 'BANK_UNREACHABLE', label: 'Bank cut off for 4 s', kind: 'doubles' },
+  { id: 'RAIN', label: 'Rain after booking', kind: 'doubles' },
+  { id: 'RUSH_HOUR', label: 'Rush hour: 12 groups, 4 courts', kind: 'doubles' },
+  { id: 'LESSON_COACH_UNREACHABLE', label: 'Lesson: coach unreachable', kind: 'lesson' },
+  { id: 'LESSON_DECLINED', label: 'Lesson: card declined', kind: 'lesson' },
+  { id: 'TOURNAMENT_ENTRIES', label: 'Cup: 16 enter a draw of 8', kind: 'tournament' },
 ] as const;
 export type Scenario = (typeof SCENARIOS)[number]['id'];
+
+export function scenarioKind(id: Scenario): ScenarioKind {
+  return SCENARIOS.find((s) => s.id === id)?.kind ?? 'doubles';
+}
+
+/** The saga type of a run: a doubles variant, or the fixed type of a lesson or tournament run. */
+export type RunType = SagaType | 'lesson' | 'tournament';
 
 export type StepName =
   | 'HOLD_SLOT'
@@ -45,13 +61,20 @@ export type StepName =
   | 'REFUND_SHARE'
   | 'RAIN_OUT'
   | 'MOVE_INDOORS'
-  | 'CANCEL_BOOKING';
+  | 'CANCEL_BOOKING'
+  // Lessons (ADR 0018), reported by coaching-service
+  | 'RESERVE_COACH'
+  | 'CHARGE_LESSON'
+  | 'PAY_OUT'
+  | 'SETTLE_LESSON'
+  | 'RELEASE_COACH';
 
 export interface SagaStep {
   stepId: string;
   sagaId: string;
   sagaType: string | null;
   service: string;
+  /** SagaStep.v2 names steps freely (ADR 0019); the UI knows these and shows others as they are. */
   step: StepName;
   compensation: boolean;
   rejected: boolean;
@@ -61,26 +84,30 @@ export interface SagaStep {
   occurredAt: string;
 }
 
+/** CONFIRMED, FAILED or CANCELLED (rain) for doubles; SETTLED or FAILED for a lesson; DRAWN for a tournament. */
+export type Outcome = 'CONFIRMED' | 'FAILED' | 'CANCELLED' | 'SETTLED' | 'DRAWN';
+
 export interface RunUpdate {
   runId: string;
   scenario: Scenario;
-  sagaType: SagaType;
+  sagaType: RunType;
   status: 'QUEUED' | 'RUNNING' | 'FINISHED' | 'ABORTED';
+  /** The followed saga: the doubles booking, the lesson, or the tournament. */
   bookingId: string | null;
   playerIds: string[];
-  outcome: 'CONFIRMED' | 'FAILED' | 'CANCELLED' | null;
+  outcome: Outcome | null;
   failureReason: string | null;
   invariantsHold: boolean | null;
   error: string | null;
 }
 
 /**
- * What a scenario breaks: a network fault between services (Toxiproxy), e.g. on orchestrator-to-payment, or rain on
- * the outdoor courts (link outdoor-courts, ADR 0013).
+ * What a scenario breaks: a network fault between services (Toxiproxy), e.g. on orchestrator-to-payment, rain on the
+ * outdoor courts (link outdoor-courts, ADR 0013), or a payee the bank cannot reach (link coach:mila, ADR 0019).
  */
 export interface FaultUpdate {
   link: string;
-  kind: 'LATENCY' | 'CUT' | 'RAIN';
+  kind: 'LATENCY' | 'CUT' | 'RAIN' | 'UNREACHABLE';
   millis: number;
   active: boolean;
 }
@@ -95,12 +122,32 @@ export interface GateUpdate {
   status: number;
 }
 
+/** One place on a tournament's entry list. */
+export interface BoardPlace {
+  playerId: string;
+  rating: number;
+}
+
+/**
+ * A tournament's entry list after one change (ADR 0017, ADR 0019): draw and waitlist best first, and what just happened
+ * to {@code playerId}: IN_DRAW, WAITLISTED or WITHDRAWN (OPEN for the empty list).
+ */
+export interface BoardUpdate {
+  name: string;
+  drawSize: number;
+  draw: BoardPlace[];
+  waitlist: BoardPlace[];
+  playerId: string | null;
+  change: string;
+}
+
 export interface LiveEvent {
-  type: 'step' | 'run' | 'fault' | 'gate' | 'heartbeat';
+  type: 'step' | 'run' | 'fault' | 'gate' | 'board' | 'heartbeat';
   step: SagaStep | null;
   run: RunUpdate | null;
   fault: FaultUpdate | null;
   gate?: GateUpdate | null;
+  board?: BoardUpdate | null;
   at: string;
 }
 
@@ -129,13 +176,13 @@ export interface Metrics {
 export interface RunView {
   id: string;
   scenario: Scenario;
-  sagaType: SagaType;
+  sagaType: RunType;
   status: RunUpdate['status'];
   requestedAt: string;
   bookingId: string | null;
   startedAt: string | null;
   finishedAt: string | null;
-  outcome: 'CONFIRMED' | 'FAILED' | 'CANCELLED' | null;
+  outcome: Outcome | null;
   failureReason: string | null;
   error: string | null;
   invariants: Invariant[];

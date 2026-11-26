@@ -33,14 +33,20 @@ export class ClubWorld implements OnDestroy {
   constructor() {
     effect(() => this.scene()?.showFaults(this.lab.faults()));
     effect(() => this.scene()?.showGateTally(this.lab.gate()));
+    effect(() => this.scene()?.showBoard(this.lab.board()));
     afterNextRender(async () => {
       // Text in the scene uses the pixel font, so wait until it is available.
       await document.fonts.load('16px "Kenney Pixel"');
       if (this.destroyed) return;
       const scene = new ClubScene((ready) => {
         this.scene.set(ready);
+        let saga: string | null = null;
         const stopPlaying = this.lab.onPlayed((played) => {
-          if (played.step.step === 'HOLD_SLOT') ready.reset();
+          // A new saga starts on an empty club (a doubles booking's hold, a lesson's coach).
+          if (played.step.sagaId !== saga || played.step.step === 'HOLD_SLOT' && played.step.sagaType !== 'lesson') {
+            ready.reset();
+          }
+          saga = played.step.sagaId;
           ready.play(played);
         });
         const stopGate = this.lab.onGate((update) => ready.gate(update));

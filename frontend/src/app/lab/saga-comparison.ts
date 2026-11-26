@@ -110,7 +110,8 @@ import { ComparisonRow, SAGAS, SCENARIOS, Scenario } from './lab-types';
 })
 export class SagaComparison {
   private readonly api = inject(LabApi);
-  protected readonly scenarios = SCENARIOS;
+  /** The comparison is of the eight doubles variants; lessons and tournaments have no variant to compare (ADR 0019). */
+  protected readonly scenarios = SCENARIOS.filter((s) => s.kind === 'doubles');
   protected readonly scenario = signal<Scenario>('PAYMENT_DECLINED');
   private readonly data = signal<ComparisonRow[]>([]);
   protected readonly error = signal<string | null>(null);

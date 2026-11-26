@@ -1,6 +1,6 @@
 import { Component, computed, inject, signal } from '@angular/core';
 import { MenuBox } from '../ui/menu-box';
-import { RunRecording, SCENARIOS, SagaType, Scenario, saga, switches } from './lab-types';
+import { RunRecording, SCENARIOS, SagaType, Scenario, ScenarioKind, saga, scenarioKind, switches } from './lab-types';
 import { SagaCube } from './saga-cube';
 import { SagaLab } from './saga-lab';
 
@@ -10,19 +10,33 @@ import { SagaLab } from './saga-lab';
   imports: [MenuBox, SagaCube],
   template: `
     <deuce-menu-box title="Lab">
-      <fieldset>
-        <legend>Scenario</legend>
-        @for (s of scenarios; track s.id) {
-          <label>
-            <input type="radio" name="scenario" [checked]="scenario() === s.id" (change)="scenario.set(s.id)" />
-            {{ s.label }}
-          </label>
-        }
-      </fieldset>
+      @for (group of groups; track group.kind) {
+        <fieldset>
+          <legend>{{ group.legend }}</legend>
+          @for (s of group.scenarios; track s.id) {
+            <label>
+              <input type="radio" name="scenario" [checked]="scenario() === s.id" (change)="scenario.set(s.id)" />
+              {{ s.label }}
+            </label>
+          }
+        </fieldset>
+      }
       <fieldset>
         <legend>Saga</legend>
-        <deuce-saga-cube [selected]="sagaType()" (selectedChange)="sagaType.set($event)" />
-        <span class="muted">{{ current().name }}: {{ switches(current()) }}</span>
+        @switch (kind()) {
+          @case ('doubles') {
+            <deuce-saga-cube [selected]="sagaType()" (selectedChange)="sagaType.set($event)" />
+            <span class="muted">{{ current().name }}: {{ switches(current()) }}</span>
+          }
+          @case ('lesson') {
+            <span class="muted">The lesson saga (ADR 0018): orchestrated on Temporal, sync. The charge is the pivot;
+              the payouts after it are only retried, never undone.</span>
+          }
+          @case ('tournament') {
+            <span class="muted">No saga: one lock per tournament decides the entries, Redis serves the board
+              (ADR 0017).</span>
+          }
+        }
       </fieldset>
       <button type="button" (click)="start()" [disabled]="lab.busy()">▶ START</button>
       <fieldset>
@@ -81,11 +95,18 @@ import { SagaLab } from './saga-lab';
 })
 export class LabControls {
   protected readonly lab = inject(SagaLab);
-  protected readonly scenarios = SCENARIOS;
   protected readonly switches = switches;
   protected readonly scenario = signal<Scenario>('PAYMENT_DECLINED');
   protected readonly sagaType = signal<SagaType>('epic');
   protected readonly current = computed(() => saga(this.sagaType()));
+  protected readonly kind = computed<ScenarioKind>(() => scenarioKind(this.scenario()));
+  protected readonly groups = (
+    [
+      { kind: 'doubles', legend: 'Doubles booking' },
+      { kind: 'lesson', legend: 'Coach lesson' },
+      { kind: 'tournament', legend: 'Tournament' },
+    ] as const
+  ).map((g) => ({ ...g, scenarios: SCENARIOS.filter((s) => s.kind === g.kind) }));
   /** Recorded with the lab against the real services; replays need no backend. */
   protected readonly replays = [
     { file: 'payment-declined-epic.json', label: 'Payment declined, Epic' },
@@ -94,7 +115,8 @@ export class LabControls {
   ];
 
   protected start(): void {
-    void this.lab.start(this.scenario(), this.sagaType());
+    const kind = this.kind();
+    void this.lab.start(this.scenario(), kind === 'doubles' ? this.sagaType() : kind);
   }
 
   protected async open(event: Event): Promise<void> {

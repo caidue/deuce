@@ -1,6 +1,6 @@
 import * as Phaser from 'phaser';
 import type { PlayedStep } from '../lab/saga-lab';
-import { saga, type FaultUpdate, type GateTally, type GateUpdate } from '../lab/lab-types';
+import { saga, type BoardUpdate, type FaultUpdate, type GateTally, type GateUpdate, type SagaType } from '../lab/lab-types';
 import { PALETTE } from '../theme/palette';
 import { BUILDINGS, DOORS, PATH_ROW, Place, TILE, groundLayer, objectLayer } from './club-map';
 
@@ -9,6 +9,7 @@ const ASSETS = 'assets/pixel/placeholder';
 const PLAYER_FRAMES = [85, 88, 98, 99];
 const UMPIRE_FRAME = 100;
 const GATEKEEPER_FRAME = 97;
+const COACH_FRAME = 87;
 
 const PATH_Y = PATH_ROW * TILE + TILE / 2;
 const DOOR_Y = PATH_Y - TILE;
@@ -23,6 +24,23 @@ const COURTS = [
 ];
 const COURT = COURTS[0];
 const UMPIRE = { x: COURT.x + COURT.w / 2, y: COURT.y - 14 };
+/** In a lesson the coach waits beside court 1 (ADR 0018). */
+const COACH = { x: COURT.x + COURT.w + 4, y: COURT.y + COURT.h - 6 };
+
+/**
+ * coaching-service orchestrates the lesson and reports every step itself, so the world shows each step where it
+ * happens: the coach's hour and the court at the clubhouse, the charge and the payouts at the bank.
+ */
+const LESSON_PLACE: Record<string, Place> = {
+  RESERVE_COACH: 'booking',
+  HOLD_SLOT: 'booking',
+  CONFIRM_BOOKING: 'booking',
+  CANCEL_BOOKING: 'booking',
+  RELEASE_COACH: 'booking',
+  SETTLE_LESSON: 'booking',
+  CHARGE_LESSON: 'payment',
+  PAY_OUT: 'payment',
+};
 
 const SERVICE_PLACE: Record<string, Place> = {
   'booking-service': 'booking',
@@ -39,10 +57,15 @@ const SERVICE_PLACE: Record<string, Place> = {
  * - Compensations travel in purple, rejections end in a red cross, successes in a green tick.
  * - Rain (ADR 0013): booking-service rains out, moves or cancels the booking by itself, and the refunds and quota
  *   release follow its event through Kafka, whatever the saga type: after RAIN_OUT every step is choreographed.
+ * - A lesson (ADR 0018): one player and the coach. The umpire stands for coaching-service's Temporal workflow and sends
+ *   runners; after the charge (the pivot) coins go from the bank to the club and to the coach. An unreachable coach
+ *   (ADR 0019) gets a red "!" and their coin waits.
  */
 export class ClubScene extends Phaser.Scene {
   private scoreboard?: Phaser.GameObjects.Text;
   private umpire?: Phaser.GameObjects.Sprite;
+  private coach?: Phaser.GameObjects.Sprite;
+  private cupBoard?: Phaser.GameObjects.Text;
   private players: Phaser.GameObjects.Sprite[] = [];
   private lastPlace: Place = 'booking';
   private faultLayer?: Phaser.GameObjects.Container;
@@ -76,15 +99,22 @@ export class ClubScene extends Phaser.Scene {
     this.drawGate();
     this.time.addEvent({ delay: 100, loop: true, callback: () => this.nextGateAnswer() });
     this.players = PLAYER_FRAMES.map((frame) => this.add.sprite(-TILE, PATH_Y, 'chars', frame));
+    this.coach = this.add.sprite(COACH.x, COACH.y, 'chars', COACH_FRAME).setVisible(false);
     this.onReady(this);
   }
 
   /** Animates one saga step. Called once per beat by the world component. */
   play({ step, sagaType }: PlayedStep): void {
-    const place = SERVICE_PLACE[step.service] ?? 'booking';
+    const lesson = step.sagaType === 'lesson' || sagaType === 'lesson';
+    const place = (lesson ? LESSON_PLACE[step.step] : SERVICE_PLACE[step.service]) ?? 'booking';
+    if (lesson && step.step === 'RESERVE_COACH') this.startLesson();
     if (step.step === 'HOLD_SLOT') this.afterRain = false;
     if (step.step === 'RAIN_OUT') this.afterRain = true;
-    const { sync, orchestrated } = this.afterRain ? { sync: false, orchestrated: false } : saga(sagaType);
+    const { sync, orchestrated } = this.afterRain
+      ? { sync: false, orchestrated: false }
+      : lesson
+        ? { sync: true, orchestrated: true }   // a Temporal workflow calling REST, like Epic
+        : saga(sagaType as SagaType);
     const colour = step.compensation ? PALETTE.undo : sync ? PALETTE.sync : PALETTE.async;
     this.umpire?.setAlpha(orchestrated ? 1 : 0.25);
 
@@ -103,9 +133,15 @@ export class ClubScene extends Phaser.Scene {
       if (step.step === 'RAIN_OUT') this.waitForIndoorCourt();
       if (step.step === 'MOVE_INDOORS') this.moveIndoors();
       if (step.step === 'CANCEL_BOOKING') this.releaseCourt();
+      if (step.step === 'CHARGE_LESSON' && !step.rejected) this.pivot();
+      if (step.step === 'PAY_OUT') this.payOut(step.playerId === 'club');
+      if (step.step === 'RELEASE_COACH') this.coach?.setAlpha(0.3);
+      if (step.step === 'SETTLE_LESSON') this.scoreboard?.setText('C1 lesson').setColor(hex(PALETTE.ok));
     };
 
-    if (place === 'booking' && this.afterRain) {
+    if (lesson && step.step === 'RESERVE_COACH') {
+      this.time.delayedCall(300, arrive);   // the coach's hour is coaching-service's own
+    } else if (place === 'booking' && this.afterRain) {
       this.time.delayedCall(300, arrive);   // booking-service's waitlist worker acts by itself
     } else if (step.step === 'HOLD_SLOT' && !this.firstStepFromUmpire(sagaType)) {
       this.time.delayedCall(500, arrive);   // the client's request reaches the club
@@ -132,6 +168,12 @@ export class ClubScene extends Phaser.Scene {
     this.faultLayer?.destroy();
     this.faultLayer = this.add.container(0, 0).setDepth(1);
     if (faults.some((f) => f.kind === 'RAIN')) this.drawRain(this.faultLayer);
+    const unreachable = faults.some((f) => f.kind === 'UNREACHABLE');
+    this.coach?.setTint(unreachable ? 0x777777 : 0xffffff);
+    if (unreachable) {
+      this.faultLayer.add(this.label(COACH.x - 2, COACH.y - 24, '!', PALETTE.fail));
+      this.faultLayer.add(this.label(COACH.x - 18, COACH.y + 6, 'no signal', PALETTE.fail));
+    }
     for (const fault of faults.filter((f) => f.link === 'orchestrator-to-payment')) {
       const from = doorX('kafka') + 12;
       const to = doorX('payment') - 10;
@@ -178,7 +220,7 @@ export class ClubScene extends Phaser.Scene {
 
   /** Epic's hold is the orchestrator's first call; in every other variant booking-service holds by itself. */
   private firstStepFromUmpire(sagaType: PlayedStep['sagaType']): boolean {
-    return sagaType === 'epic';
+    return sagaType === 'epic' || sagaType === 'lesson';
   }
 
   /** One answer of the gateway in a rush: queued, then shown as a bubble at the gate. */
@@ -210,12 +252,20 @@ export class ClubScene extends Phaser.Scene {
     });
   }
 
+  /** A tournament run (ADR 0019): the cup's entry list lives in Redis too, so the Redis board shows it. */
+  showBoard(board: BoardUpdate | null): void {
+    this.cupBoard
+      ?.setText(board ? `Cup ${board.draw.length}+${board.waitlist.length}` : 'C2 free')
+      .setColor(hex(board ? PALETTE.async : PALETTE.grass));
+  }
+
   /** Back to the empty club, e.g. before a replay. */
   reset(): void {
     this.tweens.killAll();
     this.gateBubbles.forEach((bubble) => bubble.destroy());   // their fade was just killed
     this.gateBubbles.clear();
-    this.players.forEach((p) => p.setPosition(-TILE, PATH_Y).setAlpha(1));
+    this.players.forEach((p) => p.setPosition(-TILE, PATH_Y).setAlpha(1).setVisible(true));
+    this.coach?.setVisible(false).setAlpha(1);
     this.scoreboard?.setText('C1 free').setColor(hex(PALETTE.grass));
     this.lastPlace = 'booking';
     this.afterRain = false;
@@ -274,6 +324,34 @@ export class ClubScene extends Phaser.Scene {
   private coin(place: Place, colour: number, direction: number): void {
     const coin = this.add.circle(doorX(place) + 10, DOOR_Y - direction * 10, 3, colour).setStrokeStyle(1, PALETTE.ink);
     this.tweens.add({ targets: coin, y: DOOR_Y + direction * 10, alpha: 0, duration: 500, onComplete: () => coin.destroy() });
+  }
+
+  /** A lesson has one player, and the coach waits at the court. */
+  private startLesson(): void {
+    this.players.forEach((p, i) => p.setVisible(i === 0));
+    this.coach?.setVisible(true).setAlpha(1);
+    this.scoreboard?.setText('C1 coach').setColor(hex(PALETTE.async));
+  }
+
+  /** The charge went through: past this point the lesson only goes forward. */
+  private pivot(): void {
+    const sign = this.label(doorX('payment') - 14, DOOR_Y - 40, 'PIVOT', PALETTE.ok);
+    this.tweens.add({ targets: sign, y: sign.y - 8, alpha: 0, delay: 700, duration: 500, onComplete: () => sign.destroy() });
+  }
+
+  /** A payout: a coin goes from the bank to the clubhouse (the court fee) or to the coach. */
+  private payOut(toClub: boolean): void {
+    const coin = this.add.circle(doorX('payment'), DOOR_Y, 3, PALETTE.ok).setStrokeStyle(1, PALETTE.ink).setDepth(2);
+    const to = toClub ? { x: doorX('booking'), y: DOOR_Y } : COACH;
+    this.tweens.chain({
+      targets: coin,
+      tweens: [
+        { y: PATH_Y, duration: 120 },
+        { x: to.x, duration: 700 },
+        { y: to.y, duration: 200 },
+      ],
+      onComplete: () => coin.destroy(),
+    });
   }
 
   private confirmCourt(): void {
@@ -388,7 +466,7 @@ export class ClubScene extends Phaser.Scene {
     this.add.rectangle(x, y, 50, 44, PALETTE.ink).setOrigin(0);
     this.add.rectangle(x + 2, y + 2, 46, 40, 0x1f3a2a).setOrigin(0);
     this.scoreboard = this.label(x + 5, y + 2, 'C1 free', PALETTE.grass);
-    this.label(x + 5, y + 14, 'C2 free', PALETTE.grass);
+    this.cupBoard = this.label(x + 5, y + 14, 'C2 free', PALETTE.grass);
     const title = this.label(x, y - 12, 'Redis');
     this.add.rectangle(x - 2, y - 11, title.width + 4, 12, PALETTE.paper).setOrigin(0).setDepth(1);
   }

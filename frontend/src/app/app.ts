@@ -1,4 +1,5 @@
 import { Component, inject } from '@angular/core';
+import { EntryBoard } from './lab/entry-board';
 import { LabControls } from './lab/lab-controls';
 import { RunStats } from './lab/run-stats';
 import { SagaLab } from './lab/saga-lab';
@@ -9,7 +10,7 @@ import { ClubWorld } from './world/club-world';
 
 @Component({
   selector: 'deuce-root',
-  imports: [ClubWorld, LabControls, RunStats, SagaComparison, SagaSteps, TextBox],
+  imports: [ClubWorld, EntryBoard, LabControls, RunStats, SagaComparison, SagaSteps, TextBox],
   templateUrl: './app.html',
   styles: `
     :host {

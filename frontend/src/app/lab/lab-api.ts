@@ -1,10 +1,10 @@
 import { Injectable } from '@angular/core';
-import { ComparisonRow, LiveEvent, RunRecording, RunView, SagaStep, SagaType, Scenario } from './lab-types';
+import { ComparisonRow, LiveEvent, RunRecording, RunType, RunView, SagaStep, Scenario } from './lab-types';
 
 /** lab-service over HTTP. Relative URLs: the dev server proxies /lab (proxy.conf.json), later the gateway. */
 @Injectable({ providedIn: 'root' })
 export class LabApi {
-  async startRun(scenario: Scenario, sagaType: SagaType): Promise<string> {
+  async startRun(scenario: Scenario, sagaType: RunType): Promise<string> {
     const response = await fetch('/lab/runs', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },

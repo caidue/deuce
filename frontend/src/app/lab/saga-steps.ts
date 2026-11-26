@@ -7,6 +7,7 @@ const SERVICE_SHORT: Record<string, string> = {
   'booking-service': 'club',
   'player-service': 'players',
   'payment-service': 'bank',
+  'coaching-service': 'coach',
 };
 
 /** The followed saga as an RPG menu: ✓ done, ✗ rejected, ↺ compensation, with the real time since the start. */
@@ -23,7 +24,7 @@ const SERVICE_SHORT: Record<string, string> = {
           <span class="time">+{{ p.sinceStartMillis }} ms</span>
         </div>
       } @empty {
-        <span class="muted">No saga yet.</span>
+        <span class="muted">{{ lab.board() ? 'No saga: one lock per tournament decides the entries one by one.' : 'No saga yet.' }}</span>
       }
     </deuce-menu-box>
   `,

@@ -190,4 +190,52 @@ describe('SagaLab', () => {
     expect(lab.result()?.outcome).toBe('CONFIRMED');
     expect(lab.message()).toBe('Booked! Every invariant holds.');
   });
+
+  it('follows a lesson from its first step, which arrives before the lab says which saga it runs', () => {
+    const played: string[] = [];
+    lab.onPlayed((p) => played.push(p.step.step));
+    const lesson = { sagaType: 'lesson', service: 'coaching-service' };
+
+    lab.receive({ type: 'step', step: step('l', 'RESERVE_COACH', 0, lesson), run: null, fault: null, at: '' });
+    lab.receive({ type: 'step', step: step('l', 'HOLD_SLOT', 10, lesson), run: null, fault: null, at: '' });
+    lab.receive({
+      type: 'run',
+      step: null,
+      fault: null,
+      at: '',
+      run: {
+        runId: 'r',
+        scenario: 'LESSON_DECLINED',
+        sagaType: 'lesson',
+        status: 'RUNNING',
+        bookingId: 'l',
+        playerIds: [],
+        outcome: null,
+        failureReason: null,
+        invariantsHold: null,
+        error: null,
+      },
+    });
+    lab.beat();
+    lab.beat();
+
+    expect(lab.followed()).toBe('l');
+    expect(played).toEqual(['RESERVE_COACH', 'HOLD_SLOT']);
+    expect(lab.message()).toContain('holds a court');
+  });
+
+  it('keeps the entry board and the one before it', () => {
+    const board = { name: 'Cup', drawSize: 8, draw: [], waitlist: [], playerId: null, change: 'OPEN' };
+    lab.receive({ type: 'board', board, step: null, run: null, fault: null, at: '' });
+    const next = { ...board, draw: [{ playerId: 'lab-1-ana', rating: 1500 }], playerId: 'lab-1-ana', change: 'IN_DRAW' };
+    lab.receive({ type: 'board', board: next, step: null, run: null, fault: null, at: '' });
+    expect(lab.board()).toBeNull();   // shown one change per board beat
+
+    lab.boardBeat();
+    lab.boardBeat();
+
+    expect(lab.board()).toEqual(next);
+    expect(lab.previousBoard()).toEqual(board);
+    expect(lab.message()).toBe('Ana (1500) enters and is in the draw at 1.');
+  });
 });

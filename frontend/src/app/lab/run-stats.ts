@@ -9,17 +9,22 @@ import { SagaLab } from './saga-lab';
   template: `
     <deuce-menu-box title="Stats">
       @if (lab.result(); as run) {
-        <div class="outcome" [class.fail]="run.outcome !== 'CONFIRMED'">
+        <div class="outcome" [class.fail]="run.outcome === 'FAILED' || run.outcome === 'CANCELLED' || !run.outcome">
           {{ run.sagaType.toUpperCase() }}: {{ run.outcome ?? run.status }}
           @if (run.failureReason) {
             <span class="muted">({{ run.failureReason }})</span>
           }
         </div>
-        @if (run.metrics; as m) {
+        @if (run.metrics && run.sagaType === 'tournament') {
+          <dl>
+            <dt>All entries answered in</dt>
+            <dd>{{ run.metrics.latencyMillis }} ms</dd>
+          </dl>
+        } @else if (run.metrics; as m) {
           <dl>
             <dt>Latency</dt>
             <dd>{{ m.latencyMillis }} ms</dd>
-            <dt>Inconsistent for</dt>
+            <dt>{{ run.sagaType === 'lesson' ? 'Payouts after' : 'Inconsistent for' }}</dt>
             <dd>{{ m.inconsistencyWindowMillis }} ms</dd>
             <dt>Steps / undos</dt>
             <dd>{{ m.steps }} / {{ m.compensations }}</dd>
