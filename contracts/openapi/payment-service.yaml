@@ -1,7 +1,7 @@
 openapi: 3.0.3
 info:
   title: payment-service
-  version: 1.3.0
+  version: 1.4.0
   description: Charges, refunds and payouts against a simulated payment provider. Consumers - saga-orchestrator (Epic), coaching-service (lessons, ADR 0018), lab. Charges and payouts are idempotent per Idempotency-Key, refunds per booking.
 servers:
   - url: http://localhost:8103
@@ -202,12 +202,14 @@ components:
         bookingId: {type: string, format: uuid}
         playerId: {type: string}
         amountCents: {type: integer, format: int64}
-        status: {type: string, description: 'CAPTURED, DECLINED or REFUNDED'}
+        status: {type: string, description: 'CAPTURED, DECLINED, REFUNDED or PARTIALLY_REFUNDED (ADR 0022)'}
+        refundedCents: {type: integer, format: int64, description: What went back of it (ADR 0022)}
     RefundRequest:
       type: object
       required: [bookingId]
       properties:
         bookingId: {type: string, format: uuid}
+        amountCents: {type: integer, format: int64, minimum: 1, description: 'Refund at most this much (a late lesson cancellation keeps the court fee, ADR 0022). Absent refunds everything. A charge is refunded once, fully or in part'}
     Refund:
       type: object
       required: [bookingId, refundedCharges]

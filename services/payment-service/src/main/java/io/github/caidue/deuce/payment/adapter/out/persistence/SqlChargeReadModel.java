@@ -16,7 +16,7 @@ import javax.sql.DataSource;
 class SqlChargeReadModel implements ChargeReadModel {
 
     private static final String FOR_BOOKING = """
-            SELECT id, booking_id, player_id, amount_cents, status FROM charge WHERE booking_id = ? ORDER BY player_id
+            SELECT id, booking_id, player_id, amount_cents, status, refunded_cents FROM charge WHERE booking_id = ? ORDER BY player_id
             """;
 
     private final DataSource dataSource;
@@ -34,7 +34,7 @@ class SqlChargeReadModel implements ChargeReadModel {
             try (ResultSet rows = statement.executeQuery()) {
                 while (rows.next()) {
                     charges.add(new ChargeView(rows.getObject("id", UUID.class), rows.getObject("booking_id", UUID.class),
-                            rows.getString("player_id"), rows.getLong("amount_cents"), rows.getString("status")));
+                            rows.getString("player_id"), rows.getLong("amount_cents"), rows.getString("status"), rows.getLong("refunded_cents")));
                 }
             }
             return charges;

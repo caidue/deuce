@@ -43,15 +43,17 @@ class JpaChargeRepository implements ChargeRepository {
             entity.idempotencyKey = charge.idempotencyKey();
             entity.providerReference = charge.providerReference();
             entity.status = charge.status().name();
+            entity.refundedCents = charge.refundedCents();
             entityManager.persist(entity);
         } else {
             entity.status = charge.status().name();
+            entity.refundedCents = charge.refundedCents();
         }
         entityManager.flush();
     }
 
     private static Charge toDomain(ChargeEntity entity) {
         return Charge.restore(entity.id, entity.bookingId, entity.playerId, entity.amountCents, entity.idempotencyKey,
-                entity.providerReference, Charge.Status.valueOf(entity.status));
+                entity.providerReference, Charge.Status.valueOf(entity.status), entity.refundedCents);
     }
 }

@@ -40,7 +40,7 @@ public class ChargesApi implements ChargesResource {
     public List<Charge> listCharges(UUID bookingId) {
         return listCharges.handle(new ListChargesQuery(bookingId)).stream()
                 .map(view -> new Charge().id(view.id()).bookingId(view.bookingId()).playerId(view.playerId())
-                        .amountCents(view.amountCents()).status(view.status()))
+                        .amountCents(view.amountCents()).status(view.status()).refundedCents(view.refundedCents()))
                 .toList();
     }
 }

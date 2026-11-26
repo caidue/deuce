@@ -72,6 +72,22 @@ class PayoutApiTest {
         reverse(lesson, "club").statusCode(409).body("type", equalTo("NOT_PAID_OUT"));
     }
 
+    @Test
+    void aPartialRefundKeepsTheRestAndHappensOnce() {
+        UUID booking = UUID.randomUUID();
+        ChargesApiTest.charge(booking, "late-" + booking, "lesson:" + booking).statusCode(200);
+        refund(booking, 450).statusCode(200).body("refundedCharges", equalTo(1));   // of 600
+        refund(booking, 450).statusCode(200).body("refundedCharges", equalTo(0));   // a retry refunds nothing more
+
+        given().queryParam("bookingId", booking.toString()).get("/charges").then()
+                .body("status", contains("PARTIALLY_REFUNDED")).body("refundedCents", contains(450));
+    }
+
+    private static ValidatableResponse refund(UUID booking, long cents) {
+        return given().contentType(ContentType.JSON).body(Map.of("bookingId", booking.toString(), "amountCents", cents))
+                .post("/refunds").then();
+    }
+
     private static ValidatableResponse reverse(UUID reference, String payee) {
         return given().header("Idempotency-Key", "reversal:" + reference + ":" + payee).contentType(ContentType.JSON)
                 .body(Map.of("reference", reference.toString(), "payee", payee))

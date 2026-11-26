@@ -75,6 +75,33 @@ public class Charging {
         return refunded;
     }
 
+    /**
+     * Refunds at most {@code limitCents} of the booking's captured charges (ADR 0022), a charge at most once: a repeated
+     * call refunds nothing more. Returns how many charges were refunded, fully or in part.
+     */
+    @Transactional
+    public int refundUpTo(UUID bookingId, long limitCents, String reason) {
+        int refunded = 0;
+        long left = limitCents;
+        for (Charge charge : charges.findByBooking(bookingId)) {
+            if (charge.isCaptured() && left > 0) {
+                long cents = Math.min(left, charge.amountCents());
+                provider.refund(charge.providerReference(), cents);
+                if (cents == charge.amountCents()) {
+                    charge.refunded();
+                } else {
+                    charge.refundedPartly(cents);
+                }
+                charges.save(charge);
+                steps.record(Report.done(bookingId, Step.REFUND_SHARE, clock.instant())
+                        .player(charge.playerId(), cents).because(reason));
+                left -= cents;
+                refunded++;
+            }
+        }
+        return refunded;
+    }
+
     /** Anthology: once the intent knows the shares and the quota is reserved, charge all shares or none. */
     public void collectIfReady(PaymentIntent intent) {
         if (intent.readyToCharge()) {

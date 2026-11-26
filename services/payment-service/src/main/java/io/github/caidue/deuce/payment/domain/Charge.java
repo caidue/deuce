@@ -9,7 +9,9 @@ public final class Charge {
     public enum Status {
         CAPTURED,
         DECLINED,
-        REFUNDED
+        REFUNDED,
+        /** Part of it went back (a late lesson cancellation keeps the court fee, ADR 0022). Refunded once, like a full refund. */
+        PARTIALLY_REFUNDED
     }
 
     private final UUID id;
@@ -19,6 +21,7 @@ public final class Charge {
     private final String idempotencyKey;
     private final String providerReference;
     private Status status;
+    private long refundedCents;
 
     private Charge(UUID id, UUID bookingId, String playerId, long amountCents, String idempotencyKey,
                    String providerReference, Status status) {
@@ -46,7 +49,15 @@ public final class Charge {
 
     public static Charge restore(UUID id, UUID bookingId, String playerId, long amountCents, String idempotencyKey,
                                  String providerReference, Status status) {
-        return new Charge(id, bookingId, playerId, amountCents, idempotencyKey, providerReference, status);
+        return restore(id, bookingId, playerId, amountCents, idempotencyKey, providerReference, status,
+                status == Status.REFUNDED ? amountCents : 0);
+    }
+
+    public static Charge restore(UUID id, UUID bookingId, String playerId, long amountCents, String idempotencyKey,
+                                 String providerReference, Status status, long refundedCents) {
+        Charge charge = new Charge(id, bookingId, playerId, amountCents, idempotencyKey, providerReference, status);
+        charge.refundedCents = refundedCents;
+        return charge;
     }
 
     /** Marks the charge refunded. Only captured charges can be refunded. */
@@ -55,6 +66,23 @@ public final class Charge {
             throw new IllegalStateException("only captured charges can be refunded, " + id + " is " + status);
         }
         status = Status.REFUNDED;
+        refundedCents = amountCents;
+    }
+
+    /** Marks part of a captured charge refunded (ADR 0022); the rest stays with the club. */
+    public void refundedPartly(long cents) {
+        if (status != Status.CAPTURED) {
+            throw new IllegalStateException("only captured charges can be refunded, " + id + " is " + status);
+        }
+        if (cents <= 0 || cents >= amountCents) {
+            throw new IllegalArgumentException("a partial refund is more than nothing and less than the charge");
+        }
+        status = Status.PARTIALLY_REFUNDED;
+        refundedCents = cents;
+    }
+
+    public long refundedCents() {
+        return refundedCents;
     }
 
     public boolean isCaptured() {

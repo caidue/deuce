@@ -60,6 +60,16 @@ class SimulatedPaymentProvider implements PaymentProvider, ProviderControls, Fau
 
     @Override
     @Transactional(TxType.REQUIRES_NEW)
+    public void refund(String reference, long amountCents) {
+        pause(faults.get().delayMillis());
+        PspTransactionEntity transaction = entityManager.find(PspTransactionEntity.class, UUID.fromString(reference));
+        if (transaction != null && transaction.status.equals("CAPTURED")) {
+            transaction.status = amountCents >= transaction.amountCents ? "REFUNDED" : "PARTIALLY_REFUNDED";
+        }
+    }
+
+    @Override
+    @Transactional(TxType.REQUIRES_NEW)
     public void refund(String reference) {
         pause(faults.get().delayMillis());
         PspTransactionEntity transaction = entityManager.find(PspTransactionEntity.class, UUID.fromString(reference));

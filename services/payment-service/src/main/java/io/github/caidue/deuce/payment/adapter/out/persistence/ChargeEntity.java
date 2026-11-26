@@ -30,4 +30,7 @@ class ChargeEntity {
 
     @Column(nullable = false)
     String status;
+
+    @Column(name = "refunded_cents", nullable = false)
+    long refundedCents;
 }

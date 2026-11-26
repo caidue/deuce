@@ -11,6 +11,9 @@ public interface PaymentProvider {
     /** Refunds a capture. Refunding twice is fine. */
     void refund(String reference);
 
+    /** Refunds part of a capture (ADR 0022). Refunding twice is fine. */
+    void refund(String reference, long amountCents);
+
     /**
      * Pays money out to a payee and returns the provider's reference. A payout is never declined; if the payee
      * cannot be reached it throws {@link io.github.caidue.deuce.payment.domain.PayeeUnreachable}, and the same key may be tried again.
