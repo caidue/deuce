@@ -23,6 +23,12 @@ class JpaCoaches implements Coaches {
     }
 
     @Override
+    public Optional<Coach> find(String coachId) {
+        return Optional.ofNullable(entityManager.find(CoachEntity.class, coachId))
+                .map(c -> new Coach(c.id, c.name, c.lessonPriceCents, c.courtFeeCents));
+    }
+
+    @Override
     public void register(Coach coach) {
         CoachEntity entity = entityManager.find(CoachEntity.class, coach.id());
         boolean isNew = entity == null;

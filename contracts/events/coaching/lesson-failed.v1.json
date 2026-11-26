@@ -1,0 +1,19 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "urn:deuce:events:coaching:LessonFailed:v1",
+  "title": "LessonFailed v1",
+  "description": "A step before the lesson saga's pivot said no (ADR 0018): the court was given back and the coach's hour is free again. Nothing was charged.",
+  "type": "object",
+  "additionalProperties": true,
+  "required": ["lessonId", "coachId", "coachName", "playerId", "courtId", "startsAt", "reason", "occurredAt"],
+  "properties": {
+    "lessonId": { "type": "string", "format": "uuid" },
+    "coachId": { "type": "string" },
+    "coachName": { "type": "string" },
+    "playerId": { "type": "string" },
+    "courtId": { "type": "string" },
+    "startsAt": { "type": "string", "format": "date-time" },
+    "reason": { "type": "string", "description": "Why, e.g. PAYMENT_DECLINED, SLOT_BOOKED, HOLD_EXPIRED, RAINING" },
+    "occurredAt": { "type": "string", "format": "date-time" }
+  }
+}

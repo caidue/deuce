@@ -47,6 +47,11 @@
             <groupId>io.quarkiverse.temporal</groupId>
             <artifactId>quarkus-temporal</artifactId>
         </dependency>
+        <!-- Lesson events through the transactional outbox (ADR 0009, ADR 0020) -->
+        <dependency>
+            <groupId>io.debezium</groupId>
+            <artifactId>debezium-quarkus-outbox</artifactId>
+        </dependency>
         <!-- Saga telemetry to lab.saga-steps (ADR 0011, ADR 0019) -->
         <dependency>
             <groupId>io.quarkus</groupId>
@@ -85,6 +90,11 @@
             <scope>test</scope>
         </dependency>
         <dependency>
+            <groupId>com.networknt</groupId>
+            <artifactId>json-schema-validator</artifactId>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
             <groupId>au.com.dius.pact.consumer</groupId>
             <artifactId>junit5</artifactId>
             <scope>test</scope>
@@ -98,6 +108,22 @@
 
     <build>
         <plugins>
+            <plugin>
+                <groupId>org.jsonschema2pojo</groupId>
+                <artifactId>jsonschema2pojo-maven-plugin</artifactId>
+                <executions>
+                    <!-- Producer side: the events this service owns. -->
+                    <execution>
+                        <goals>
+                            <goal>generate</goal>
+                        </goals>
+                        <configuration>
+                            <sourceDirectory>${project.basedir}/../../contracts/events/coaching</sourceDirectory>
+                            <targetPackage>io.github.caidue.deuce.coaching.adapter.out.messaging.contract</targetPackage>
+                        </configuration>
+                    </execution>
+                </executions>
+            </plugin>
             <plugin>
                 <groupId>org.apache.maven.plugins</groupId>
                 <artifactId>maven-surefire-plugin</artifactId>

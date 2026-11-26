@@ -39,7 +39,7 @@ BEGIN
 END
 $$;
 
-GRANT CONNECT ON DATABASE booking, player, payment, weather, tournament TO debezium;
+GRANT CONNECT ON DATABASE booking, player, payment, weather, tournament, coaching TO debezium;
 
 -- Schema registry (ADR 0016): Apicurio keeps every registered contract version here, so the history it checks
 -- compatibility against survives restarts. Its own login and database, like a service.

@@ -94,6 +94,14 @@ channels:
     messages:
       TournamentEntryChanged:
         $ref: '#/components/messages/TournamentEntryChanged'
+  coachingEvents:
+    address: coaching.events
+    description: Lessons (ADR 0018, ADR 0020). Key = lesson id.
+    messages:
+      LessonBooked:
+        $ref: '#/components/messages/LessonBooked'
+      LessonFailed:
+        $ref: '#/components/messages/LessonFailed'
   labSagaSteps:
     address: lab.saga-steps
     description: Saga steps reported by the participants, for the lab and the UI. Key = saga id. Owned by lab-service, written by booking-, player- and payment-service.
@@ -252,6 +260,25 @@ operations:
     summary: tournament-service (via outbox and Debezium)
     channel:
       $ref: '#/channels/tournamentEvents'
+  publishCoachingEvents:
+    action: send
+    summary: coaching-service (via outbox and Debezium)
+    channel:
+      $ref: '#/channels/coachingEvents'
+  notifyLessonBooked:
+    action: receive
+    summary: notification-service (group notification-service.lesson-booked) tells the player the lesson is booked and paid
+    channel:
+      $ref: '#/channels/coachingEvents'
+    messages:
+      - $ref: '#/channels/coachingEvents/messages/LessonBooked'
+  notifyLessonFailed:
+    action: receive
+    summary: notification-service (group notification-service.lesson-failed) tells the player why the lesson could not be booked
+    channel:
+      $ref: '#/channels/coachingEvents'
+    messages:
+      - $ref: '#/channels/coachingEvents/messages/LessonFailed'
   notifyTournamentEntry:
     action: receive
     summary: notification-service (group notification-service.tournament-entry) tells the player where they stand on the entry list
@@ -441,6 +468,18 @@ components:
         $ref: '#/components/schemas/OutboxHeaders'
       payload:
         $ref: './events/weather/rain-started.v1.json'
+    LessonBooked:
+      name: LessonBooked.v1
+      headers:
+        $ref: '#/components/schemas/OutboxHeaders'
+      payload:
+        $ref: './events/coaching/lesson-booked.v1.json'
+    LessonFailed:
+      name: LessonFailed.v1
+      headers:
+        $ref: '#/components/schemas/OutboxHeaders'
+      payload:
+        $ref: './events/coaching/lesson-failed.v1.json'
     TournamentEntryChanged:
       name: TournamentEntryChanged.v1
       headers:

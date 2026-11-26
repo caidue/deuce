@@ -1,0 +1,19 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "urn:deuce:events:coaching:LessonBooked:v1",
+  "title": "LessonBooked v1",
+  "description": "The lesson saga passed its pivot (ADR 0018): the court is confirmed and the player paid. The lesson takes place; the payouts to coach and club follow and are never undone.",
+  "type": "object",
+  "additionalProperties": true,
+  "required": ["lessonId", "coachId", "coachName", "playerId", "courtId", "startsAt", "priceCents", "occurredAt"],
+  "properties": {
+    "lessonId": { "type": "string", "format": "uuid" },
+    "coachId": { "type": "string" },
+    "coachName": { "type": "string" },
+    "playerId": { "type": "string" },
+    "courtId": { "type": "string" },
+    "startsAt": { "type": "string", "format": "date-time" },
+    "priceCents": { "type": "integer", "minimum": 1, "description": "What the player was charged" },
+    "occurredAt": { "type": "string", "format": "date-time" }
+  }
+}

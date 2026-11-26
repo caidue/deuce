@@ -9,4 +9,6 @@ public interface Coaches {
     Optional<Coach> lock(String coachId);
 
     void register(Coach coach);
+
+    Optional<Coach> find(String coachId);
 }
