@@ -6,13 +6,38 @@ Deuce is a tennis and padel club booking platform, built to learn and show how d
 
 ![Phase 0 club scene](docs/images/phase0-club.png)
 
-> Status: **Phase 2** (first two sagas). Four players can book a court together and split the price, as an **Epic** saga (REST, orchestrated by Temporal) or an **Anthology** saga (Kafka choreography), chosen per request. One failure suite (declined payments, rejected quota, a hold that runs out while charging) runs against both and checks that no hold, charge or quota is left behind. Phase 3 has started: the lab plays scenarios against the real services, records each saga from the steps the participants report, and the UI follows it live or replays a recorded run (`frontend/public/replays`).
+> Status: **Phase 4** (all eight sagas). Four players book a court together and split the price; `X-Saga-Type` picks one of the eight saga variants from *Software Architecture: The Hard Parts*. One failure suite (declined payments, rejected quota, a hold that runs out while charging) runs against all eight and checks that no hold, charge or quota is left behind. The lab plays scenarios against the real services and records each saga from the steps the participants report; the UI follows it live or replays a recorded run (`frontend/public/replays`). Still to come in phase 4: the saga cube, a comparison view and load benchmarks.
 
 | Anthology, a payment is declined: every undo step, in the order it happened | Epic, the link to the bank is cut: the umpire waits at the fence |
 |---|---|
 | ![Anthology run in the lab UI](docs/screenshots/lab-anthology-payment-declined.png) | ![Epic run with a cut network link](docs/screenshots/lab-epic-bank-cut-off.png) |
 
 Screenshots of live runs against the compose stack (placeholder CC0 art).
+
+## The eight sagas, measured
+
+Each saga variant played every lab scenario three times against the compose stack on one machine (median shown). Latency runs from the booking request to booking-service's final step; the window is how long the services still disagreed after the booking showed its outcome (ADR 0011).
+
+| Saga | Comm. | Cons. | Coord. | Everyone pays | Payment declined (window) | Slow payments | Bank cut off 4 s |
+|---|---|---|---|---|---|---|---|
+| Epic | sync | atomic | orch. | 118 ms | 140 ms (0 ms) | 6.1 s, CONFIRMED | 7.1 s |
+| Phone Tag | sync | atomic | choreo. | 56 ms | 64 ms (0 ms) | 6.1 s, CONFIRMED | 74 ms |
+| Fairy Tale | sync | eventual | orch. | 115 ms | 127 ms (0 ms) | 6.1 s, CONFIRMED | 7.1 s |
+| Time Travel | sync | eventual | choreo. | 55 ms | 71 ms (0 ms) | 6.1 s, CONFIRMED | 47 ms |
+| Fantasy Fiction | async | atomic | orch. | 1.4 s | 1.7 s (0 ms) | 7.3 s, CONFIRMED | 1.1 s |
+| Horror Story | async | atomic | choreo. | 1.5 s | 1.7 s (530 ms) | 5.1 s, FAILED (TIMED_OUT), answer broken 3/3 | 1.9 s |
+| Parallel | async | eventual | orch. | 889 ms | 802 ms (0 ms) | 6.8 s, CONFIRMED | 511 ms |
+| Anthology | async | eventual | choreo. | 1.5 s | 1.8 s (578 ms) | 7.5 s, CONFIRMED | 1.5 s |
+
+What the numbers show:
+
+- **Sync is fast, async pays for the relay.** The REST variants finish in 50 to 150 ms; every Kafka hop goes through the outbox and Debezium, so the async variants need 1 to 2 s.
+- **Choreography without a coordinator has an inconsistency window.** Anthology and Horror Story show FAILED about half a second before the refunds and the quota release are done. The orchestrated variants compensate first and fail the booking last (window 0).
+- **Parallel is the fastest async variant**: it charges while the quota is checked. The price: a refused player costs four charges and four refunds (see the failure suite).
+- **Only the variants that call the bank over REST notice a cut link.** Epic and Fairy Tale wait 7 s (Temporal retries the charge); everything else does not use that link.
+- **Horror Story breaks.** With slow payments (1.5 s per charge) it gives up after its 5 s wait and answers FAILED, then the bank still charges two players and refunds all four 1.5 s later: the client's answer was false (3 of 3 runs). The invariants hold only because every compensation is idempotent.
+
+Details per variant: [ADR 0012](docs/adr/0012-the-remaining-six-sagas.md) and [saga variants](context/architecture/saga-variants.md). Load benchmarks (Gatling) follow.
 
 ## Stack
 

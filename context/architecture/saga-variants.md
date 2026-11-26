@@ -47,7 +47,7 @@ Each request selects a variant with the `X-Saga-Type` header; booking-service pi
 
 How a variant is built (ADR 0010): one endpoint and use case per variant (the `X-Saga-Type` header is routed by `SagaTypeRouting`); step 1 (hold) is shared; participants offer idempotent steps over REST and react to events of their own variant only (`sagaType`).
 
-Measured with the lab on compose (2026-11-26), slow payments (1.5 s per charge): Epic, Fairy Tale and Anthology confirm (6.3 to 7.8 s); Horror Story gives up after 5 s with `TIMED_OUT` although every player could pay, the bank still charges two players after the booking failed and refunds all four 1.5 s later (12 steps, 6 compensations, the lab's check "the client's answer stays true" fails). With a declined payment: Epic and Fairy Tale about 0.2 s with no inconsistency window, Anthology and Horror Story about 2.3 s with a window of 0.5 to 0.7 s.
+Measured with the lab on compose (2026-11-26, median of three runs per scenario and variant): see the table in the README ("The eight sagas, measured"). Sync variants 50 to 150 ms, async 0.8 to 1.8 s; choreography leaves a window of about 0.5 s; only Epic and Fairy Tale wait for a cut link to the bank (7 s); Horror Story answers FAILED under slow payments and then still charges two players (3 of 3 runs).
 
 # Implementation order
 
