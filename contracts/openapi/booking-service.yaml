@@ -1,13 +1,14 @@
 openapi: 3.0.3
 info:
   title: booking-service
-  version: 1.1.0
+  version: 1.2.0
   description: >-
     Two parts. The saga participant API under /internal (consumer saga-orchestrator, Epic; every call is idempotent
     per booking id; booking-service implements the generated interface). The public doubles booking and availability
     API (consumer lab-service): booking-service serves it through SagaTypeRouting, one endpoint per saga variant,
-    so it does not implement the generated interface. The rest of the public booking API (singles) is not part of
-    this contract yet.
+    so it does not implement the generated interface. The public singles API under /bookings (consumer
+    coaching-service, the court of a lesson, ADR 0018) is served by a hand-written resource the same way; the pacts
+    keep both honest.
 servers:
   - url: http://localhost:8101
 paths:
@@ -126,6 +127,75 @@ paths:
               schema: {$ref: '#/components/schemas/DoublesBooking'}
         '404':
           description: Unknown booking
+  /bookings:
+    post:
+      operationId: holdCourt
+      tags: [PublicBookings]
+      description: Holds a slot for one player (singles, phase 1). The booking must be confirmed before holdExpiresAt. Consumer - coaching-service (the court of a lesson, ADR 0018).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/HoldCourtRequest'}
+      responses:
+        '201':
+          description: Held
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/HeldCourt'}
+        '400':
+          description: Invalid slot (type UNKNOWN_COURT, NOT_ON_FULL_HOUR, OUTSIDE_OPENING_HOURS or SLOT_IN_PAST)
+          content:
+            application/problem+json:
+              schema: {$ref: '#/components/schemas/Problem'}
+        '409':
+          description: Slot held or booked by someone else, or rain on an outdoor court (type SLOT_HELD, SLOT_BOOKED or RAINING)
+          content:
+            application/problem+json:
+              schema: {$ref: '#/components/schemas/Problem'}
+  /bookings/{bookingId}:
+    parameters:
+      - {name: bookingId, in: path, required: true, schema: {type: string, format: uuid}}
+    get:
+      operationId: getBooking
+      tags: [PublicBookings]
+      responses:
+        '200':
+          description: The booking
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Booking'}
+        '404':
+          description: No such booking
+  /bookings/{bookingId}/confirmation:
+    parameters:
+      - {name: bookingId, in: path, required: true, schema: {type: string, format: uuid}}
+    post:
+      operationId: confirmBooking
+      tags: [PublicBookings]
+      responses:
+        '204':
+          description: Confirmed
+        '409':
+          description: The hold expired, or the booking is not held (type HOLD_EXPIRED or INVALID_STATE, e.g. confirmed already)
+          content:
+            application/problem+json:
+              schema: {$ref: '#/components/schemas/Problem'}
+  /bookings/{bookingId}/cancellation:
+    parameters:
+      - {name: bookingId, in: path, required: true, schema: {type: string, format: uuid}}
+    post:
+      operationId: cancelBooking
+      tags: [PublicBookings]
+      description: Cancels a held or confirmed singles booking; the slot is free again.
+      responses:
+        '204':
+          description: Cancelled
+        '409':
+          description: Cancelled already, or not a singles booking (type INVALID_STATE)
+          content:
+            application/problem+json:
+              schema: {$ref: '#/components/schemas/Problem'}
   /courts/{courtId}/availability:
     parameters:
       - {name: courtId, in: path, required: true, schema: {type: string}}
@@ -143,6 +213,30 @@ paths:
           description: Unknown court
 components:
   schemas:
+    HoldCourtRequest:
+      type: object
+      required: [courtId, startsAt, playerId]
+      properties:
+        courtId: {type: string}
+        startsAt: {type: string, format: date-time, description: On a full hour; a slot lasts one hour}
+        playerId: {type: string}
+    HeldCourt:
+      type: object
+      required: [bookingId, holdExpiresAt]
+      properties:
+        bookingId: {type: string, format: uuid}
+        holdExpiresAt: {type: string, format: date-time}
+    Booking:
+      type: object
+      required: [id, courtId, playerId, startsAt, endsAt, status]
+      properties:
+        id: {type: string, format: uuid}
+        courtId: {type: string}
+        playerId: {type: string}
+        startsAt: {type: string, format: date-time}
+        endsAt: {type: string, format: date-time}
+        status: {type: string, description: 'HELD, CONFIRMED, CANCELLED or EXPIRED'}
+        holdExpiresAt: {type: string, format: date-time}
     DoublesBookingRequest:
       type: object
       required: [courtId, startsAt, playerIds]

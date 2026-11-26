@@ -8,6 +8,7 @@ import au.com.dius.pact.provider.junit5.PactVerificationInvocationContextProvide
 import au.com.dius.pact.provider.junitsupport.Provider;
 import au.com.dius.pact.provider.junitsupport.State;
 import au.com.dius.pact.provider.junitsupport.loader.PactFolder;
+import io.github.caidue.deuce.booking.TestSlots;
 import io.github.caidue.deuce.booking.application.command.port.SagaOrchestrator;
 import io.quarkus.test.junit.QuarkusTest;
 import io.restassured.RestAssured;
@@ -23,7 +24,7 @@ import org.junit.jupiter.api.extension.ExtendWith;
 
 /**
  * Provider side of the consumer-driven contracts (ADR 0008): replays contracts/pacts/*-booking-service.json
- * (today lab-service's use of the public doubles API) against the running service. The public API is served
+ * (lab-service's use of the public doubles API, coaching-service's of the singles API) against the running service. The public API is served
  * through SagaTypeRouting rather than the generated interface, so this test is what keeps it honest.
  */
 @QuarkusTest
@@ -76,6 +77,43 @@ class BookingServicePactVerificationTest {
     @State("doubles booking e3c3d4e5-0000-4000-8000-000000000002 is held")
     void anotherHeldBooking() {
         hold(UUID.fromString("e3c3d4e5-0000-4000-8000-000000000002"), "padel-1", "2030-06-06T09:00:00Z");
+    }
+
+    @State("clay-1 at 2031-03-04T09:00:00Z is free")
+    void lessonCourtFree() {
+        // Nobody else books it.
+    }
+
+    @State("clay-1 at 2031-03-04T10:00:00Z is booked")
+    void lessonCourtBooked() {
+        // Booked once by another player; a second setup finds it booked already.
+        var held = holdSingle("clay-1", "2031-03-04T10:00:00Z", 0);
+        if (held.statusCode() == 201) {
+            given().post("/bookings/" + held.path("bookingId") + "/confirmation").then().statusCode(204);
+        }
+    }
+
+    @State("a singles booking is held")
+    Map<String, Object> singlesHeld() {
+        return Map.of("bookingId", holdSingle("clay-1", TestSlots.at(TestSlots.freshDay(), 10).toString(), 201)
+                .path("bookingId"));
+    }
+
+    @State("a singles booking is confirmed")
+    Map<String, Object> singlesConfirmed() {
+        String booking = holdSingle("clay-2", TestSlots.at(TestSlots.freshDay(), 10).toString(), 201).path("bookingId");
+        given().post("/bookings/" + booking + "/confirmation").then().statusCode(204);
+        return Map.of("bookingId", booking);
+    }
+
+    private static io.restassured.response.Response holdSingle(String court, String startsAt, int expectedStatus) {
+        var response = given().contentType(ContentType.JSON)
+                .body(Map.of("courtId", court, "startsAt", startsAt, "playerId", "pact-other"))
+                .post("/bookings");
+        if (expectedStatus != 0) {
+            response.then().statusCode(expectedStatus);
+        }
+        return response;
     }
 
     /** The participant API is idempotent per booking id, so a state can be set up again. */
