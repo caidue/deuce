@@ -108,6 +108,23 @@ describe('SagaLab', () => {
     expect(lab.faults()).toEqual([rain]);
   });
 
+  it('counts the answers of the gate in a rush and follows the run\'s booking', () => {
+    lab.receive({ type: 'step', step: step('w1', 'HOLD_SLOT', 0), run: null, fault: null, at: '' });
+    lab.receive({ type: 'step', step: step('w2', 'HOLD_SLOT', 5), run: null, fault: null, at: '' });
+    for (const status of [202, 202, 409, 409, 409, 429]) {
+      lab.receive({ type: 'gate', step: null, run: null, fault: null, gate: { playerId: 'p', courtId: 'clay-1', status }, at: '' });
+    }
+    expect(lab.gate()).toEqual({ passed: 2, taken: 3, turnedBack: 1 });
+    expect(lab.message()).toContain('1 were turned back at the gate');
+
+    const run = { runId: 'r', scenario: 'RUSH_HOUR' as const, sagaType: 'anthology' as const, status: 'RUNNING' as const,
+      bookingId: 'w1', playerIds: [], outcome: null, failureReason: null, invariantsHold: null, error: null };
+    lab.receive({ type: 'run', step: null, run, fault: null, at: '' });
+    expect(lab.followed()).toBe('w1');
+    lab.receive({ type: 'step', step: step('w3', 'HOLD_SLOT', 9), run: null, fault: null, at: '' });
+    expect(lab.followed()).toBe('w1');
+  });
+
   it('shows a recorded fault while the replayed steps happened inside it', () => {
     const cut = { link: 'orchestrator-to-payment', kind: 'CUT' as const, millis: 4000 };
     lab.replay({

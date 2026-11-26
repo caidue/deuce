@@ -1,6 +1,6 @@
 import { DestroyRef, Injectable, computed, inject, signal } from '@angular/core';
 import { LabApi } from './lab-api';
-import { FaultUpdate, FaultWindow, LiveEvent, RunRecording, RunUpdate, RunView, SagaStep, SagaType, Scenario } from './lab-types';
+import { FaultUpdate, FaultWindow, GateTally, GateUpdate, LiveEvent, RunRecording, RunUpdate, RunView, SagaStep, SagaType, Scenario } from './lab-types';
 import { narrate } from './narration';
 
 /** A step as the UI plays it: with the real time since the saga's first step. */
@@ -34,6 +34,8 @@ export class SagaLab {
   readonly result = signal<RunView | null>(null);
   /** Faults active right now, by link. The world draws them (mud, fence, rain). */
   readonly faults = signal<FaultUpdate[]>([]);
+  /** Rush hour (ADR 0014): what the gateway answered so far; null outside a rush. */
+  readonly gate = signal<GateTally | null>(null);
   readonly busy = computed(() => {
     const status = this.run()?.status;
     return status === 'QUEUED' || status === 'RUNNING';
@@ -46,6 +48,9 @@ export class SagaLab {
    */
   private readonly pendingFaults: { fault: FaultUpdate; at: number }[] = [];
   private readonly listeners: ((step: PlayedStep) => void)[] = [];
+  private readonly gateListeners: ((update: GateUpdate) => void)[] = [];
+  /** The latest steps of sagas nobody follows, so the lab's run can be followed after its steps arrived. */
+  private readonly unfollowed = new Map<string, SagaStep[]>();
   private readonly sagaTypes = new Map<string, SagaType>();
   private pendingResult: RunView | null = null;
   /** Replay only: when the recorded run's network faults were active. */
@@ -75,6 +80,7 @@ export class SagaLab {
   async start(scenario: Scenario, sagaType: SagaType): Promise<void> {
     this.mode.set('live');
     this.result.set(null);
+    this.gate.set(null);
     this.message.set(`Starting ${sagaType.toUpperCase()}: ${scenario.replaceAll('_', ' ').toLowerCase()}…`);
     try {
       await this.api.startRun(scenario, sagaType);
@@ -101,6 +107,12 @@ export class SagaLab {
   onPlayed(listener: (step: PlayedStep) => void): () => void {
     this.listeners.push(listener);
     return () => this.listeners.splice(this.listeners.indexOf(listener), 1);
+  }
+
+  /** The world draws every answer of the gate as it comes (rush hour); returns the unsubscribe function. */
+  onGate(listener: (update: GateUpdate) => void): () => void {
+    this.gateListeners.push(listener);
+    return () => this.gateListeners.splice(this.gateListeners.indexOf(listener), 1);
   }
 
   /** Visible for tests: one beat of the playback. */
@@ -133,8 +145,25 @@ export class SagaLab {
       const step = event.step;
       if (step.sagaType) this.sagaTypes.set(step.sagaId, step.sagaType as SagaType);
       // A new saga starts with its hold: follow the newest one.
-      if (step.step === 'HOLD_SLOT' && step.sagaId !== this.followed()) this.follow(step.sagaId);
+      // While a run is going, its booking is the one to follow; otherwise the newest saga.
+      const runsSaga = this.run()?.status === 'RUNNING' && this.run()?.bookingId === this.followed();
+      if (step.step === 'HOLD_SLOT' && step.sagaId !== this.followed() && !runsSaga) this.follow(step.sagaId);
       if (step.sagaId === this.followed()) this.enqueue(step);
+      else this.remember(step);
+    }
+    if (event.type === 'gate' && event.gate) {
+      const update = event.gate;
+      const tally = this.gate() ?? { passed: 0, taken: 0, turnedBack: 0 };
+      this.gate.set({
+        passed: tally.passed + (update.status === 201 || update.status === 202 || update.status === 504 ? 1 : 0),
+        taken: tally.taken + (update.status === 409 ? 1 : 0),
+        turnedBack: tally.turnedBack + (update.status === 429 ? 1 : 0),
+      });
+      const now = this.gate()!;
+      this.message.set(
+        `Rush hour! ${now.passed} groups got a court, ${now.taken} found theirs taken, ${now.turnedBack} were turned back at the gate.`,
+      );
+      this.gateListeners.forEach((listener) => listener(update));
     }
     if (event.type === 'fault' && event.fault) {
       const at = Date.parse(event.at);
@@ -146,6 +175,12 @@ export class SagaLab {
     }
     if (event.type === 'run' && event.run) {
       this.run.set(event.run);
+      // In a rush several sagas start at once; the run says which one it follows.
+      const saga = event.run.bookingId;
+      if (event.run.status === 'RUNNING' && saga && saga !== this.followed()) {
+        this.follow(saga);
+        (this.unfollowed.get(saga) ?? []).forEach((s) => this.enqueue(s));
+      }
       if (event.run.status === 'FINISHED' || event.run.status === 'ABORTED') {
         void this.api.recording(event.run.runId).then((recording) => (this.pendingResult = recording.run));
       }
@@ -163,6 +198,11 @@ export class SagaLab {
     while (this.pendingFaults.length && this.pendingFaults[0].at <= until) {
       this.applyFault(this.pendingFaults.shift()!.fault);
     }
+  }
+
+  private remember(step: SagaStep): void {
+    this.unfollowed.set(step.sagaId, [...(this.unfollowed.get(step.sagaId) ?? []), step]);
+    if (this.unfollowed.size > 50) this.unfollowed.delete(this.unfollowed.keys().next().value!);
   }
 
   private follow(sagaId: string): void {

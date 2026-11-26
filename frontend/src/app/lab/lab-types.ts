@@ -31,6 +31,7 @@ export const SCENARIOS = [
   { id: 'MUDDY_ROAD', label: 'Muddy road to the bank' },
   { id: 'BANK_UNREACHABLE', label: 'Bank cut off for 4 s' },
   { id: 'RAIN', label: 'Rain after booking' },
+  { id: 'RUSH_HOUR', label: 'Rush hour: 12 groups, 4 courts' },
 ] as const;
 export type Scenario = (typeof SCENARIOS)[number]['id'];
 
@@ -84,12 +85,30 @@ export interface FaultUpdate {
   active: boolean;
 }
 
+/**
+ * The gateway answered one booking attempt in a rush (ADR 0014): 201/202 the group got the court, 409 it was taken,
+ * 429 the gate turned the player back.
+ */
+export interface GateUpdate {
+  playerId: string;
+  courtId: string;
+  status: number;
+}
+
 export interface LiveEvent {
-  type: 'step' | 'run' | 'fault' | 'heartbeat';
+  type: 'step' | 'run' | 'fault' | 'gate' | 'heartbeat';
   step: SagaStep | null;
   run: RunUpdate | null;
   fault: FaultUpdate | null;
+  gate?: GateUpdate | null;
   at: string;
+}
+
+/** What the gate answered so far in a rush. */
+export interface GateTally {
+  passed: number;
+  taken: number;
+  turnedBack: number;
 }
 
 export interface Invariant {

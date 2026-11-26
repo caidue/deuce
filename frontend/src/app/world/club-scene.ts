@@ -1,6 +1,6 @@
 import * as Phaser from 'phaser';
 import type { PlayedStep } from '../lab/saga-lab';
-import { saga, type FaultUpdate } from '../lab/lab-types';
+import { saga, type FaultUpdate, type GateTally, type GateUpdate } from '../lab/lab-types';
 import { PALETTE } from '../theme/palette';
 import { BUILDINGS, DOORS, PATH_ROW, Place, TILE, groundLayer, objectLayer } from './club-map';
 
@@ -8,10 +8,13 @@ const ASSETS = 'assets/pixel/placeholder';
 /** Character frames in Kenney Tiny Dungeon used as placeholder tennis players and the umpire. */
 const PLAYER_FRAMES = [85, 88, 98, 99];
 const UMPIRE_FRAME = 100;
+const GATEKEEPER_FRAME = 97;
 
 const PATH_Y = PATH_ROW * TILE + TILE / 2;
 const DOOR_Y = PATH_Y - TILE;
 const doorX = (place: Place) => DOORS[place] * TILE + TILE / 2;
+/** The club's entrance (the gateway, ADR 0014): players come in from the left through it. */
+const GATE_X = 18;
 
 /** Court rectangles in world pixels. Court 1 is the one the lab books. */
 const COURTS = [
@@ -43,6 +46,10 @@ export class ClubScene extends Phaser.Scene {
   private players: Phaser.GameObjects.Sprite[] = [];
   private lastPlace: Place = 'booking';
   private faultLayer?: Phaser.GameObjects.Container;
+  private gateTally?: Phaser.GameObjects.Text;
+  /** Answers of the gate waiting to be shown; a rush answers dozens at once, the scene lets them out one by one. */
+  private readonly gateAnswers: number[] = [];
+  private readonly gateBubbles = new Set<Phaser.GameObjects.Text>();
   /** Set by RAIN_OUT: from then on booking-service and its events drive the steps, not the saga. */
   private afterRain = false;
 
@@ -66,6 +73,8 @@ export class ClubScene extends Phaser.Scene {
     COURTS.forEach((c) => this.drawCourt(c));
     this.drawScoreboard();
     this.drawUmpire();
+    this.drawGate();
+    this.time.addEvent({ delay: 100, loop: true, callback: () => this.nextGateAnswer() });
     this.players = PLAYER_FRAMES.map((frame) => this.add.sprite(-TILE, PATH_Y, 'chars', frame));
     this.onReady(this);
   }
@@ -172,9 +181,40 @@ export class ClubScene extends Phaser.Scene {
     return sagaType === 'epic';
   }
 
+  /** One answer of the gateway in a rush: queued, then shown as a bubble at the gate. */
+  gate(update: GateUpdate): void {
+    this.gateAnswers.push(update.status);
+  }
+
+  /** The rush's running count above the gate, or nothing outside a rush. */
+  showGateTally(tally: GateTally | null): void {
+    this.gateTally?.setText(tally ? `✓${tally.passed} ✗${tally.taken} !${tally.turnedBack}` : '');
+  }
+
+  private nextGateAnswer(): void {
+    const status = this.gateAnswers.shift();
+    if (status === undefined) return;
+    const passed = status === 201 || status === 202 || status === 504;
+    const [symbol, colour] = passed ? ['✓', PALETTE.ok] : status === 409 ? ['✗', PALETTE.paper] : ['!', PALETTE.fail];
+    const bubble = this.label(GATE_X - 3 + Phaser.Math.Between(-10, 10), PATH_Y - 26, symbol, colour);
+    this.gateBubbles.add(bubble);
+    this.tweens.add({
+      targets: bubble,
+      y: bubble.y - 12,
+      alpha: 0,
+      duration: 500,
+      onComplete: () => {
+        this.gateBubbles.delete(bubble);
+        bubble.destroy();
+      },
+    });
+  }
+
   /** Back to the empty club, e.g. before a replay. */
   reset(): void {
     this.tweens.killAll();
+    this.gateBubbles.forEach((bubble) => bubble.destroy());   // their fade was just killed
+    this.gateBubbles.clear();
     this.players.forEach((p) => p.setPosition(-TILE, PATH_Y).setAlpha(1));
     this.scoreboard?.setText('C1 free').setColor(hex(PALETTE.grass));
     this.lastPlace = 'booking';
@@ -351,6 +391,15 @@ export class ClubScene extends Phaser.Scene {
     this.label(x + 5, y + 14, 'C2 free', PALETTE.grass);
     const title = this.label(x, y - 12, 'Redis');
     this.add.rectangle(x - 2, y - 11, title.width + 4, 12, PALETTE.paper).setOrigin(0).setDepth(1);
+  }
+
+  /** Two posts across the path and the gatekeeper beside them. */
+  private drawGate(): void {
+    const wood = 0x6b4a2b;
+    this.add.rectangle(GATE_X - 1, PATH_Y - TILE / 2 - 4, 3, 8, wood).setOrigin(0);
+    this.add.rectangle(GATE_X - 1, PATH_Y + TILE / 2 - 4, 3, 8, wood).setOrigin(0);
+    this.add.sprite(GATE_X + 10, PATH_Y - TILE + 2, 'chars', GATEKEEPER_FRAME);
+    this.gateTally = this.label(1, PATH_Y + 10, '');
   }
 
   private drawUmpire(): void {

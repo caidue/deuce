@@ -32,16 +32,22 @@ export class ClubWorld implements OnDestroy {
 
   constructor() {
     effect(() => this.scene()?.showFaults(this.lab.faults()));
+    effect(() => this.scene()?.showGateTally(this.lab.gate()));
     afterNextRender(async () => {
       // Text in the scene uses the pixel font, so wait until it is available.
       await document.fonts.load('16px "Kenney Pixel"');
       if (this.destroyed) return;
       const scene = new ClubScene((ready) => {
         this.scene.set(ready);
-        this.stopListening = this.lab.onPlayed((played) => {
+        const stopPlaying = this.lab.onPlayed((played) => {
           if (played.step.step === 'HOLD_SLOT') ready.reset();
           ready.play(played);
         });
+        const stopGate = this.lab.onGate((update) => ready.gate(update));
+        this.stopListening = () => {
+          stopPlaying();
+          stopGate();
+        };
       });
       this.game = new Phaser.Game({
         type: Phaser.AUTO,
