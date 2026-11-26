@@ -262,6 +262,34 @@ operations:
       $ref: '#/channels/bookingEvents'
     messages:
       - $ref: '#/channels/bookingEvents/messages/DoublesBookingCancelled'
+  notifyRainedOut:
+    action: receive
+    summary: notification-service (group notification-service.rained-out) tells the players that rain hit their booking and they wait for an indoor court
+    channel:
+      $ref: '#/channels/bookingEvents'
+    messages:
+      - $ref: '#/channels/bookingEvents/messages/BookingRainedOut'
+  notifyMovedIndoors:
+    action: receive
+    summary: notification-service (group notification-service.moved-indoors) tells the players their booking moved indoors
+    channel:
+      $ref: '#/channels/bookingEvents'
+    messages:
+      - $ref: '#/channels/bookingEvents/messages/BookingMovedIndoors'
+  notifyDoublesCancelled:
+    action: receive
+    summary: notification-service (group notification-service.doubles-cancelled) tells the players a doubles booking is cancelled (and refunded, after rain)
+    channel:
+      $ref: '#/channels/bookingEvents'
+    messages:
+      - $ref: '#/channels/bookingEvents/messages/DoublesBookingCancelled'
+  notifyCancelled:
+    action: receive
+    summary: notification-service (group notification-service.cancelled) tells the player a singles booking is cancelled
+    channel:
+      $ref: '#/channels/bookingEvents'
+    messages:
+      - $ref: '#/channels/bookingEvents/messages/BookingCancelled'
   reportSagaSteps:
     action: send
     summary: booking-, player- and payment-service through libs/saga-telemetry, after their transaction commits

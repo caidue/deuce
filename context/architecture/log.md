@@ -2,6 +2,8 @@
 
 ## 2026-11-27
 
+**Updated** service landscape: notification-service also tells players about cancellations and rain.
+
 **Updated** service landscape: weather-service (rain, ADR 0013).
 
 ## 2026-11-26

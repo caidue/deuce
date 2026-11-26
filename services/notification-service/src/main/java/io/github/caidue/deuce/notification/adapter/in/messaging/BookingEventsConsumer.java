@@ -8,14 +8,12 @@ import io.github.caidue.deuce.notification.application.command.NotifyCourtHeldCo
 import io.github.caidue.deuce.notification.application.command.NotifyCourtHeldUseCase;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.transaction.Transactional;
-import java.nio.charset.StandardCharsets;
 import org.apache.kafka.clients.consumer.ConsumerRecord;
-import org.apache.kafka.common.header.Header;
 import org.eclipse.microprofile.reactive.messaging.Incoming;
 import org.jboss.logging.Logger;
 
 /**
- * Consumes booking.events. Handles BookingHeld.v1 and ignores every other event type (tolerant reader).
+ * Consumes booking.events for holds. Handles BookingHeld.v1 and ignores every other event type (tolerant reader).
  * Delivery is at least once; the inbox makes processing exactly once.
  */
 @ApplicationScoped
@@ -38,10 +36,10 @@ public class BookingEventsConsumer {
     @Incoming("booking-events")
     @Transactional
     public void onBookingEvent(ConsumerRecord<String, String> record) throws JsonProcessingException {
-        if (!HANDLED_TYPE.equals(header(record, "eventType"))) {
+        if (!HANDLED_TYPE.equals(EventHeaders.header(record, "eventType"))) {
             return;
         }
-        String eventId = header(record, "id");
+        String eventId = EventHeaders.header(record, "id");
         if (!inbox.firstDelivery(eventId, CONSUMER)) {
             LOG.infof("Skipping duplicate delivery of event %s", eventId);
             return;
@@ -51,8 +49,4 @@ public class BookingEventsConsumer {
                 event.getCourtId(), event.getStartsAt(), event.getHoldExpiresAt()));
     }
 
-    private static String header(ConsumerRecord<String, String> record, String name) {
-        Header header = record.headers().lastHeader(name);
-        return header == null ? null : new String(header.value(), StandardCharsets.UTF_8);
-    }
 }
