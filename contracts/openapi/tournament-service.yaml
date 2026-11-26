@@ -1,0 +1,185 @@
+openapi: 3.0.3
+info:
+  title: tournament-service
+  version: 1.0.0
+  description: Club tournaments and their entry lists (ADR 0017). Entries are ranked by rating, then by entry order; the best drawSize entries are in the draw, the rest wait in order. Consumers - clients through the gateway, tests.
+servers:
+  - url: http://localhost:8108
+paths:
+  /tournaments:
+    post:
+      operationId: createTournament
+      tags: [Tournaments]
+      description: Announces a tournament (admin and tests).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/TournamentAnnouncement'}
+      responses:
+        '200':
+          description: Announced
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Tournament'}
+        '400':
+          description: Invalid announcement (type INVALID_TOURNAMENT)
+          content:
+            application/problem+json:
+              schema: {$ref: '#/components/schemas/Problem'}
+    get:
+      operationId: listTournaments
+      tags: [Tournaments]
+      responses:
+        '200':
+          description: Tournaments, the next one first
+          content:
+            application/json:
+              schema:
+                type: array
+                items: {$ref: '#/components/schemas/Tournament'}
+  /tournaments/{tournamentId}:
+    parameters:
+      - {name: tournamentId, in: path, required: true, schema: {type: string, format: uuid}}
+    get:
+      operationId: getEntryList
+      tags: [Tournaments]
+      responses:
+        '200':
+          description: The tournament with its draw and waitlist
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/EntryList'}
+        '404':
+          description: No such tournament (type TOURNAMENT_NOT_FOUND)
+          content:
+            application/problem+json:
+              schema: {$ref: '#/components/schemas/Problem'}
+  /tournaments/{tournamentId}/entries:
+    parameters:
+      - {name: tournamentId, in: path, required: true, schema: {type: string, format: uuid}}
+    post:
+      operationId: enterTournament
+      tags: [Entries]
+      description: A member enters. A stronger entrant can move the weakest player of a full draw to the waitlist.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/EntryRequest'}
+      responses:
+        '200':
+          description: Entered, in the draw or on the waitlist
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Entry'}
+        '403':
+          description: Only members enter tournaments (type NOT_A_MEMBER)
+          content:
+            application/problem+json:
+              schema: {$ref: '#/components/schemas/Problem'}
+        '404':
+          description: No such tournament or player (type TOURNAMENT_NOT_FOUND or PLAYER_NOT_FOUND)
+          content:
+            application/problem+json:
+              schema: {$ref: '#/components/schemas/Problem'}
+        '409':
+          description: Entries are closed, or the player has entered already (type ENTRIES_CLOSED or ALREADY_ENTERED)
+          content:
+            application/problem+json:
+              schema: {$ref: '#/components/schemas/Problem'}
+  /tournaments/{tournamentId}/entries/{playerId}:
+    parameters:
+      - {name: tournamentId, in: path, required: true, schema: {type: string, format: uuid}}
+      - {name: playerId, in: path, required: true, schema: {type: string}}
+    get:
+      operationId: getEntry
+      tags: [Entries]
+      responses:
+        '200':
+          description: Where the player stands
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Entry'}
+        '404':
+          description: The player has not entered (type NOT_ENTERED or TOURNAMENT_NOT_FOUND)
+          content:
+            application/problem+json:
+              schema: {$ref: '#/components/schemas/Problem'}
+  /tournaments/{tournamentId}/entries/{playerId}/withdrawal:
+    parameters:
+      - {name: tournamentId, in: path, required: true, schema: {type: string, format: uuid}}
+      - {name: playerId, in: path, required: true, schema: {type: string}}
+    post:
+      operationId: withdrawEntry
+      tags: [Entries]
+      description: The player withdraws until the tournament starts, also after entries closed. The first on the waitlist moves into the draw.
+      responses:
+        '200':
+          description: Withdrawn
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Entry'}
+        '404':
+          description: The player has not entered (type NOT_ENTERED or TOURNAMENT_NOT_FOUND)
+          content:
+            application/problem+json:
+              schema: {$ref: '#/components/schemas/Problem'}
+        '409':
+          description: The tournament has started (type TOURNAMENT_STARTED)
+          content:
+            application/problem+json:
+              schema: {$ref: '#/components/schemas/Problem'}
+components:
+  schemas:
+    TournamentAnnouncement:
+      type: object
+      required: [name, startsAt, drawSize, entriesCloseAt]
+      properties:
+        name: {type: string, minLength: 1}
+        startsAt: {type: string, format: date-time}
+        drawSize: {type: integer, minimum: 2, maximum: 128}
+        entriesCloseAt: {type: string, format: date-time, description: Before startsAt}
+    Tournament:
+      type: object
+      required: [id, name, startsAt, drawSize, entriesCloseAt, entries]
+      properties:
+        id: {type: string, format: uuid}
+        name: {type: string}
+        startsAt: {type: string, format: date-time}
+        drawSize: {type: integer}
+        entriesCloseAt: {type: string, format: date-time}
+        entries: {type: integer, description: Players entered and not withdrawn}
+    EntryList:
+      type: object
+      required: [tournament, draw, waitlist]
+      properties:
+        tournament: {$ref: '#/components/schemas/Tournament'}
+        draw:
+          type: array
+          items: {$ref: '#/components/schemas/Entry'}
+        waitlist:
+          type: array
+          items: {$ref: '#/components/schemas/Entry'}
+    EntryRequest:
+      type: object
+      required: [playerId]
+      properties:
+        playerId: {type: string, minLength: 1}
+    Entry:
+      type: object
+      required: [playerId, rating, status]
+      properties:
+        playerId: {type: string}
+        rating: {type: integer, description: The rating when the player entered}
+        status: {type: string, description: 'IN_DRAW, WAITLISTED or WITHDRAWN'}
+        position: {type: integer, description: 'Rank in the draw (1 = strongest), or place on the waitlist (1 = next to move up). Absent when withdrawn'}
+    Problem:
+      type: object
+      description: RFC 9457 problem details. type is a stable machine-readable code.
+      required: [type, status]
+      properties:
+        type: {type: string}
+        title: {type: string}
+        status: {type: integer}
+        detail: {type: string}

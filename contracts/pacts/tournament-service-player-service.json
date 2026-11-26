@@ -1,0 +1,74 @@
+{
+  "consumer": {
+    "name": "tournament-service"
+  },
+  "interactions": [
+    {
+      "description": "a request for a rated member",
+      "providerStates": [
+        {
+          "name": "player pact-rated is a member with rating 1840"
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "path": "/players/pact-rated"
+      },
+      "response": {
+        "body": {
+          "id": "pact-rated",
+          "membership": "MEMBER",
+          "rating": 1840
+        },
+        "headers": {
+          "Content-Type": "application/json"
+        },
+        "matchingRules": {
+          "body": {
+            "$.rating": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "integer"
+                }
+              ]
+            }
+          }
+        },
+        "status": 200
+      }
+    },
+    {
+      "description": "a request for an unknown player",
+      "providerStates": [
+        {
+          "name": "there is no player pact-nobody"
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "path": "/players/pact-nobody"
+      },
+      "response": {
+        "body": {
+          "type": "PLAYER_NOT_FOUND"
+        },
+        "headers": {
+          "Content-Type": "application/problem+json"
+        },
+        "status": 404
+      }
+    }
+  ],
+  "metadata": {
+    "pact-jvm": {
+      "version": "4.7.7"
+    },
+    "pactSpecification": {
+      "version": "3.0.0"
+    }
+  },
+  "provider": {
+    "name": "player-service"
+  }
+}

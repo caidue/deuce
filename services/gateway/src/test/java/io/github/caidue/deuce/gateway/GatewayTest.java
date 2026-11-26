@@ -26,6 +26,7 @@ class GatewayTest {
                 .post("/doubles-bookings").then().statusCode(202)
                 .body("player", equalTo("ana")).body("body", equalTo("{\"courtId\":\"clay-1\"}"));
         given().get("/lab/runs").then().statusCode(200).body("path", equalTo("/lab/runs"));
+        given().get("/tournaments").then().statusCode(200).body("path", equalTo("/tournaments"));
     }
 
     @Test

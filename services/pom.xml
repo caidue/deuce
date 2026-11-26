@@ -24,6 +24,7 @@
         <module>saga-orchestrator</module>
         <module>notification-service</module>
         <module>weather-service</module>
+        <module>tournament-service</module>
         <module>lab-service</module>
     </modules>
 

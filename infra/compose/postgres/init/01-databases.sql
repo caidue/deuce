@@ -8,7 +8,7 @@ DO $$
 DECLARE
     service text;
 BEGIN
-    FOREACH service IN ARRAY ARRAY['booking', 'player', 'payment', 'notification', 'lab', 'weather'] LOOP
+    FOREACH service IN ARRAY ARRAY['booking', 'player', 'payment', 'notification', 'lab', 'weather', 'tournament'] LOOP
         IF NOT EXISTS (SELECT FROM pg_roles WHERE rolname = service || '_app') THEN
             EXECUTE format('CREATE ROLE %I LOGIN PASSWORD %L', service || '_app', service || '_app');
         END IF;
@@ -17,13 +17,13 @@ END
 $$;
 
 SELECT format('CREATE DATABASE %I OWNER %I', service, service || '_app')
-FROM unnest(ARRAY['booking', 'player', 'payment', 'notification', 'lab', 'weather']) AS service
+FROM unnest(ARRAY['booking', 'player', 'payment', 'notification', 'lab', 'weather', 'tournament']) AS service
 WHERE NOT EXISTS (SELECT FROM pg_database WHERE datname = service)
 \gexec
 
 SELECT format('ALTER DATABASE %I OWNER TO %I', service, service || '_app'),
        format('REVOKE ALL ON DATABASE %I FROM PUBLIC', service)
-FROM unnest(ARRAY['booking', 'player', 'payment', 'notification', 'lab', 'weather']) AS service
+FROM unnest(ARRAY['booking', 'player', 'payment', 'notification', 'lab', 'weather', 'tournament']) AS service
 \gexec
 
 -- No service needs the maintenance database either.
@@ -39,7 +39,7 @@ BEGIN
 END
 $$;
 
-GRANT CONNECT ON DATABASE booking, player, payment, weather TO debezium;
+GRANT CONNECT ON DATABASE booking, player, payment, weather, tournament TO debezium;
 
 -- Schema registry (ADR 0016): Apicurio keeps every registered contract version here, so the history it checks
 -- compatibility against survives restarts. Its own login and database, like a service.

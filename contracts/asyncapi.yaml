@@ -88,6 +88,12 @@ channels:
     messages:
       RainStarted:
         $ref: '#/components/messages/RainStarted'
+  tournamentEvents:
+    address: tournament.events
+    description: Tournament entry lists (ADR 0017). Key = tournament id, so one tournament's changes stay in order.
+    messages:
+      TournamentEntryChanged:
+        $ref: '#/components/messages/TournamentEntryChanged'
   labSagaSteps:
     address: lab.saga-steps
     description: Saga steps reported by the participants, for the lab and the UI. Key = saga id. Owned by lab-service, written by booking-, player- and payment-service.
@@ -241,6 +247,18 @@ operations:
     summary: weather-service (via outbox and Debezium)
     channel:
       $ref: '#/channels/weatherEvents'
+  publishTournamentEvents:
+    action: send
+    summary: tournament-service (via outbox and Debezium)
+    channel:
+      $ref: '#/channels/tournamentEvents'
+  notifyTournamentEntry:
+    action: receive
+    summary: notification-service (group notification-service.tournament-entry) tells the player where they stand on the entry list
+    channel:
+      $ref: '#/channels/tournamentEvents'
+    messages:
+      - $ref: '#/channels/tournamentEvents/messages/TournamentEntryChanged'
   rainOut:
     action: receive
     summary: booking-service (group booking-service.rain-out) rains out the outdoor bookings in the window and puts them on the indoor waitlist
@@ -423,6 +441,12 @@ components:
         $ref: '#/components/schemas/OutboxHeaders'
       payload:
         $ref: './events/weather/rain-started.v1.json'
+    TournamentEntryChanged:
+      name: TournamentEntryChanged.v1
+      headers:
+        $ref: '#/components/schemas/OutboxHeaders'
+      payload:
+        $ref: './events/tournament/tournament-entry-changed.v1.json'
     SagaStep:
       name: SagaStep.v1
       payload:

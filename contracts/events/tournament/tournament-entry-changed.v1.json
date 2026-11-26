@@ -1,0 +1,22 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "urn:deuce:events:tournament:TournamentEntryChanged:v1",
+  "title": "TournamentEntryChanged v1",
+  "description": "A player's place on a tournament's entry list changed (ADR 0017): they entered, a stronger entrant moved them to the waitlist, a withdrawal moved them up into the draw, or they withdrew. One event per player whose status changed; places that only shift on the waitlist are not announced.",
+  "type": "object",
+  "additionalProperties": true,
+  "required": ["tournamentId", "tournamentName", "playerId", "status", "reason", "occurredAt"],
+  "properties": {
+    "tournamentId": { "type": "string", "format": "uuid" },
+    "tournamentName": { "type": "string" },
+    "playerId": { "type": "string" },
+    "status": { "type": "string", "enum": ["IN_DRAW", "WAITLISTED", "WITHDRAWN"] },
+    "position": { "type": "integer", "minimum": 1, "description": "Rank in the draw, or place on the waitlist. Absent when withdrawn." },
+    "reason": {
+      "type": "string",
+      "enum": ["ENTERED", "MOVED_TO_WAITLIST", "MOVED_INTO_DRAW", "WITHDRAWN"],
+      "description": "ENTERED: the player's own entry. MOVED_TO_WAITLIST: a stronger entrant took their place in the draw. MOVED_INTO_DRAW: a withdrawal opened a place. WITHDRAWN: the player's own withdrawal."
+    },
+    "occurredAt": { "type": "string", "format": "date-time" }
+  }
+}
