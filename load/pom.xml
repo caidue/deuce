@@ -23,6 +23,8 @@
         <gatling-maven-plugin.version>4.22.3</gatling-maven-plugin.version>
         <!-- Gatling's Netty; the Quarkus BOM in the parent pins an older one (NoClassDefFoundError: IoOps). -->
         <netty.version>4.2.20.Final</netty.version>
+        <!-- -Dsimulation=RushHourSimulation picks another simulation in io.github.caidue.deuce.load -->
+        <simulation>DoublesBookingSimulation</simulation>
     </properties>
 
     <dependencyManagement>
@@ -53,7 +55,7 @@
                 <artifactId>gatling-maven-plugin</artifactId>
                 <version>${gatling-maven-plugin.version}</version>
                 <configuration>
-                    <simulationClass>io.github.caidue.deuce.load.DoublesBookingSimulation</simulationClass>
+                    <simulationClass>io.github.caidue.deuce.load.${simulation}</simulationClass>
                     <runDescription>${saga}</runDescription>
                 </configuration>
             </plugin>
