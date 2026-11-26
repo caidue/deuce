@@ -1,0 +1,65 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "urn:deuce:events:lab:SagaStep:v1",
+  "title": "SagaStep v1",
+  "description": "Telemetry (ADR 0011): a saga participant performed a step or a compensation for the first time. Not a business event: no service acts on it, and it may be lost.",
+  "type": "object",
+  "additionalProperties": true,
+  "required": [
+    "stepId",
+    "sagaId",
+    "service",
+    "step",
+    "compensation",
+    "outcome",
+    "occurredAt"
+  ],
+  "properties": {
+    "stepId": {
+      "type": "string",
+      "format": "uuid",
+      "description": "Unique per report, so the lab can drop a step the producer sent twice."
+    },
+    "sagaId": {
+      "type": "string",
+      "format": "uuid",
+      "description": "The doubles booking id, which names the saga."
+    },
+    "sagaType": {
+      "type": "string",
+      "description": "Saga variant, when the reporting service knows it (booking-service always does)."
+    },
+    "service": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Reporting service, e.g. payment-service."
+    },
+    "step": {
+      "type": "string",
+      "enum": ["HOLD_SLOT", "RESERVE_QUOTA", "CHARGE_SHARE", "CONFIRM_BOOKING", "FAIL_BOOKING", "RELEASE_QUOTA", "REFUND_SHARE"]
+    },
+    "compensation": {
+      "type": "boolean",
+      "description": "True for steps that undo an earlier one: FAIL_BOOKING, RELEASE_QUOTA, REFUND_SHARE."
+    },
+    "outcome": {
+      "type": "string",
+      "enum": ["DONE", "REJECTED"]
+    },
+    "reason": {
+      "type": "string",
+      "description": "Why the step was rejected, or why a compensation ran (e.g. PAYMENT_DECLINED)."
+    },
+    "playerId": {
+      "type": "string"
+    },
+    "amountCents": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "occurredAt": {
+      "type": "string",
+      "format": "date-time"
+    }
+  }
+}

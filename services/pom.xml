@@ -101,6 +101,7 @@
                                     <includes>
                                         <include>io.github.caidue.deuce.libs:test-support:*:jar:test</include>
                                         <include>io.github.caidue.deuce.libs:inbox:*:jar:compile</include>
+                                        <include>io.github.caidue.deuce.libs:saga-telemetry:*:jar:compile</include>
                                     </includes>
                                     <message>Only allowlisted shared libraries in their fixed scope (ADR 0008). Shared domain code is not allowed.</message>
                                 </bannedDependencies>

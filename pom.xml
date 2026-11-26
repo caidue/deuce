@@ -107,6 +107,11 @@
                 <artifactId>inbox</artifactId>
                 <version>${project.version}</version>
             </dependency>
+            <dependency>
+                <groupId>io.github.caidue.deuce.libs</groupId>
+                <artifactId>saga-telemetry</artifactId>
+                <version>${project.version}</version>
+            </dependency>
         </dependencies>
     </dependencyManagement>
 
