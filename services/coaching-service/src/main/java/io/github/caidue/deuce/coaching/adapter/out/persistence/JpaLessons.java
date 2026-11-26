@@ -60,7 +60,7 @@ class JpaLessons implements Lessons {
 
     private static Lesson toDomain(LessonEntity e) {
         return Lesson.restore(e.id, e.coachId, e.playerId, e.courtId, e.startsAt, e.priceCents, e.courtFeeCents,
-                LessonStatus.valueOf(e.status), e.bookingId, e.failureReason, e.cancelledAt);
+                LessonStatus.valueOf(e.status), e.bookingId, e.failureReason, e.cancelledAt, e.cancellationFeeCents);
     }
 
     @Override
@@ -84,5 +84,6 @@ class JpaLessons implements Lessons {
         entity.bookingId = lesson.bookingId();
         entity.failureReason = lesson.failureReason();
         entity.cancelledAt = lesson.cancelledAt();
+        entity.cancellationFeeCents = lesson.cancellationFeeCents();
     }
 }

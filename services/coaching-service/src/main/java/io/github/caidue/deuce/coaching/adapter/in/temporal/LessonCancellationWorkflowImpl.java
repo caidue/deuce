@@ -37,8 +37,8 @@ public class LessonCancellationWorkflowImpl implements LessonCancellationWorkflo
         }
 
         @Override
-        public void refundPlayer(UUID lessonId, UUID bookingId) {
-            steps.refundPlayer(lessonId, bookingId);
+        public void refundPlayer(UUID lessonId, UUID bookingId, long refundCents) {
+            steps.refundPlayer(lessonId, bookingId, refundCents);
         }
 
         @Override

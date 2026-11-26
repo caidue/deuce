@@ -105,8 +105,8 @@ public class LessonActivitiesImpl implements LessonActivities {
     }
 
     @Override
-    public void refundPlayer(UUID lessonId, UUID bookingId) {
-        refund.handle(new RefundLessonCommand(lessonId, bookingId));
+    public void refundPlayer(UUID lessonId, UUID bookingId, long refundCents) {
+        refund.handle(new RefundLessonCommand(lessonId, bookingId, refundCents));
     }
 
     @Override

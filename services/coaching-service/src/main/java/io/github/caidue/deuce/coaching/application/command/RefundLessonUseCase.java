@@ -7,7 +7,10 @@ import io.github.caidue.deuce.coaching.domain.Lesson;
 import jakarta.enterprise.context.ApplicationScoped;
 import java.time.Clock;
 
-/** Cancellation step: the player gets the lesson's price back at once (ADR 0021); refunding twice refunds nothing more. */
+/**
+ * Cancellation step: the player gets the price back at once, less the court fee if late (ADR 0021, ADR 0022);
+ * refunding twice refunds nothing more.
+ */
 @ApplicationScoped
 public class RefundLessonUseCase {
 
@@ -24,9 +27,9 @@ public class RefundLessonUseCase {
     }
 
     public void handle(RefundLessonCommand command) {
-        payments.refund(command.bookingId());
+        payments.refund(command.bookingId(), command.refundCents());
         Lesson lesson = store.current(command.lessonId());
         sagaSteps.record(Report.done(command.lessonId(), SagaStepLog.Step.REFUND_LESSON, clock.instant())
-                .because("CANCELLED_BY_PLAYER").player(lesson.playerId(), lesson.priceCents()));
+                .because("CANCELLED_BY_PLAYER").player(lesson.playerId(), command.refundCents()));
     }
 }

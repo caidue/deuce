@@ -14,7 +14,10 @@ import java.util.UUID;
 public final class Lesson {
 
     public static final Duration LENGTH = Duration.ofHours(1);
-    /** A lesson can be cancelled until this long before it starts (ADR 0021). */
+    /**
+     * A lesson can be cancelled free of charge until this long before it starts (ADR 0021); later, until it starts, the
+     * club keeps its court fee (ADR 0022).
+     */
     public static final Duration CANCELLATION_DEADLINE = Duration.ofHours(24);
     public static final String CLUB = "club";
 
@@ -29,6 +32,7 @@ public final class Lesson {
     private UUID bookingId;
     private String failureReason;
     private Instant cancelledAt;
+    private long cancellationFeeCents;
 
     private Lesson(UUID id, String coachId, String playerId, String courtId, Instant startsAt, long priceCents,
                    long courtFeeCents, LessonStatus status, UUID bookingId, String failureReason) {
@@ -66,9 +70,17 @@ public final class Lesson {
     public static Lesson restore(UUID id, String coachId, String playerId, String courtId, Instant startsAt,
                                  long priceCents, long courtFeeCents, LessonStatus status, UUID bookingId,
                                  String failureReason, Instant cancelledAt) {
+        return restore(id, coachId, playerId, courtId, startsAt, priceCents, courtFeeCents, status, bookingId,
+                failureReason, cancelledAt, 0);
+    }
+
+    public static Lesson restore(UUID id, String coachId, String playerId, String courtId, Instant startsAt,
+                                 long priceCents, long courtFeeCents, LessonStatus status, UUID bookingId,
+                                 String failureReason, Instant cancelledAt, long cancellationFeeCents) {
         Lesson lesson = new Lesson(id, coachId, playerId, courtId, startsAt, priceCents, courtFeeCents, status,
                 bookingId, failureReason);
         lesson.cancelledAt = cancelledAt;
+        lesson.cancellationFeeCents = cancellationFeeCents;
         return lesson;
     }
 
@@ -121,9 +133,10 @@ public final class Lesson {
     }
 
     /**
-     * The pivot of the cancellation saga (ADR 0021): the only step of it that may say no. A settled lesson, at least 24
-     * hours ahead. Afterwards the court, the refund and the payouts are only retried. Returns whether this call
-     * cancelled it; cancelling a cancelled lesson again is fine.
+     * The pivot of the cancellation saga (ADR 0021): the only step of it that may say no. A settled lesson, before it
+     * starts; at least 24 hours ahead it is free, later the club keeps its court fee (ADR 0022). Afterwards the court,
+     * the refund and the payouts are only retried. Returns whether this call cancelled it; cancelling a cancelled
+     * lesson again is fine and keeps the fee it was cancelled with.
      */
     public boolean cancel(Instant now) {
         if (status == LessonStatus.CANCELLED || status == LessonStatus.REFUNDED) {
@@ -133,13 +146,30 @@ public final class Lesson {
             throw new LessonRefused(LessonRefused.Reason.LESSON_NOT_SETTLED,
                     "Lesson " + id + " is " + status + "; only a settled lesson can be cancelled");
         }
-        if (now.isAfter(startsAt.minus(CANCELLATION_DEADLINE))) {
-            throw new LessonRefused(LessonRefused.Reason.CANCELLATION_TOO_LATE,
-                    "Lessons can be cancelled until 24 hours before they start");
+        if (!now.isBefore(startsAt)) {
+            throw new LessonRefused(LessonRefused.Reason.CANCELLATION_TOO_LATE, "Lesson " + id + " has started");
         }
+        cancellationFeeCents = now.isAfter(startsAt.minus(CANCELLATION_DEADLINE)) ? courtFeeCents : 0;
         status = LessonStatus.CANCELLED;
         cancelledAt = now;
         return true;
+    }
+
+    /** What the player gets back: the price, less the court fee for a late cancellation (ADR 0022). */
+    public long refundCents() {
+        return priceCents - cancellationFeeCents;
+    }
+
+    /**
+     * The payouts a cancellation takes back: both when it is free; when it is late, only the coach's, because the club
+     * keeps its court fee. What is taken back always equals what is refunded.
+     */
+    public List<PayoutDue> payoutsToTakeBack() {
+        return payouts().stream().filter(p -> cancellationFeeCents == 0 || !CLUB.equals(p.payee())).toList();
+    }
+
+    public long cancellationFeeCents() {
+        return cancellationFeeCents;
     }
 
     /** All money went back: the player is refunded, coach and club gave their payouts back. */

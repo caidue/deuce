@@ -101,7 +101,7 @@ class PaymentsPactTest {
                 .given("booking 5d6e7f80-91a2-4b3c-8d4e-5f6071829304 has a captured charge for pact-learner")
                 .uponReceiving("the refund of a cancelled lesson")
                 .method("POST").path("/refunds").headers(Map.of("Content-Type", "application/json"))
-                .body(new PactDslJsonBody().uuid("bookingId", BOOKING))
+                .body(new PactDslJsonBody().uuid("bookingId", BOOKING).integerType("amountCents", 6000))
                 .willRespondWith().status(200)
                 .body(new PactDslJsonBody().uuid("bookingId", BOOKING).integerType("refundedCharges", 1))
                 .toPact();
@@ -124,7 +124,7 @@ class PaymentsPactTest {
     @Test
     @PactTestFor(pactMethod = "refundsTheLesson")
     void refundsTheLesson() {
-        payments.refund(BOOKING);
+        payments.refund(BOOKING, 6000);
     }
 
     @Test

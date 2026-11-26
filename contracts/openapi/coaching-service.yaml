@@ -1,7 +1,7 @@
 openapi: 3.0.3
 info:
   title: coaching-service
-  version: 1.1.0
+  version: 1.2.0
   description: Coaches and lessons (ADR 0018). Booking a lesson runs a saga - reserve the coach, hold and confirm the court, charge the player (the pivot), then pay the coach and the club. Consumers - clients through the gateway, tests.
 servers:
   - url: http://localhost:8109
@@ -92,7 +92,7 @@ paths:
     post:
       operationId: cancelLesson
       tags: [Lessons]
-      description: The player cancels a settled lesson, at least 24 hours before it starts (ADR 0021). The answer comes once all money went back (REFUNDED), or CANCELLED if that takes longer than the wait; the cancellation goes on. Cancelling again answers the lesson as it is.
+      description: The player cancels a settled lesson before it starts (ADR 0021). Free until 24 hours before; later the club keeps its court fee and the player gets the rest back (ADR 0022). The answer comes once all money went back (REFUNDED), or CANCELLED if that takes longer than the wait; the cancellation goes on. Cancelling again answers the lesson as it is.
       responses:
         '200':
           description: The lesson, CANCELLED or REFUNDED
@@ -105,7 +105,7 @@ paths:
             application/problem+json:
               schema: {$ref: '#/components/schemas/Problem'}
         '409':
-          description: The lesson is not settled, or starts within 24 hours (type LESSON_NOT_SETTLED or CANCELLATION_TOO_LATE)
+          description: The lesson is not settled, or has started (type LESSON_NOT_SETTLED or CANCELLATION_TOO_LATE)
           content:
             application/problem+json:
               schema: {$ref: '#/components/schemas/Problem'}
@@ -147,6 +147,7 @@ components:
         status: {type: string, description: 'PENDING (saga running), BOOKED (paid, payouts running), SETTLED (coach and club paid), FAILED, CANCELLED (money going back) or REFUNDED (ADR 0021)'}
         bookingId: {type: string, format: uuid, description: The court booking at booking-service}
         failureReason: {type: string, description: 'COURT_TAKEN, HOLD_EXPIRED, PAYMENT_DECLINED, RAINING or another booking-service problem type'}
+        cancellationFeeCents: {type: integer, format: int64, description: 'What the club keeps of a lesson cancelled within 24 hours (ADR 0022); 0 otherwise'}
         payouts:
           type: array
           description: Who gets which part of the price

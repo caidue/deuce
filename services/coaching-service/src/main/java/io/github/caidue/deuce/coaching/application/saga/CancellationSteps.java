@@ -12,7 +12,7 @@ public interface CancellationSteps {
 
     void cancelCourt(UUID lessonId, UUID bookingId, String reason);
 
-    void refundPlayer(UUID lessonId, UUID bookingId);
+    void refundPlayer(UUID lessonId, UUID bookingId, long refundCents);
 
     /** Every payout on its own, like the payouts themselves: an unreachable coach does not hold up the club. */
     void reversePayouts(UUID lessonId, List<PayoutDue> payouts);

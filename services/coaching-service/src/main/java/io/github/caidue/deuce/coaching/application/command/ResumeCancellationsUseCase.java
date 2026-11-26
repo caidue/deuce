@@ -34,7 +34,8 @@ public class ResumeCancellationsUseCase {
     public int handle(ResumeCancellationsCommand command) {
         List<Lesson> stuck = lessons.cancelledBefore(clock.instant().minus(GRACE));
         stuck.forEach(lesson -> runner.startCancellation(
-                new CancellationRequest(lesson.id(), lesson.bookingId(), lesson.payouts())));
+                new CancellationRequest(lesson.id(), lesson.bookingId(), lesson.refundCents(),
+                    lesson.payoutsToTakeBack())));
         return stuck.size();
     }
 }

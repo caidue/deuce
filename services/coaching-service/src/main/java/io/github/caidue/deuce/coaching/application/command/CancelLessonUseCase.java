@@ -36,7 +36,8 @@ public class CancelLessonUseCase {
     public Lesson handle(CancelLessonCommand command) {
         Lesson lesson = accepting.accept(command.lessonId(), clock.instant());
         if (lesson.status() == LessonStatus.CANCELLED) {
-            runner.startCancellation(new CancellationRequest(lesson.id(), lesson.bookingId(), lesson.payouts()));
+            runner.startCancellation(new CancellationRequest(lesson.id(), lesson.bookingId(), lesson.refundCents(),
+                    lesson.payoutsToTakeBack()));
         }
         Instant deadline = clock.instant().plus(wait.duration());
         Lesson current = store.current(lesson.id());

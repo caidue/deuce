@@ -95,8 +95,8 @@ public class FakeParticipants implements CourtDesk, PaymentDesk {
     }
 
     @Override
-    public void refund(UUID bookingId) {
-        record(players.get(bookingId), "refund");
+    public void refund(UUID bookingId, long amountCents) {
+        record(players.get(bookingId), "refund " + amountCents);
     }
 
     @Override

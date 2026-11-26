@@ -52,8 +52,8 @@ class RestPaymentDesk implements PaymentDesk {
     }
 
     @Override
-    public void refund(UUID bookingId) {
-        refunds.refund(new RefundRequest().bookingId(bookingId));
+    public void refund(UUID bookingId, long amountCents) {
+        refunds.refund(new RefundRequest().bookingId(bookingId).amountCents(amountCents));
     }
 
     @Override

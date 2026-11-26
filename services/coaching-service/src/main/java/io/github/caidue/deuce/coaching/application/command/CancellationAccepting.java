@@ -39,8 +39,9 @@ public class CancellationAccepting {
         if (lesson.cancel(now)) {
             lessons.save(lesson);
             events.publish(new LessonEvent.Cancelled(lesson, coaches.find(lesson.coachId()).orElseThrow(), now));
-            sagaSteps.record(Report.done(lessonId, SagaStepLog.Step.CANCEL_LESSON, now)
-                    .player(lesson.playerId(), lesson.priceCents()));
+            Report cancelled = Report.done(lessonId, SagaStepLog.Step.CANCEL_LESSON, now)
+                    .player(lesson.playerId(), lesson.refundCents());
+            sagaSteps.record(lesson.cancellationFeeCents() > 0 ? cancelled.because("LATE_CANCELLATION") : cancelled);
         }
         return lesson;
     }

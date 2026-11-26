@@ -5,15 +5,50 @@
   "description": "The player cancelled a settled lesson in time (ADR 0021). This is the pivot of the cancellation saga: from here the court is given back, the player refunded and the payouts taken back from coach and club, all retried until done.",
   "type": "object",
   "additionalProperties": true,
-  "required": ["lessonId", "coachId", "coachName", "playerId", "courtId", "startsAt", "refundCents", "occurredAt"],
+  "required": [
+    "lessonId",
+    "coachId",
+    "coachName",
+    "playerId",
+    "courtId",
+    "startsAt",
+    "refundCents",
+    "occurredAt"
+  ],
   "properties": {
-    "lessonId": { "type": "string", "format": "uuid" },
-    "coachId": { "type": "string" },
-    "coachName": { "type": "string" },
-    "playerId": { "type": "string" },
-    "courtId": { "type": "string" },
-    "startsAt": { "type": "string", "format": "date-time" },
-    "refundCents": { "type": "integer", "minimum": 1, "description": "What the player gets back" },
-    "occurredAt": { "type": "string", "format": "date-time" }
+    "lessonId": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "coachId": {
+      "type": "string"
+    },
+    "coachName": {
+      "type": "string"
+    },
+    "playerId": {
+      "type": "string"
+    },
+    "courtId": {
+      "type": "string"
+    },
+    "startsAt": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "refundCents": {
+      "type": "integer",
+      "minimum": 1,
+      "description": "What the player gets back: the price, less the fee"
+    },
+    "occurredAt": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "feeCents": {
+      "type": "integer",
+      "minimum": 0,
+      "description": "What the club keeps for a late cancellation, within 24 hours of the lesson (ADR 0022); 0 or absent when free"
+    }
   }
 }

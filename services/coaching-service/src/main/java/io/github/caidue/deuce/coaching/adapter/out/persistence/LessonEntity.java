@@ -46,4 +46,7 @@ class LessonEntity {
 
     @Column(name = "cancelled_at")
     Instant cancelledAt;
+
+    @Column(name = "cancellation_fee_cents", nullable = false)
+    long cancellationFeeCents;
 }

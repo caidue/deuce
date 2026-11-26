@@ -29,7 +29,7 @@ public interface LessonActivities {
 
     // The cancellation saga (ADR 0021)
 
-    void refundPlayer(UUID lessonId, UUID bookingId);
+    void refundPlayer(UUID lessonId, UUID bookingId, long refundCents);
 
     void reversePayout(UUID lessonId, PayoutDue payout);
 

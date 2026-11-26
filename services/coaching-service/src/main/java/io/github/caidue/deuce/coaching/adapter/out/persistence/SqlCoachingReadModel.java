@@ -47,7 +47,7 @@ class SqlCoachingReadModel implements CoachingReadModel {
         try (Connection connection = dataSource.getConnection();
                 PreparedStatement select = connection.prepareStatement("""
                         SELECT id, coach_id, player_id, court_id, starts_at, price_cents, court_fee_cents, status,
-                               booking_id, failure_reason
+                               booking_id, failure_reason, cancellation_fee_cents
                         FROM lesson WHERE id = ?
                         """)) {
             select.setObject(1, lessonId);
@@ -59,7 +59,8 @@ class SqlCoachingReadModel implements CoachingReadModel {
                         rows.getString("player_id"), rows.getString("court_id"),
                         rows.getObject("starts_at", OffsetDateTime.class).toInstant(), rows.getLong("price_cents"),
                         rows.getLong("court_fee_cents"), rows.getString("status"),
-                        rows.getObject("booking_id", UUID.class), rows.getString("failure_reason")));
+                        rows.getObject("booking_id", UUID.class), rows.getString("failure_reason"),
+                        rows.getLong("cancellation_fee_cents")));
             }
         } catch (SQLException e) {
             throw new IllegalStateException("Read model query failed", e);

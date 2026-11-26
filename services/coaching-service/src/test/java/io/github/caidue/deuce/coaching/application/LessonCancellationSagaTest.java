@@ -23,8 +23,8 @@ class LessonCancellationSagaTest {
             }
 
             @Override
-            public void refundPlayer(UUID lessonId, UUID bookingId) {
-                calls.add("refund");
+            public void refundPlayer(UUID lessonId, UUID bookingId, long refundCents) {
+                calls.add("refund " + refundCents);
             }
 
             @Override
@@ -39,10 +39,10 @@ class LessonCancellationSagaTest {
         };
 
         var outcome = new LessonCancellationSaga(steps).run(new CancellationRequest(UUID.randomUUID(), UUID.randomUUID(),
-                List.of(new PayoutDue("coach:mila", 4500), new PayoutDue("club", 1500))));
+                6000, List.of(new PayoutDue("coach:mila", 4500), new PayoutDue("club", 1500))));
 
         assertThat(outcome.status()).isEqualTo("REFUNDED");
-        assertThat(calls).containsExactly("cancel court CANCELLED_BY_PLAYER", "refund", "reverse coach:mila",
+        assertThat(calls).containsExactly("cancel court CANCELLED_BY_PLAYER", "refund 6000", "reverse coach:mila",
                 "reverse club", "close");
     }
 }

@@ -121,7 +121,7 @@ class LessonApiTest {
 
         given().post("/lessons/" + lesson + "/cancellation").then().statusCode(200).body("status", equalTo("REFUNDED"));
 
-        assertThat(participants.calls(player)).endsWith("cancel", "refund");
+        assertThat(participants.calls(player)).endsWith("cancel", "refund 6000");
         assertThat(participants.calls(lesson)).contains("reverse coach:mila", "reverse club");
         given().post("/lessons/" + lesson + "/cancellation").then().statusCode(200).body("status", equalTo("REFUNDED"));
         book("mila", player(), "clay-2", hour).statusCode(200);   // the coach's hour is free again
@@ -144,7 +144,7 @@ class LessonApiTest {
 
         given().post("/lessons/" + lesson + "/cancellation").then().statusCode(200).body("status", equalTo("CANCELLED"));
 
-        assertThat(participants.calls(player)).endsWith("refund");
+        assertThat(participants.calls(player)).endsWith("refund 5000");
         assertThat(participants.calls(lesson)).contains("reverse club").doesNotContain("reverse coach:far");
         participants.unreachable("coach:far", false);
         awaitStatus(lesson, "REFUNDED");
@@ -152,12 +152,22 @@ class LessonApiTest {
     }
 
     @Test
-    void aCancellationIsRefusedWithin24HoursOrBeforeTheLessonIsSettled() {
-        String soon = book("mila", player(), "padel-1", Instant.now().truncatedTo(ChronoUnit.HOURS).plus(Duration.ofHours(5)))
+    void aLateCancellationLetsTheClubKeepItsCourtFee() {
+        String player = player();
+        String soon = book("mila", player, "padel-1", Instant.now().truncatedTo(ChronoUnit.HOURS).plus(Duration.ofHours(5)))
                 .statusCode(200).extract().path("id");
         awaitStatus(soon, "SETTLED");
-        given().post("/lessons/" + soon + "/cancellation").then().statusCode(409)
-                .body("type", equalTo("CANCELLATION_TOO_LATE"));
+
+        given().post("/lessons/" + soon + "/cancellation").then().statusCode(200)
+                .body("status", equalTo("REFUNDED")).body("cancellationFeeCents", equalTo(1500));
+
+        assertThat(participants.calls(player)).endsWith("refund 4500");
+        assertThat(participants.calls(soon)).contains("reverse coach:mila").doesNotContain("reverse club");
+        given().get("/lessons/" + soon).then().body("cancellationFeeCents", equalTo(1500));
+    }
+
+    @Test
+    void aCancellationIsRefusedBeforeTheLessonIsSettled() {
 
         participants.unreachable("coach:tomas", true);
         String unsettled = book("tomas", player(), "clay-1", freshHour().plus(Duration.ofDays(2))).statusCode(200)

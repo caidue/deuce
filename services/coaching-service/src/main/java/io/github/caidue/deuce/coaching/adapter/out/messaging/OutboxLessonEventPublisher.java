@@ -37,8 +37,8 @@ class OutboxLessonEventPublisher implements LessonEventPublisher {
                     .withOccurredAt(booked.occurredAt());
             case LessonEvent.Cancelled cancelled -> new LessonCancelledV1().withLessonId(lesson.id())
                     .withCoachId(lesson.coachId()).withCoachName(cancelled.coach().name()).withPlayerId(lesson.playerId())
-                    .withCourtId(lesson.courtId()).withStartsAt(lesson.startsAt()).withRefundCents(lesson.priceCents())
-                    .withOccurredAt(cancelled.occurredAt());
+                    .withCourtId(lesson.courtId()).withStartsAt(lesson.startsAt()).withRefundCents(lesson.refundCents())
+                    .withFeeCents(lesson.cancellationFeeCents()).withOccurredAt(cancelled.occurredAt());
             case LessonEvent.Failed failed -> new LessonFailedV1().withLessonId(lesson.id())
                     .withCoachId(lesson.coachId()).withCoachName(failed.coach().name()).withPlayerId(lesson.playerId())
                     .withCourtId(lesson.courtId()).withStartsAt(lesson.startsAt()).withReason(lesson.failureReason())

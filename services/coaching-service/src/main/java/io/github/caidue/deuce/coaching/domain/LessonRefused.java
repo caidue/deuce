@@ -9,7 +9,7 @@ public final class LessonRefused extends RuntimeException {
         LESSON_NOT_FOUND,
         /** Only a settled lesson can be cancelled: its money is where it belongs, so it can go back (ADR 0021). */
         LESSON_NOT_SETTLED,
-        /** Cancellations close 24 hours before the lesson. */
+        /** The lesson has started; within 24 hours before it a cancellation costs the court fee (ADR 0022). */
         CANCELLATION_TOO_LATE
     }
 

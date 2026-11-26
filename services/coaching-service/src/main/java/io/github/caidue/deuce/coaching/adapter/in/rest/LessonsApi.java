@@ -50,7 +50,7 @@ public class LessonsApi implements LessonsResource {
         Lesson answer = new Lesson().id(lesson.id()).coachId(lesson.coachId()).playerId(lesson.playerId())
                 .courtId(lesson.courtId()).startsAt(lesson.startsAt().atOffset(ZoneOffset.UTC))
                 .priceCents(lesson.priceCents()).status(lesson.status().name()).bookingId(lesson.bookingId())
-                .failureReason(lesson.failureReason());
+                .failureReason(lesson.failureReason()).cancellationFeeCents(lesson.cancellationFeeCents());
         lesson.payouts().forEach(due -> answer.addPayoutsItem(new PayoutDue().payee(due.payee()).amountCents(due.amountCents())));
         return answer;
     }
@@ -64,7 +64,8 @@ public class LessonsApi implements LessonsResource {
     private static Lesson toContract(LessonView view) {
         Lesson lesson = new Lesson().id(view.id()).coachId(view.coachId()).playerId(view.playerId())
                 .courtId(view.courtId()).startsAt(view.startsAt().atOffset(ZoneOffset.UTC)).priceCents(view.priceCents())
-                .status(view.status()).bookingId(view.bookingId()).failureReason(view.failureReason());
+                .status(view.status()).bookingId(view.bookingId()).failureReason(view.failureReason())
+                .cancellationFeeCents(view.cancellationFeeCents());
         view.payouts().forEach(due -> lesson.addPayoutsItem(new PayoutDue().payee(due.payee()).amountCents(due.amountCents())));
         return lesson;
     }

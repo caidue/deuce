@@ -25,7 +25,7 @@ public final class LessonCancellationSaga {
 
     public LessonOutcome run(CancellationRequest request) {
         steps.cancelCourt(request.lessonId(), request.bookingId(), REASON);
-        steps.refundPlayer(request.lessonId(), request.bookingId());
+        steps.refundPlayer(request.lessonId(), request.bookingId(), request.refundCents());
         steps.reversePayouts(request.lessonId(), request.payouts());
         steps.close(request.lessonId());
         return new LessonOutcome(request.lessonId(), "REFUNDED", null);

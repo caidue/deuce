@@ -77,8 +77,25 @@ class LessonTest {
     }
 
     @Test
-    void aCancellationIsRefusedTooLateOrBeforeTheMoneyIsWhereItBelongs() {
-        assertThatThrownBy(() -> settled(NOW.plus(Duration.ofHours(23))).cancel(NOW))
+    void within24HoursTheClubKeepsItsCourtFeeAndOnlyTheCoachGivesBack() {
+        Lesson free = settled(NOW.plus(Duration.ofHours(25)));
+        free.cancel(NOW);
+        Lesson late = settled(NOW.plus(Duration.ofHours(23)));
+        late.cancel(NOW);
+
+        assertThat(free.refundCents()).isEqualTo(6000);
+        assertThat(free.payoutsToTakeBack()).hasSize(2);
+        assertThat(late.cancellationFeeCents()).isEqualTo(1500);
+        assertThat(late.refundCents()).isEqualTo(4500);
+        assertThat(late.payoutsToTakeBack()).containsExactly(new PayoutDue("coach:mila", 4500));
+        assertThat(late.payoutsToTakeBack().stream().mapToLong(PayoutDue::amountCents).sum())
+                .as("what is taken back equals what is refunded").isEqualTo(late.refundCents());
+    }
+
+    @Test
+    void aCancellationIsRefusedOnceTheLessonStartedOrBeforeTheMoneyIsWhereItBelongs() {
+        Lesson started = settled(NOW.plus(Duration.ofHours(1)));
+        assertThatThrownBy(() -> started.cancel(NOW.plus(Duration.ofHours(1))))
                 .isInstanceOfSatisfying(LessonRefused.class,
                         r -> assertThat(r.reason()).isEqualTo(LessonRefused.Reason.CANCELLATION_TOO_LATE));
         Lesson booked = lesson();

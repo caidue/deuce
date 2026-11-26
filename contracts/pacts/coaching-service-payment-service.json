@@ -12,6 +12,7 @@
       ],
       "request": {
         "body": {
+          "amountCents": 6000,
           "bookingId": "5d6e7f80-91a2-4b3c-8d4e-5f6071829304"
         },
         "headers": {
@@ -19,6 +20,14 @@
         },
         "matchingRules": {
           "body": {
+            "$.amountCents": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "integer"
+                }
+              ]
+            },
             "$.bookingId": {
               "combine": "AND",
               "matchers": [
