@@ -1,0 +1,30 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "urn:deuce:commands:payment:RefundBooking:v1",
+  "title": "RefundBooking v1",
+  "description": "Command from saga-orchestrator (compensation): refund every captured charge of the booking. No answer; refunding twice does nothing.",
+  "type": "object",
+  "additionalProperties": true,
+  "required": [
+    "bookingId",
+    "sagaType",
+    "occurredAt"
+  ],
+  "properties": {
+    "bookingId": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "sagaType": {
+      "type": "string",
+      "description": "Saga variant that sends the command: fantasy-fiction or parallel (ADR 0012)."
+    },
+    "occurredAt": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "reason": {
+      "type": "string"
+    }
+  }
+}

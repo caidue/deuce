@@ -1,0 +1,27 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "urn:deuce:commands:booking:ConfirmBooking:v1",
+  "title": "ConfirmBooking v1",
+  "description": "Command from saga-orchestrator: confirm the held booking. booking-service answers with DoublesBookingConfirmed, or DoublesBookingFailed (HOLD_EXPIRED).",
+  "type": "object",
+  "additionalProperties": true,
+  "required": [
+    "bookingId",
+    "sagaType",
+    "occurredAt"
+  ],
+  "properties": {
+    "bookingId": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "sagaType": {
+      "type": "string",
+      "description": "Saga variant that sends the command: fantasy-fiction or parallel (ADR 0012)."
+    },
+    "occurredAt": {
+      "type": "string",
+      "format": "date-time"
+    }
+  }
+}

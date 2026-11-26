@@ -1,7 +1,7 @@
 openapi: 3.0.3
 info:
   title: saga-orchestrator
-  version: 1.1.0
+  version: 1.2.0
   description: Runs orchestrated sagas on Temporal. Consumers - booking-service.
 servers:
   - url: http://localhost:8104
@@ -43,8 +43,56 @@ paths:
           content:
             application/json:
               schema: {$ref: '#/components/schemas/SagaStarted'}
+  /sagas/fantasy-fiction:
+    post:
+      operationId: runFantasyFiction
+      tags: [Sagas]
+      description: >-
+        Runs the doubles booking as a Fantasy Fiction saga (async, atomic, orchestrated; ADR 0012) and waits for the
+        outcome. booking-service already holds the slot; the orchestrator sends Kafka commands to the participants and
+        waits for their events. Needs slotEndsAt and shares.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/DoublesSagaRequest'}
+      responses:
+        '200':
+          description: Finished, confirmed or failed
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/SagaOutcome'}
+        '504':
+          description: Still running when the wait ended (type SAGA_TIMEOUT); it completes in the background
+          content:
+            application/problem+json:
+              schema: {$ref: '#/components/schemas/Problem'}
+  /sagas/parallel:
+    post:
+      operationId: startParallel
+      tags: [Sagas]
+      description: >-
+        Starts the doubles booking as a Parallel saga (async, eventual, orchestrated; ADR 0012) and answers at once.
+        Quota and payment are commanded at the same time. Needs slotEndsAt and shares.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/DoublesSagaRequest'}
+      responses:
+        '200':
+          description: Started (or already running or finished)
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/SagaStarted'}
 components:
   schemas:
+    SagaShare:
+      type: object
+      required: [playerId, amountCents]
+      properties:
+        playerId: {type: string}
+        amountCents: {type: integer, format: int64}
     SagaStarted:
       type: object
       required: [bookingId]
@@ -62,6 +110,11 @@ components:
           minItems: 4
           maxItems: 4
           items: {type: string}
+        slotEndsAt: {type: string, format: date-time, description: 'Async sagas only: booking-service already holds the slot'}
+        shares:
+          type: array
+          description: Async sagas only, from booking-service's hold
+          items: {$ref: '#/components/schemas/SagaShare'}
     SagaOutcome:
       type: object
       required: [bookingId, status]

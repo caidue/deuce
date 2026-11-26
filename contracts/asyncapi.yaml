@@ -3,7 +3,7 @@
 asyncapi: 3.0.0
 info:
   title: Deuce events
-  version: 0.2.0
+  version: 0.3.0
   description: |
     Every domain topic (`<owner>.events`) has one owning service, which publishes through its transactional
     outbox and Debezium (ADR 0009). Each of these messages carries headers set by the Debezium outbox event router:
@@ -52,6 +52,30 @@ channels:
         $ref: '#/components/messages/PaymentsCompleted'
       PaymentsFailed:
         $ref: '#/components/messages/PaymentsFailed'
+  playerCommands:
+    address: player.commands
+    description: Commands from saga-orchestrator for the async orchestrated sagas (Fantasy Fiction, Parallel; ADR 0012). Key = booking id; headers id (derived from saga and command, so a resent command has the same id) and eventType.
+    messages:
+      ReserveQuota:
+        $ref: '#/components/messages/ReserveQuota'
+      ReleaseQuota:
+        $ref: '#/components/messages/ReleaseQuota'
+  paymentCommands:
+    address: payment.commands
+    description: Commands from saga-orchestrator for the async orchestrated sagas (Fantasy Fiction, Parallel; ADR 0012). Key = booking id; headers id (derived from saga and command, so a resent command has the same id) and eventType.
+    messages:
+      ChargeShares:
+        $ref: '#/components/messages/ChargeShares'
+      RefundBooking:
+        $ref: '#/components/messages/RefundBooking'
+  bookingCommands:
+    address: booking.commands
+    description: Commands from saga-orchestrator for the async orchestrated sagas (Fantasy Fiction, Parallel; ADR 0012). Key = booking id; headers id (derived from saga and command, so a resent command has the same id) and eventType.
+    messages:
+      ConfirmBooking:
+        $ref: '#/components/messages/ConfirmBooking'
+      FailBooking:
+        $ref: '#/components/messages/FailBooking'
   labSagaSteps:
     address: lab.saga-steps
     description: Saga steps reported by the participants, for the lab and the UI. Key = saga id. Owned by lab-service, written by booking-, player- and payment-service.
@@ -138,6 +162,68 @@ operations:
       $ref: '#/channels/paymentEvents'
     messages:
       - $ref: '#/channels/paymentEvents/messages/PaymentsFailed'
+  sendPlayerCommands:
+    action: send
+    summary: saga-orchestrator, directly (no outbox; Temporal retries the sending activity)
+    channel:
+      $ref: '#/channels/playerCommands'
+  handleReserveQuota:
+    action: receive
+    summary: player-service reserves quota (QuotaReserved or QuotaRejected answer)
+    channel:
+      $ref: '#/channels/playerCommands'
+    messages:
+      - $ref: '#/channels/playerCommands/messages/ReserveQuota'
+  handleReleaseQuota:
+    action: receive
+    summary: player-service releases the quota
+    channel:
+      $ref: '#/channels/playerCommands'
+    messages:
+      - $ref: '#/channels/playerCommands/messages/ReleaseQuota'
+  sendPaymentCommands:
+    action: send
+    summary: saga-orchestrator, directly (no outbox; Temporal retries the sending activity)
+    channel:
+      $ref: '#/channels/paymentCommands'
+  handleChargeShares:
+    action: receive
+    summary: payment-service charges every share (PaymentsCompleted or PaymentsFailed answer)
+    channel:
+      $ref: '#/channels/paymentCommands'
+    messages:
+      - $ref: '#/channels/paymentCommands/messages/ChargeShares'
+  handleRefundBooking:
+    action: receive
+    summary: payment-service refunds the booking
+    channel:
+      $ref: '#/channels/paymentCommands'
+    messages:
+      - $ref: '#/channels/paymentCommands/messages/RefundBooking'
+  sendBookingCommands:
+    action: send
+    summary: saga-orchestrator, directly (no outbox; Temporal retries the sending activity)
+    channel:
+      $ref: '#/channels/bookingCommands'
+  handleConfirmBooking:
+    action: receive
+    summary: booking-service confirms (DoublesBookingConfirmed or DoublesBookingFailed answer)
+    channel:
+      $ref: '#/channels/bookingCommands'
+    messages:
+      - $ref: '#/channels/bookingCommands/messages/ConfirmBooking'
+  handleFailBooking:
+    action: receive
+    summary: booking-service fails the booking
+    channel:
+      $ref: '#/channels/bookingCommands'
+    messages:
+      - $ref: '#/channels/bookingCommands/messages/FailBooking'
+  forwardAnswers:
+    action: receive
+    summary: saga-orchestrator forwards the participants' answers to the waiting async saga (QuotaReserved/Rejected, PaymentsCompleted/Failed, DoublesBookingConfirmed/Failed of the types fantasy-fiction and parallel)
+    channel:
+      $ref: '#/channels/playerEvents'
   reportSagaSteps:
     action: send
     summary: booking-, player- and payment-service through libs/saga-telemetry, after their transaction commits
@@ -211,6 +297,42 @@ components:
         $ref: '#/components/schemas/OutboxHeaders'
       payload:
         $ref: './events/payment/payments-failed.v1.json'
+    ReserveQuota:
+      name: ReserveQuota.v1
+      headers:
+        $ref: '#/components/schemas/OutboxHeaders'
+      payload:
+        $ref: './commands/player/reserve-quota.v1.json'
+    ReleaseQuota:
+      name: ReleaseQuota.v1
+      headers:
+        $ref: '#/components/schemas/OutboxHeaders'
+      payload:
+        $ref: './commands/player/release-quota.v1.json'
+    ChargeShares:
+      name: ChargeShares.v1
+      headers:
+        $ref: '#/components/schemas/OutboxHeaders'
+      payload:
+        $ref: './commands/payment/charge-shares.v1.json'
+    RefundBooking:
+      name: RefundBooking.v1
+      headers:
+        $ref: '#/components/schemas/OutboxHeaders'
+      payload:
+        $ref: './commands/payment/refund-booking.v1.json'
+    ConfirmBooking:
+      name: ConfirmBooking.v1
+      headers:
+        $ref: '#/components/schemas/OutboxHeaders'
+      payload:
+        $ref: './commands/booking/confirm-booking.v1.json'
+    FailBooking:
+      name: FailBooking.v1
+      headers:
+        $ref: '#/components/schemas/OutboxHeaders'
+      payload:
+        $ref: './commands/booking/fail-booking.v1.json'
     SagaStep:
       name: SagaStep.v1
       payload:
