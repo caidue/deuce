@@ -16,6 +16,6 @@ public class RegisterPlayerUseCase {
 
     @Transactional
     public void handle(RegisterPlayerCommand command) {
-        players.register(command.playerId(), command.name(), command.membership());
+        players.register(command.playerId(), command.name(), command.membership(), command.rating());
     }
 }

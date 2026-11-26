@@ -1,8 +1,8 @@
 openapi: 3.0.3
 info:
   title: player-service
-  version: 1.1.0
-  description: Players, memberships and booking quotas. Consumers - saga-orchestrator (Epic). Every write is idempotent per booking.
+  version: 1.2.0
+  description: Players, memberships, ratings and booking quotas. Consumers - saga-orchestrator (Epic), tournament-service (ratings), lab. Every write is idempotent per booking.
 servers:
   - url: http://localhost:8102
 paths:
@@ -21,6 +21,20 @@ paths:
   /players/{playerId}:
     parameters:
       - {name: playerId, in: path, required: true, schema: {type: string}}
+    get:
+      operationId: getPlayer
+      tags: [Players]
+      responses:
+        '200':
+          description: The player
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Player'}
+        '404':
+          description: No such player (type PLAYER_NOT_FOUND)
+          content:
+            application/problem+json:
+              schema: {$ref: '#/components/schemas/Problem'}
     put:
       operationId: registerPlayer
       tags: [Players]
@@ -126,11 +140,12 @@ components:
         amountCents: {type: integer, format: int64}
     Player:
       type: object
-      required: [id, name, membership, maxOpenBookings, openBookings]
+      required: [id, name, membership, rating, maxOpenBookings, openBookings]
       properties:
         id: {type: string}
         name: {type: string}
         membership: {type: string, description: 'MEMBER, GUEST or NONE'}
+        rating: {type: integer, description: 'Playing strength, 0 to 3000, higher is stronger. Tournaments rank their entries by it (ADR 0017)'}
         maxOpenBookings: {type: integer}
         openBookings: {type: integer}
     PlayerRegistration:
@@ -139,6 +154,7 @@ components:
       properties:
         name: {type: string}
         membership: {type: string, description: 'MEMBER, GUEST or NONE'}
+        rating: {type: integer, minimum: 0, maximum: 3000, description: 'Playing strength. A new player without one starts at 1000; an update without one keeps it'}
     QuotaReservationRequest:
       type: object
       required: [bookingId, playerIds, sagaType, slotEndsAt]

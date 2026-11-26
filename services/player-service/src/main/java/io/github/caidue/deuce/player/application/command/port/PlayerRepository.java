@@ -5,6 +5,7 @@ import io.github.caidue.deuce.player.domain.Player;
 import java.time.Instant;
 import java.util.Collection;
 import java.util.Map;
+import java.util.OptionalInt;
 
 public interface PlayerRepository {
 
@@ -14,5 +15,8 @@ public interface PlayerRepository {
      */
     Map<String, Player> lockForQuota(Collection<String> playerIds, Instant now);
 
-    void register(String playerId, String name, Membership membership);
+    /** Registers or updates a player. Without a rating a new player starts at {@link #DEFAULT_RATING}, an existing one keeps theirs. */
+    void register(String playerId, String name, Membership membership, OptionalInt rating);
+
+    int DEFAULT_RATING = 1000;
 }

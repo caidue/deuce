@@ -16,4 +16,14 @@ class ProblemMappers {
                 .detail(e.getMessage());
         return RestResponse.ResponseBuilder.create(Status.CONFLICT, problem).type("application/problem+json").build();
     }
+
+    @ServerExceptionMapper
+    RestResponse<Problem> notFound(PlayerNotFoundException e) {
+        Problem problem = new Problem()
+                .type("PLAYER_NOT_FOUND")
+                .title(Status.NOT_FOUND.getReasonPhrase())
+                .status(Status.NOT_FOUND.getStatusCode())
+                .detail(e.getMessage());
+        return RestResponse.ResponseBuilder.create(Status.NOT_FOUND, problem).type("application/problem+json").build();
+    }
 }

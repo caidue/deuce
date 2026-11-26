@@ -17,4 +17,7 @@ class PlayerEntity {
 
     @Column(nullable = false)
     String membership;
+
+    @Column(nullable = false)
+    int rating;
 }

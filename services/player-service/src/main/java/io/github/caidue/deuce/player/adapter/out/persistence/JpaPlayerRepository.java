@@ -11,6 +11,7 @@ import java.util.Collection;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.OptionalInt;
 
 @ApplicationScoped
 class JpaPlayerRepository implements PlayerRepository {
@@ -44,15 +45,19 @@ class JpaPlayerRepository implements PlayerRepository {
     }
 
     @Override
-    public void register(String playerId, String name, Membership membership) {
+    public void register(String playerId, String name, Membership membership, OptionalInt rating) {
         PlayerEntity player = entityManager.find(PlayerEntity.class, playerId);
         boolean isNew = player == null;
         if (isNew) {
             player = new PlayerEntity();
             player.id = playerId;
+            player.rating = DEFAULT_RATING;
         }
         player.name = name;
         player.membership = membership.name();
+        if (rating.isPresent()) {
+            player.rating = rating.getAsInt();
+        }
         if (isNew) {
             entityManager.persist(player);
         }

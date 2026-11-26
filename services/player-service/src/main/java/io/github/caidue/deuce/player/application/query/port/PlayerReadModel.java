@@ -12,5 +12,8 @@ public interface PlayerReadModel {
     /** All players with their open bookings at the given time. */
     List<PlayerView> players(Instant now);
 
+    /** One player with their open bookings at the given time. */
+    Optional<PlayerView> player(String playerId, Instant now);
+
     Optional<QuotaReservationView> reservation(UUID bookingId);
 }
