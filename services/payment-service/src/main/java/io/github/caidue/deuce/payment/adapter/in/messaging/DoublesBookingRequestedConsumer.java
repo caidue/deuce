@@ -37,7 +37,7 @@ public class DoublesBookingRequestedConsumer {
             return;
         }
         DoublesBookingRequestedV1 event = json.readValue(record.value(), DoublesBookingRequestedV1.class);
-        if (!"anthology".equals(event.getSagaType()) || !inbox.firstDelivery(header(record, "id"), CONSUMER)) {
+        if (!ChoreographedSagas.includes(event.getSagaType()) || !inbox.firstDelivery(header(record, "id"), CONSUMER)) {
             return;
         }
         recordRequest.handle(new RecordPaymentRequestCommand(event.getBookingId(), event.getSagaType(),

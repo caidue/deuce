@@ -87,6 +87,7 @@ final class DeuceStack {
             "_PROD_QUARKUS_DATASOURCE_JDBC_URL", "jdbc:postgresql://postgres:5432/booking",
             "_PROD_QUARKUS_REDIS_HOSTS", "redis://redis:6379",
             "DEUCE_BOOKING_HOLD_TTL", HOLD_TTL.toString(),
+            "DEUCE_BOOKING_HORROR_STORY_WAIT", "PT10S",
             "QUARKUS_REST_CLIENT_SAGA_ORCHESTRATOR_URL", "http://saga-orchestrator:8104"));
     final GenericContainer<?> player = service("player-service", 8102, Map.of(
             "_PROD_QUARKUS_DATASOURCE_JDBC_URL", "jdbc:postgresql://postgres:5432/player"));

@@ -2,6 +2,8 @@
 
 ## 2026-11-26
 
+**Updated** saga variants: Fairy Tale and Horror Story (ADR 0012), first measurements.
+
 **Updated** service boundaries: lab-service's pacts with booking, player and payment.
 
 **Updated** service landscape, visual metaphor: network faults through Toxiproxy (orchestrator to payment).

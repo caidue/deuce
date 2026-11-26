@@ -37,7 +37,7 @@ public class QuotaRejectedConsumer {
             return;
         }
         QuotaRejectedV1 event = json.readValue(record.value(), QuotaRejectedV1.class);
-        if (!"anthology".equals(event.getSagaType()) || !inbox.firstDelivery(header(record, "id"), CONSUMER)) {
+        if (!ChoreographedSagas.includes(event.getSagaType()) || !inbox.firstDelivery(header(record, "id"), CONSUMER)) {
             return;   // orchestrated variants are driven by saga-orchestrator; duplicates are dropped
         }
         useCase.handle(new FailDoublesBookingCommand(new BookingId(event.getBookingId()), "QUOTA_REJECTED"));

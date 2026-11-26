@@ -1,6 +1,6 @@
 package io.github.caidue.deuce.booking.application.command;
 
-import io.github.caidue.deuce.booking.application.command.port.EpicSagaOrchestrator;
+import io.github.caidue.deuce.booking.application.command.port.SagaOrchestrator;
 import io.github.caidue.deuce.booking.domain.BookingId;
 import jakarta.enterprise.context.ApplicationScoped;
 
@@ -14,16 +14,16 @@ public class BookDoublesEpicUseCase {
 
     static final String SAGA_TYPE = "epic";
 
-    private final EpicSagaOrchestrator orchestrator;
+    private final SagaOrchestrator orchestrator;
 
-    BookDoublesEpicUseCase(EpicSagaOrchestrator orchestrator) {
+    BookDoublesEpicUseCase(SagaOrchestrator orchestrator) {
         this.orchestrator = orchestrator;
     }
 
     public DoublesBookingResult handle(BookDoublesEpicCommand command) {
         BookingId id = BookingId.newId();
-        EpicSagaOrchestrator.Outcome outcome = orchestrator.run(
-                new EpicSagaOrchestrator.Request(id, command.court(), command.startsAt(), command.players()));
+        SagaOrchestrator.Outcome outcome = orchestrator.run(
+                new SagaOrchestrator.Request(id, command.court(), command.startsAt(), command.players()));
         return new DoublesBookingResult(id, outcome.status(), outcome.failureReason());
     }
 }

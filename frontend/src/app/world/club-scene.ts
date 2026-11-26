@@ -1,6 +1,6 @@
 import * as Phaser from 'phaser';
 import type { PlayedStep } from '../lab/saga-lab';
-import type { FaultUpdate } from '../lab/lab-types';
+import { saga, type FaultUpdate } from '../lab/lab-types';
 import { PALETTE } from '../theme/palette';
 import { BUILDINGS, DOORS, PATH_ROW, Place, TILE, groundLayer, objectLayer } from './club-map';
 
@@ -69,8 +69,9 @@ export class ClubScene extends Phaser.Scene {
   /** Animates one saga step. Called once per beat by the world component. */
   play({ step, sagaType }: PlayedStep): void {
     const place = SERVICE_PLACE[step.service] ?? 'booking';
-    const colour = step.compensation ? PALETTE.undo : sagaType === 'epic' ? PALETTE.sync : PALETTE.async;
-    this.umpire?.setAlpha(sagaType === 'epic' ? 1 : 0.25);
+    const { sync, orchestrated } = saga(sagaType);
+    const colour = step.compensation ? PALETTE.undo : sync ? PALETTE.sync : PALETTE.async;
+    this.umpire?.setAlpha(orchestrated ? 1 : 0.25);
 
     if (step.step === 'HOLD_SLOT') {
       this.lastPlace = 'booking';
@@ -86,10 +87,14 @@ export class ClubScene extends Phaser.Scene {
       if (step.step === 'FAIL_BOOKING') this.releaseCourt();
     };
 
-    if (step.step === 'HOLD_SLOT' && sagaType !== 'epic') {
-      this.time.delayedCall(500, arrive);
-    } else if (sagaType === 'epic') {
+    if (step.step === 'HOLD_SLOT' && !this.firstStepFromUmpire(sagaType)) {
+      this.time.delayedCall(500, arrive);   // the client's request reaches the club
+    } else if (orchestrated && sync) {
       this.runner(UMPIRE.x, UMPIRE.y, place, colour, arrive);
+    } else if (orchestrated) {
+      this.envelope('kafka', place, colour, arrive, UMPIRE);   // commands from the umpire via the post office
+    } else if (place !== this.lastPlace && sync) {
+      this.runner(doorX(this.lastPlace), DOOR_Y, place, colour, arrive);   // call chain: the last service calls the next
     } else if (place !== this.lastPlace) {
       this.envelope(this.lastPlace, place, colour, arrive);
     } else {
@@ -120,6 +125,11 @@ export class ClubScene extends Phaser.Scene {
         this.faultLayer.add(this.label(x - 3, PATH_Y - 22, '!', PALETTE.fail));
       }
     }
+  }
+
+  /** Epic's hold is the orchestrator's first call; in every other variant booking-service holds by itself. */
+  private firstStepFromUmpire(sagaType: PlayedStep['sagaType']): boolean {
+    return sagaType === 'epic';
   }
 
   /** Back to the empty club, e.g. before a replay. */
@@ -154,8 +164,8 @@ export class ClubScene extends Phaser.Scene {
   }
 
   /** Async message: an envelope via the Kafka post office; the sender does not wait. */
-  private envelope(from: Place, to: Place, colour: number, arrive: () => void): void {
-    const envelope = this.add.container(doorX(from), DOOR_Y, [
+  private envelope(from: Place, to: Place, colour: number, arrive: () => void, start?: { x: number; y: number }): void {
+    const envelope = this.add.container(start?.x ?? doorX(from), start?.y ?? DOOR_Y, [
       this.add.rectangle(0, 0, 8, 6, PALETTE.ink),
       this.add.rectangle(0, 0, 6, 4, colour),
     ]);

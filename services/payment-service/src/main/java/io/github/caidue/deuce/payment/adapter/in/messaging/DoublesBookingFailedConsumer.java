@@ -36,7 +36,7 @@ public class DoublesBookingFailedConsumer {
             return;
         }
         DoublesBookingFailedV1 event = json.readValue(record.value(), DoublesBookingFailedV1.class);
-        if (!"anthology".equals(event.getSagaType()) || !inbox.firstDelivery(header(record, "id"), CONSUMER)) {
+        if (!ChoreographedSagas.includes(event.getSagaType()) || !inbox.firstDelivery(header(record, "id"), CONSUMER)) {
             return;
         }
         refundBooking.handle(new RefundBookingCommand(event.getBookingId()));

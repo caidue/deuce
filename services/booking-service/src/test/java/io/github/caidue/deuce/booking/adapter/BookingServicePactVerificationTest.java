@@ -8,7 +8,7 @@ import au.com.dius.pact.provider.junit5.PactVerificationInvocationContextProvide
 import au.com.dius.pact.provider.junitsupport.Provider;
 import au.com.dius.pact.provider.junitsupport.State;
 import au.com.dius.pact.provider.junitsupport.loader.PactFolder;
-import io.github.caidue.deuce.booking.application.command.port.EpicSagaOrchestrator;
+import io.github.caidue.deuce.booking.application.command.port.SagaOrchestrator;
 import io.quarkus.test.junit.QuarkusTest;
 import io.restassured.RestAssured;
 import io.restassured.http.ContentType;
@@ -40,7 +40,7 @@ class BookingServicePactVerificationTest {
 
     @AfterEach
     void epicConfirmsAgain() {
-        FakeEpicSagaOrchestrator.NEXT.set(new EpicSagaOrchestrator.Outcome("CONFIRMED", Optional.empty()));
+        FakeSagaOrchestrator.NEXT.set(new SagaOrchestrator.Outcome("CONFIRMED", Optional.empty()));
     }
 
     @TestTemplate
@@ -51,7 +51,7 @@ class BookingServicePactVerificationTest {
 
     @State("the Epic saga fails with PAYMENT_DECLINED")
     void epicFails() {
-        FakeEpicSagaOrchestrator.NEXT.set(new EpicSagaOrchestrator.Outcome("FAILED", Optional.of("PAYMENT_DECLINED")));
+        FakeSagaOrchestrator.NEXT.set(new SagaOrchestrator.Outcome("FAILED", Optional.of("PAYMENT_DECLINED")));
     }
 
     @State("clay-2 at 2030-06-04T08:00:00Z is held")

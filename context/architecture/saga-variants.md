@@ -6,7 +6,7 @@ tags: [architecture, saga, patterns]
 status: stable
 generated:
   by: claude-code/claude-opus-5-5
-  at: "2026-11-26T00:30:00Z"
+  at: "2026-11-26T22:00:00Z"
 ---
 
 # Dimensions
@@ -37,12 +37,14 @@ Each request selects a variant with the `X-Saga-Type` header; booking-service pi
 | Variant | Entry | Coordination | Code |
 |---|---|---|---|
 | Epic | `POST /doubles-bookings/epic` waits (201, 409, or 504 after 20 s) | booking-service → saga-orchestrator (REST) → Temporal workflow `EpicSaga` → activities → participants over REST | `BookDoublesEpicUseCase`, `application.saga.EpicSaga`, `EpicSagaWorkflowImpl`, `SagaStepActivitiesImpl` |
+| Fairy Tale | `POST /doubles-bookings/fairy-tale` answers 202 PENDING | booking-service holds (own transaction), then saga-orchestrator `POST /sagas/fairy-tale` starts the same workflow without waiting; its hold step finds the hold | `BookDoublesFairyTaleUseCase`, `StartFairyTaleSagaUseCase`, `EpicSaga` |
+| Horror Story | `POST /doubles-bookings/horror-story` waits (201, or 409 with the reason) | the Anthology events; booking-service polls its own booking (fresh transaction per read) and fails it with `TIMED_OUT` after `deuce.booking.horror-story-wait` (5 s) | `BookDoublesHorrorStoryUseCase`, `DoublesReading`, `DoublesFailing`, `ChoreographedSagas` |
 | Anthology | `POST /doubles-bookings/anthology` answers 202 PENDING | events only: DoublesBookingRequested → QuotaReserved/Rejected → PaymentsCompleted/Failed → DoublesBookingConfirmed/Failed | `BookDoublesAnthologyUseCase`, the `*Consumer` classes in player, payment and booking, `PaymentIntent` |
 
 How a variant is built (ADR 0010): one endpoint and use case per variant (the `X-Saga-Type` header is routed by `SagaTypeRouting`); step 1 (hold) is shared; participants offer idempotent steps over REST and react to events of their own variant only (`sagaType`).
 
-Measured so far: in the live trace an Anthology saga took about 5 s, mostly three Debezium hops; Epic answered in well under a second. Phase 3 measures properly.
+Measured with the lab on compose (2026-11-26), slow payments (1.5 s per charge): Epic, Fairy Tale and Anthology confirm (6.3 to 7.8 s); Horror Story gives up after 5 s with `TIMED_OUT` although every player could pay, the bank still charges two players after the booking failed and refunds all four 1.5 s later (12 steps, 6 compensations, the lab's check "the client's answer stays true" fails). With a declined payment: Epic and Fairy Tale about 0.2 s with no inconsistency window, Anthology and Horror Story about 2.3 s with a window of 0.5 to 0.7 s.
 
 # Implementation order
 
-Phase 2: Epic and Anthology (opposite corners). Phase 4: the remaining six. All run the [doubles split payment](../domain/doubles-split-payment.md).
+Phase 2: Epic and Anthology (opposite corners). Phase 4 (ADR 0012): Fairy Tale and Horror Story done; next Phone Tag and Time Travel (REST call chain), then Fantasy Fiction and Parallel (Kafka commands and Temporal signals). All run the [doubles split payment](../domain/doubles-split-payment.md).

@@ -1,6 +1,27 @@
 /** The lab-service API (ADR 0011): runs, saga steps and the live stream. Mirrors the JSON of lab-service. */
 
-export type SagaType = 'epic' | 'anthology';
+/** The eight sagas of Software Architecture: The Hard Parts, by their three switches (docs/PLAN.md §5, ADR 0012). */
+export const SAGAS = [
+  { id: 'epic', name: 'Epic', sync: true, atomic: true, orchestrated: true, implemented: true },
+  { id: 'phone-tag', name: 'Phone Tag', sync: true, atomic: true, orchestrated: false, implemented: false },
+  { id: 'fairy-tale', name: 'Fairy Tale', sync: true, atomic: false, orchestrated: true, implemented: true },
+  { id: 'time-travel', name: 'Time Travel', sync: true, atomic: false, orchestrated: false, implemented: false },
+  { id: 'fantasy-fiction', name: 'Fantasy Fiction', sync: false, atomic: true, orchestrated: true, implemented: false },
+  { id: 'horror-story', name: 'Horror Story', sync: false, atomic: true, orchestrated: false, implemented: true },
+  { id: 'parallel', name: 'Parallel', sync: false, atomic: false, orchestrated: true, implemented: false },
+  { id: 'anthology', name: 'Anthology', sync: false, atomic: false, orchestrated: false, implemented: true },
+] as const;
+export type SagaType = (typeof SAGAS)[number]['id'];
+export type Saga = (typeof SAGAS)[number];
+
+export function saga(id: SagaType): Saga {
+  return SAGAS.find((s) => s.id === id) ?? SAGAS[0];
+}
+
+/** e.g. "sync · atomic · orchestrated" */
+export function switches(s: Saga): string {
+  return [s.sync ? 'sync' : 'async', s.atomic ? 'atomic' : 'eventual', s.orchestrated ? 'orchestrated' : 'choreographed'].join(' · ');
+}
 
 export const SCENARIOS = [
   { id: 'PAYMENT_DECLINED', label: 'Payment declined' },

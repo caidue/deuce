@@ -1,6 +1,6 @@
 import { Component, inject, signal } from '@angular/core';
 import { MenuBox } from '../ui/menu-box';
-import { RunRecording, SCENARIOS, SagaType, Scenario } from './lab-types';
+import { RunRecording, SAGAS, SCENARIOS, SagaType, Scenario, switches } from './lab-types';
 import { SagaLab } from './saga-lab';
 
 /** Scenario picker, saga switch, start, and replay of a recorded run (file or one of the bundled replays). */
@@ -20,10 +20,10 @@ import { SagaLab } from './saga-lab';
       </fieldset>
       <fieldset>
         <legend>Saga</legend>
-        @for (t of sagaTypes; track t) {
-          <label>
-            <input type="radio" name="saga" [checked]="sagaType() === t" (change)="sagaType.set(t)" />
-            {{ t === 'epic' ? 'Epic (sync, orchestrated)' : 'Anthology (async, choreographed)' }}
+        @for (s of sagas; track s.id) {
+          <label [title]="switches(s)">
+            <input type="radio" name="saga" [checked]="sagaType() === s.id" (change)="sagaType.set(s.id)" />
+            {{ s.name }} <span class="muted">{{ switches(s) }}</span>
           </label>
         }
       </fieldset>
@@ -48,6 +48,10 @@ import { SagaLab } from './saga-lab';
       display: flex;
       flex-direction: column;
       gap: 4px;
+    }
+    .muted {
+      opacity: 0.55;
+      font-size: 16px;
     }
     legend {
       opacity: 0.7;
@@ -81,7 +85,8 @@ import { SagaLab } from './saga-lab';
 export class LabControls {
   protected readonly lab = inject(SagaLab);
   protected readonly scenarios = SCENARIOS;
-  protected readonly sagaTypes: SagaType[] = ['epic', 'anthology'];
+  protected readonly sagas = SAGAS.filter((s) => s.implemented);
+  protected readonly switches = switches;
   protected readonly scenario = signal<Scenario>('PAYMENT_DECLINED');
   protected readonly sagaType = signal<SagaType>('epic');
   /** Recorded with the lab against the real services; replays need no backend. */

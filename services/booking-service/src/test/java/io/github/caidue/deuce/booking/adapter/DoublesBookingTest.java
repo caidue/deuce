@@ -7,7 +7,7 @@ import static org.hamcrest.Matchers.equalTo;
 import static org.hamcrest.Matchers.hasSize;
 
 import io.github.caidue.deuce.booking.TestSlots;
-import io.github.caidue.deuce.booking.application.command.port.EpicSagaOrchestrator;
+import io.github.caidue.deuce.booking.application.command.port.SagaOrchestrator;
 import io.quarkus.test.junit.QuarkusTest;
 import io.quarkus.test.junit.QuarkusTestProfile;
 import io.quarkus.test.junit.TestProfile;
@@ -68,7 +68,7 @@ class DoublesBookingTest {
     void theHeaderSelectsTheSagaVariant() {
         given().contentType(ContentType.JSON).body(request("clay-1", TestSlots.at(TestSlots.freshDay(), 9)))
                 .post("/doubles-bookings").then().statusCode(400).body("type", equalTo("UNKNOWN_SAGA_TYPE"));
-        given().contentType(ContentType.JSON).header("X-Saga-Type", "horror-story")
+        given().contentType(ContentType.JSON).header("X-Saga-Type", "time-machine")
                 .body(request("clay-1", TestSlots.at(TestSlots.freshDay(), 9)))
                 .post("/doubles-bookings").then().statusCode(400).body("type", equalTo("UNKNOWN_SAGA_TYPE"));
         given().contentType(ContentType.JSON).header("X-Saga-Type", "anthology")
@@ -125,6 +125,60 @@ class DoublesBookingTest {
         }
     }
 
+    // ---- Fairy Tale and Horror Story (ADR 0012) -----------------------------------------------------
+
+    @Test
+    void fairyTaleHoldsStartsTheOrchestratorAndAnswersPending() {
+        String booking = given().contentType(ContentType.JSON).header("X-Saga-Type", "fairy-tale")
+                .body(request("indoor-1", TestSlots.at(TestSlots.freshDay(), 12)))
+                .post("/doubles-bookings").then().statusCode(202).body("status", equalTo("PENDING"))
+                .extract().path("bookingId");
+
+        assertThat(FakeSagaOrchestrator.STARTED).contains(UUID.fromString(booking));
+        given().get("/doubles-bookings/" + booking).then().statusCode(200).body("sagaType", equalTo("fairy-tale"))
+                .body("status", equalTo("PENDING"));
+    }
+
+    @Test
+    void horrorStoryWaitsForTheChoreography() throws Exception {
+        Instant slot = TestSlots.at(TestSlots.freshDay(), 13);
+        java.util.concurrent.CompletableFuture<io.restassured.response.ValidatableResponse> answer =
+                java.util.concurrent.CompletableFuture.supplyAsync(() -> given().contentType(ContentType.JSON)
+                        .header("X-Saga-Type", "horror-story").body(request("clay-2", slot))
+                        .post("/doubles-bookings").then());
+        String booking = Awaitility.await().atMost(Duration.ofSeconds(5)).until(() -> heldBooking("clay-2", slot),
+                java.util.Objects::nonNull);
+        send("payment.events", "PaymentsCompleted.v1", """
+                {"bookingId":"%s","sagaType":"horror-story","charges":[],"occurredAt":"2026-11-25T10:00:00Z"}"""
+                .formatted(booking));
+
+        answer.get(10, java.util.concurrent.TimeUnit.SECONDS).statusCode(201).body("status", equalTo("CONFIRMED"));
+    }
+
+    @Test
+    void horrorStoryGivesUpWhenTheWaitRunsOut() throws Exception {
+        String booking = given().contentType(ContentType.JSON).header("X-Saga-Type", "horror-story")
+                .body(request("padel-1", TestSlots.at(TestSlots.freshDay(), 14)))
+                .post("/doubles-bookings").then().statusCode(409)
+                .body("status", equalTo("FAILED")).body("failureReason", equalTo("TIMED_OUT"))
+                .extract().path("bookingId");
+
+        assertThat(outboxTypes(booking)).containsExactly("DoublesBookingRequested.v1", "DoublesBookingFailed.v1");
+    }
+
+    /** The id of the doubles booking that holds the slot, or null while there is none. */
+    private String heldBooking(String court, Instant slot) throws Exception {
+        try (Connection connection = dataSource.getConnection();
+                PreparedStatement select = connection.prepareStatement(
+                        "SELECT id FROM booking WHERE court_id = ? AND starts_at = ? AND status = 'HELD'")) {
+            select.setString(1, court);
+            select.setObject(2, slot.atOffset(java.time.ZoneOffset.UTC));
+            try (ResultSet rows = select.executeQuery()) {
+                return rows.next() ? rows.getString(1) : null;
+            }
+        }
+    }
+
     // ---- Orchestrated: the participant API --------------------------------------------------------
 
     @Test
@@ -158,17 +212,17 @@ class DoublesBookingTest {
 
     @Test
     void epicReturnsTheOrchestratorsOutcome() {
-        FakeEpicSagaOrchestrator.NEXT.set(new EpicSagaOrchestrator.Outcome("CONFIRMED", Optional.empty()));
+        FakeSagaOrchestrator.NEXT.set(new SagaOrchestrator.Outcome("CONFIRMED", Optional.empty()));
         given().contentType(ContentType.JSON).header("X-Saga-Type", "epic")
                 .body(request("clay-1", TestSlots.at(TestSlots.freshDay(), 11)))
                 .post("/doubles-bookings").then().statusCode(201).body("status", equalTo("CONFIRMED"));
 
-        FakeEpicSagaOrchestrator.NEXT.set(new EpicSagaOrchestrator.Outcome("FAILED", Optional.of("PAYMENT_DECLINED")));
+        FakeSagaOrchestrator.NEXT.set(new SagaOrchestrator.Outcome("FAILED", Optional.of("PAYMENT_DECLINED")));
         given().contentType(ContentType.JSON).header("X-Saga-Type", "epic")
                 .body(request("clay-1", TestSlots.at(TestSlots.freshDay(), 11)))
                 .post("/doubles-bookings").then().statusCode(409).body("failureReason", equalTo("PAYMENT_DECLINED"));
 
-        FakeEpicSagaOrchestrator.NEXT.set(new EpicSagaOrchestrator.Outcome("PENDING", Optional.empty()));
+        FakeSagaOrchestrator.NEXT.set(new SagaOrchestrator.Outcome("PENDING", Optional.empty()));
         given().contentType(ContentType.JSON).header("X-Saga-Type", "epic")
                 .body(request("clay-1", TestSlots.at(TestSlots.freshDay(), 11)))
                 .post("/doubles-bookings").then().statusCode(504).body("status", equalTo("PENDING"));

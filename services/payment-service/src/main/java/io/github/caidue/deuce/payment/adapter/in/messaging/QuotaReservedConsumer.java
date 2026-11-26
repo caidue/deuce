@@ -36,7 +36,7 @@ public class QuotaReservedConsumer {
             return;
         }
         QuotaReservedV1 event = json.readValue(record.value(), QuotaReservedV1.class);
-        if (!"anthology".equals(event.getSagaType()) || !inbox.firstDelivery(header(record, "id"), CONSUMER)) {
+        if (!ChoreographedSagas.includes(event.getSagaType()) || !inbox.firstDelivery(header(record, "id"), CONSUMER)) {
             return;
         }
         recordQuotaReserved.handle(new RecordQuotaReservedCommand(event.getBookingId(), event.getSagaType()));

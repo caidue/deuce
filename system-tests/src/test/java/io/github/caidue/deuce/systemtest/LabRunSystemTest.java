@@ -29,7 +29,7 @@ class LabRunSystemTest {
     }
 
     @ParameterizedTest(name = "{0}")
-    @ValueSource(strings = {"epic", "anthology"})
+    @ValueSource(strings = {"epic", "fairy-tale", "horror-story", "anthology"})
     void recordsADeclinedPaymentWithAllCompensations(String sagaType) {
         String run = given().baseUri(lab).contentType(ContentType.JSON)
                 .body(Map.of("scenario", "PAYMENT_DECLINED", "sagaType", sagaType))
@@ -44,7 +44,7 @@ class LabRunSystemTest {
         assertThat(recording.getString("run.status")).as(recording.getString("run.error")).isEqualTo("FINISHED");
         assertThat(recording.getString("run.outcome")).isEqualTo("FAILED");
         assertThat(recording.getString("run.failureReason")).isEqualTo("PAYMENT_DECLINED");
-        assertThat(recording.getList("run.invariants.holds", Boolean.class)).hasSize(4).containsOnly(true);
+        assertThat(recording.getList("run.invariants.holds", Boolean.class)).hasSize(5).containsOnly(true);
         List<String> steps = recording.getList("steps", Map.class).stream()
                 .map(step -> step.get("step") + (Boolean.TRUE.equals(step.get("rejected")) ? ":REJECTED" : ""))
                 .toList();
@@ -68,7 +68,7 @@ class LabRunSystemTest {
 
         assertThat(recording.getString("run.status")).as(recording.getString("run.error")).isEqualTo("FINISHED");
         assertThat(recording.getString("run.outcome")).isEqualTo("CONFIRMED");
-        assertThat(recording.getList("run.invariants.holds", Boolean.class)).hasSize(4).containsOnly(true);
+        assertThat(recording.getList("run.invariants.holds", Boolean.class)).hasSize(5).containsOnly(true);
         assertThat(recording.getList("run.faults.kind", String.class)).containsExactly("CUT");
         if (sagaType.equals("epic")) {
             java.time.Instant restored = java.time.Instant.parse(recording.getString("run.faults[0].endedAt"));

@@ -7,10 +7,14 @@ import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
 
-/** saga-orchestrator runs the Epic saga (sync, atomic, orchestrated) and answers when it is done. */
-public interface EpicSagaOrchestrator {
+/** saga-orchestrator runs the sync orchestrated sagas (ADR 0012). */
+public interface SagaOrchestrator {
 
+    /** Epic: runs the saga and answers when it is done (or PENDING if that takes too long). */
     Outcome run(Request request);
+
+    /** Fairy Tale: starts the saga and answers at once. */
+    void start(Request request);
 
     record Request(BookingId bookingId, CourtId court, Instant startsAt, List<PlayerId> players) {}
 

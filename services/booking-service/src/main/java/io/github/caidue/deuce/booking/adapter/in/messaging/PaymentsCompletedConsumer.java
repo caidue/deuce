@@ -37,7 +37,7 @@ public class PaymentsCompletedConsumer {
             return;
         }
         PaymentsCompletedV1 event = json.readValue(record.value(), PaymentsCompletedV1.class);
-        if (!"anthology".equals(event.getSagaType()) || !inbox.firstDelivery(header(record, "id"), CONSUMER)) {
+        if (!ChoreographedSagas.includes(event.getSagaType()) || !inbox.firstDelivery(header(record, "id"), CONSUMER)) {
             return;   // orchestrated variants are driven by saga-orchestrator; duplicates are dropped
         }
         useCase.handle(new ConfirmDoublesBookingCommand(new BookingId(event.getBookingId())));

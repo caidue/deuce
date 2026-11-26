@@ -37,7 +37,7 @@ public class PaymentsFailedConsumer {
             return;
         }
         PaymentsFailedV1 event = json.readValue(record.value(), PaymentsFailedV1.class);
-        if (!"anthology".equals(event.getSagaType()) || !inbox.firstDelivery(header(record, "id"), CONSUMER)) {
+        if (!ChoreographedSagas.includes(event.getSagaType()) || !inbox.firstDelivery(header(record, "id"), CONSUMER)) {
             return;   // orchestrated variants are driven by saga-orchestrator; duplicates are dropped
         }
         useCase.handle(new FailDoublesBookingCommand(new BookingId(event.getBookingId()), "PAYMENT_DECLINED"));

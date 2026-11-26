@@ -13,7 +13,10 @@ import io.github.caidue.deuce.booking.domain.Court;
 import io.github.caidue.deuce.booking.domain.CourtId;
 import io.github.caidue.deuce.booking.domain.PlayerId;
 import io.github.caidue.deuce.booking.domain.Slot;
+import io.github.caidue.deuce.booking.application.command.port.BookingEventPublisher;
+import io.github.caidue.deuce.booking.application.command.port.SagaStepLog;
 import jakarta.enterprise.context.ApplicationScoped;
+import jakarta.transaction.Transactional;
 import java.time.Clock;
 import java.time.Instant;
 import java.util.List;
@@ -29,13 +32,35 @@ public class DoublesHolding {
     private final CourtRepository courts;
     private final BookingRepository bookings;
     private final CourtHolds holds;
+    private final BookingEventPublisher events;
+    private final SagaStepLog steps;
     private final Clock clock;
 
-    DoublesHolding(CourtRepository courts, BookingRepository bookings, CourtHolds holds, Clock clock) {
+    DoublesHolding(CourtRepository courts, BookingRepository bookings, CourtHolds holds, BookingEventPublisher events,
+                   SagaStepLog steps, Clock clock) {
         this.courts = courts;
         this.bookings = bookings;
         this.holds = holds;
+        this.events = events;
+        this.steps = steps;
         this.clock = clock;
+    }
+
+    /**
+     * Holds in its own transaction, committed when this returns, so other services (the orchestrator, the
+     * choreography participants) see the booking while the caller goes on. With {@code requestParticipants} it also
+     * announces DoublesBookingRequested, like the Anthology saga.
+     */
+    @Transactional(Transactional.TxType.REQUIRES_NEW)
+    public Booking holdAndCommit(BookingId id, CourtId courtId, Instant startsAt, List<PlayerId> players,
+                                 String sagaType, boolean requestParticipants) {
+        Booking booking = hold(id, courtId, startsAt, players, sagaType);
+        if (requestParticipants) {
+            booking.requestParticipants(clock.instant());
+        }
+        events.publish(booking.pullEvents());
+        steps.record(heldStep(booking));
+        return booking;
     }
 
     /** Telemetry for step 1 (ADR 0011). */

@@ -22,7 +22,8 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 
 /**
- * Phase 2 "done when": both saga variants pass the same failure suite against the real services, and the
+ * Phase 2 "done when", extended in phase 4: every implemented saga variant passes the same failure suite against
+ * the real services, and the
  * invariants of the doubles booking hold after every run (context/domain/doubles-split-payment.md):
  * no orphaned holds, no double charges, no money kept for a failed booking. Scenarios: everyone pays, a payment is
  * declined, a player may not book, the hold runs out while the players are charged.
@@ -53,7 +54,7 @@ class DoublesSagaSystemTest {
     }
 
     @ParameterizedTest(name = "{0}")
-    @ValueSource(strings = {"epic", "anthology"})
+    @ValueSource(strings = {"epic", "fairy-tale", "horror-story", "anthology"})
     void confirmsWhenEveryoneMayBookAndPays(String sagaType) {
         List<String> players = register("MEMBER", "MEMBER", "MEMBER", "MEMBER");
         Instant slot = freshSlot();
@@ -71,7 +72,7 @@ class DoublesSagaSystemTest {
     }
 
     @ParameterizedTest(name = "{0}")
-    @ValueSource(strings = {"epic", "anthology"})
+    @ValueSource(strings = {"epic", "fairy-tale", "horror-story", "anthology"})
     void refundsReleasesAndFreesTheSlotWhenAPaymentIsDeclined(String sagaType) {
         List<String> players = register("MEMBER", "MEMBER", "MEMBER", "MEMBER");
         declineCharges(players.get(2));
@@ -91,7 +92,7 @@ class DoublesSagaSystemTest {
     }
 
     @ParameterizedTest(name = "{0}")
-    @ValueSource(strings = {"epic", "anthology"})
+    @ValueSource(strings = {"epic", "fairy-tale", "horror-story", "anthology"})
     void chargesNobodyAndFreesTheSlotWhenAPlayerMayNotBook(String sagaType) {
         List<String> players = register("MEMBER", "MEMBER", "MEMBER", "NONE");
         Instant slot = freshSlot();
@@ -110,7 +111,7 @@ class DoublesSagaSystemTest {
     }
 
     @ParameterizedTest(name = "{0}")
-    @ValueSource(strings = {"epic", "anthology"})
+    @ValueSource(strings = {"epic", "fairy-tale", "horror-story", "anthology"})
     void refundsEveryoneWhenTheHoldRunsOutWhileCharging(String sagaType) {
         List<String> players = register("MEMBER", "MEMBER", "MEMBER", "MEMBER");
         Duration perCharge = DeuceStack.HOLD_TTL.dividedBy(4).plusMillis(500);
@@ -120,7 +121,9 @@ class DoublesSagaSystemTest {
         JsonPath outcome = book(sagaType, "indoor-1", slot, players);
 
         assertThat(outcome.getString("status")).isEqualTo("FAILED");
-        assertThat(outcome.getString("failureReason")).isEqualTo("HOLD_EXPIRED");
+        // Horror Story gives up after its wait (10 s here), before the hold even runs out (ADR 0012).
+        assertThat(outcome.getString("failureReason"))
+                .isEqualTo(sagaType.equals("horror-story") ? "TIMED_OUT" : "HOLD_EXPIRED");
         String id = outcome.getString("id");
         eventually(sagaType, () -> {
             assertThat(chargeStatuses(id)).containsExactly("REFUNDED", "REFUNDED", "REFUNDED", "REFUNDED");
