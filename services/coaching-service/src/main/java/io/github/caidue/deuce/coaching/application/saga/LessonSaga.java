@@ -53,7 +53,7 @@ public final class LessonSaga {
     }
 
     private LessonOutcome undo(UUID lesson, UUID booking, String reason) {
-        steps.cancelCourt(booking);
+        steps.cancelCourt(lesson, booking, reason);
         steps.failLesson(lesson, reason);
         return failed(lesson, reason);
     }

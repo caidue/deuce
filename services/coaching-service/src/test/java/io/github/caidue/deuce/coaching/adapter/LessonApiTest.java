@@ -42,6 +42,10 @@ class LessonApiTest {
 
         awaitStatus(lesson, "SETTLED");
         assertThat(participants.calls(player)).containsExactly("hold clay-1", "confirm", "charge 6000");
+        try (SagaStepsProbe steps = new SagaStepsProbe()) {
+            steps.awaitExactly(lesson, "RESERVE_COACH", "HOLD_SLOT", "CONFIRM_BOOKING", "CHARGE_LESSON", "PAY_OUT",
+                    "PAY_OUT", "SETTLE_LESSON");
+        }
         assertThat(participants.calls(lesson)).containsExactlyInAnyOrder("pay coach:mila 4500", "pay club 1500");
     }
 
@@ -70,10 +74,14 @@ class LessonApiTest {
         String player = player();
         participants.decline(player);
 
-        book("mila", player, "clay-2", freshHour()).statusCode(200)
-                .body("status", equalTo("FAILED")).body("failureReason", equalTo("PAYMENT_DECLINED"));
+        String lesson = book("mila", player, "clay-2", freshHour()).statusCode(200)
+                .body("status", equalTo("FAILED")).body("failureReason", equalTo("PAYMENT_DECLINED")).extract().path("id");
 
         assertThat(participants.calls(player)).containsExactly("hold clay-2", "confirm", "charge 6000", "cancel");
+        try (SagaStepsProbe steps = new SagaStepsProbe()) {
+            steps.awaitExactly(lesson, "RESERVE_COACH", "HOLD_SLOT", "CONFIRM_BOOKING", "CHARGE_LESSON:REJECTED",
+                    "CANCEL_BOOKING", "RELEASE_COACH");
+        }
     }
 
     @Test

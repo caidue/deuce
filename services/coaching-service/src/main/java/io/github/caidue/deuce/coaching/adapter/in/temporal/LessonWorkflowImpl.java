@@ -41,7 +41,7 @@ public class LessonWorkflowImpl implements LessonWorkflow {
 
         @Override
         public StepResult confirmCourt(UUID lessonId, UUID bookingId) {
-            return steps.confirmCourt(bookingId);
+            return steps.confirmCourt(lessonId, bookingId);
         }
 
         @Override
@@ -68,8 +68,8 @@ public class LessonWorkflowImpl implements LessonWorkflow {
         }
 
         @Override
-        public void cancelCourt(UUID bookingId) {
-            steps.cancelCourt(bookingId);
+        public void cancelCourt(UUID lessonId, UUID bookingId, String reason) {
+            steps.cancelCourt(lessonId, bookingId, reason);
         }
 
         @Override

@@ -13,7 +13,7 @@ public interface LessonActivities {
 
     CourtHold holdCourt(LessonRequest request);
 
-    StepResult confirmCourt(UUID bookingId);
+    StepResult confirmCourt(UUID lessonId, UUID bookingId);
 
     StepResult chargePlayer(LessonRequest request, UUID bookingId);
 
@@ -23,7 +23,7 @@ public interface LessonActivities {
 
     void markSettled(UUID lessonId);
 
-    void cancelCourt(UUID bookingId);
+    void cancelCourt(UUID lessonId, UUID bookingId, String reason);
 
     void failLesson(UUID lessonId, String reason);
 }

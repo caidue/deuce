@@ -2,6 +2,7 @@ package io.github.caidue.deuce.coaching.application.command;
 
 import io.github.caidue.deuce.coaching.application.command.port.Coaches;
 import io.github.caidue.deuce.coaching.application.command.port.Lessons;
+import io.github.caidue.deuce.coaching.application.command.port.SagaStepLog;
 import io.github.caidue.deuce.coaching.domain.Coach;
 import io.github.caidue.deuce.coaching.domain.Lesson;
 import io.github.caidue.deuce.coaching.domain.LessonRefused;
@@ -16,10 +17,12 @@ public class Reserving {
 
     private final Coaches coaches;
     private final Lessons lessons;
+    private final SagaStepLog sagaSteps;
 
-    Reserving(Coaches coaches, Lessons lessons) {
+    Reserving(Coaches coaches, Lessons lessons, SagaStepLog sagaSteps) {
         this.coaches = coaches;
         this.lessons = lessons;
+        this.sagaSteps = sagaSteps;
     }
 
     @Transactional(Transactional.TxType.REQUIRES_NEW)
@@ -33,6 +36,8 @@ public class Reserving {
                     coach.name() + " teaches another lesson at " + command.startsAt());
         }
         lessons.add(lesson);
+        sagaSteps.record(SagaStepLog.Report.done(lesson.id(), SagaStepLog.Step.RESERVE_COACH, now)
+                .player(lesson.playerId(), lesson.priceCents()));
         return lesson;
     }
 }

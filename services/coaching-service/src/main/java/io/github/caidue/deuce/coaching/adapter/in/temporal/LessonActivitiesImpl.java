@@ -57,8 +57,8 @@ public class LessonActivitiesImpl implements LessonActivities {
     }
 
     @Override
-    public StepResult confirmCourt(UUID bookingId) {
-        return confirmCourt.handle(new ConfirmLessonCourtCommand(bookingId));
+    public StepResult confirmCourt(UUID lessonId, UUID bookingId) {
+        return confirmCourt.handle(new ConfirmLessonCourtCommand(lessonId, bookingId));
     }
 
     @Override
@@ -82,8 +82,8 @@ public class LessonActivitiesImpl implements LessonActivities {
     }
 
     @Override
-    public void cancelCourt(UUID bookingId) {
-        cancelCourt.handle(new CancelLessonCourtCommand(bookingId));
+    public void cancelCourt(UUID lessonId, UUID bookingId, String reason) {
+        cancelCourt.handle(new CancelLessonCourtCommand(lessonId, bookingId, reason));
     }
 
     @Override

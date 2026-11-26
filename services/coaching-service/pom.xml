@@ -47,6 +47,15 @@
             <groupId>io.quarkiverse.temporal</groupId>
             <artifactId>quarkus-temporal</artifactId>
         </dependency>
+        <!-- Saga telemetry to lab.saga-steps (ADR 0011, ADR 0019) -->
+        <dependency>
+            <groupId>io.quarkus</groupId>
+            <artifactId>quarkus-messaging-kafka</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>io.github.caidue.deuce.libs</groupId>
+            <artifactId>saga-telemetry</artifactId>
+        </dependency>
         <!-- HTTP contract (ADR 0008): server interfaces from coaching-service.yaml, clients for booking- and payment-service -->
         <dependency>
             <groupId>io.quarkiverse.openapi.generator</groupId>

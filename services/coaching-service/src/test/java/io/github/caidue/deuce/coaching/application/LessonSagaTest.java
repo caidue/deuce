@@ -101,7 +101,7 @@ class LessonSagaTest {
         }
 
         @Override
-        public void cancelCourt(UUID bookingId) {
+        public void cancelCourt(UUID lessonId, UUID bookingId, String reason) {
             calls.add("cancel");
         }
 

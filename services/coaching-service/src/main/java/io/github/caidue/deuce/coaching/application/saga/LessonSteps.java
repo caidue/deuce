@@ -27,7 +27,7 @@ public interface LessonSteps {
     void markSettled(UUID lessonId);
 
     // Compensations.
-    void cancelCourt(UUID bookingId);
+    void cancelCourt(UUID lessonId, UUID bookingId, String reason);
 
     void failLesson(UUID lessonId, String reason);
 }
