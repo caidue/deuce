@@ -2,6 +2,8 @@
 
 ## 2026-11-27
 
+**Updated** service boundaries: Pact for every contract, message provider names (ADR 0015).
+
 **Updated** visual metaphor: the club gate shows the gateway's answers in a rush (`RUSH_HOUR`, ADR 0014).
 
 **Updated** service landscape: the gateway routes and rate-limits (ADR 0014).
