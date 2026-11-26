@@ -4,6 +4,7 @@ import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import io.github.caidue.deuce.lab.application.query.port.LabReadModel;
+import io.github.caidue.deuce.lab.application.query.view.ComparisonRow;
 import io.github.caidue.deuce.lab.application.query.view.RunView;
 import io.github.caidue.deuce.lab.application.query.view.RunView.FaultView;
 import io.github.caidue.deuce.lab.application.query.view.RunView.InvariantView;
@@ -29,6 +30,19 @@ class SqlLabReadModel implements LabReadModel {
     private static final TypeReference<List<InvariantView>> CHECKS = new TypeReference<>() {};
     private static final String RUNS = "SELECT * FROM lab_run ORDER BY requested_at DESC LIMIT ?";
     private static final String RUN = "SELECT * FROM lab_run WHERE id = ?";
+
+    private static final String COMPARISON = """
+            SELECT saga_type, scenario, count(*) AS runs,
+                   percentile_cont(0.5) WITHIN GROUP (ORDER BY latency_ms) AS latency,
+                   percentile_cont(0.5) WITHIN GROUP (ORDER BY inconsistency_ms) AS window_ms,
+                   percentile_cont(0.5) WITHIN GROUP (ORDER BY steps) AS steps,
+                   percentile_cont(0.5) WITHIN GROUP (ORDER BY compensations) AS compensations,
+                   count(*) FILTER (WHERE outcome = 'CONFIRMED') AS confirmed,
+                   count(*) FILTER (WHERE outcome = 'FAILED') AS failed,
+                   count(*) FILTER (WHERE invariants LIKE '%"holds":false%') AS broken
+            FROM lab_run WHERE status = 'FINISHED'
+            GROUP BY saga_type, scenario ORDER BY saga_type, scenario
+            """;
 
     private final DataSource dataSource;
     private final ObjectMapper json;
@@ -85,6 +99,24 @@ class SqlLabReadModel implements LabReadModel {
                 }
                 return steps;
             }
+        } catch (SQLException e) {
+            throw new IllegalStateException("Read model query failed", e);
+        }
+    }
+
+    @Override
+    public List<ComparisonRow> comparison() {
+        try (Connection connection = dataSource.getConnection();
+                PreparedStatement select = connection.prepareStatement(COMPARISON);
+                ResultSet rows = select.executeQuery()) {
+            List<ComparisonRow> comparison = new ArrayList<>();
+            while (rows.next()) {
+                comparison.add(new ComparisonRow(rows.getString("saga_type"), rows.getString("scenario"),
+                        rows.getInt("runs"), Math.round(rows.getDouble("latency")), Math.round(rows.getDouble("window_ms")),
+                        Math.round(rows.getDouble("steps")), Math.round(rows.getDouble("compensations")),
+                        rows.getInt("confirmed"), rows.getInt("failed"), rows.getInt("broken")));
+            }
+            return comparison;
         } catch (SQLException e) {
             throw new IllegalStateException("Read model query failed", e);
         }

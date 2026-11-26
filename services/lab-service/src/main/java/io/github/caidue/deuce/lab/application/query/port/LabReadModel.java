@@ -1,5 +1,6 @@
 package io.github.caidue.deuce.lab.application.query.port;
 
+import io.github.caidue.deuce.lab.application.query.view.ComparisonRow;
 import io.github.caidue.deuce.lab.application.query.view.RunView;
 import io.github.caidue.deuce.lab.application.query.view.StepView;
 import java.util.List;
@@ -14,4 +15,7 @@ public interface LabReadModel {
     Optional<RunView> run(UUID runId);
 
     List<StepView> steps(UUID sagaId);
+
+    /** Finished runs aggregated per saga type and scenario. */
+    List<ComparisonRow> comparison();
 }

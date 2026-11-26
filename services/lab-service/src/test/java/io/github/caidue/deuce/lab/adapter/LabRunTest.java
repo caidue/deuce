@@ -109,6 +109,19 @@ class LabRunTest {
     }
 
     @Test
+    void comparesTheSagasFromFinishedRuns() {
+        awaitFinished(start("PAYMENT_DECLINED", "parallel"));
+        awaitFinished(start("PAYMENT_DECLINED", "parallel"));
+
+        JsonPath comparison = given().get("/lab/comparison").then().statusCode(200).extract().jsonPath();
+        Map<String, Object> parallel = comparison.getMap("find { it.sagaType == 'parallel' && it.scenario == 'PAYMENT_DECLINED' }");
+        assertThat((Integer) parallel.get("runs")).isGreaterThanOrEqualTo(2);
+        assertThat(parallel.get("failed")).isEqualTo(parallel.get("runs"));
+        assertThat(parallel.get("medianCompensations")).isEqualTo(4);
+        assertThat(parallel.get("brokenRuns")).isEqualTo(0);
+    }
+
+    @Test
     void rejectsUnknownScenariosAndSagaTypes() {
         given().contentType(ContentType.JSON).body(Map.of("scenario", "RAIN", "sagaType", "epic"))
                 .post("/lab/runs").then().statusCode(400).body("type", equalTo("INVALID_RUN"));
