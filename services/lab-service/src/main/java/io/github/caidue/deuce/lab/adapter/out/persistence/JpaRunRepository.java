@@ -6,7 +6,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import io.github.caidue.deuce.lab.application.command.port.RunRepository;
 import io.github.caidue.deuce.lab.domain.FaultWindow;
 import io.github.caidue.deuce.lab.domain.InvariantCheck;
-import io.github.caidue.deuce.lab.domain.NetworkFault;
+import io.github.caidue.deuce.lab.domain.Fault;
 import io.github.caidue.deuce.lab.domain.Run;
 import io.github.caidue.deuce.lab.domain.RunMetrics;
 import io.github.caidue.deuce.lab.domain.Scenario;
@@ -85,8 +85,8 @@ class JpaRunRepository implements RunRepository {
                 e.steps, e.compensations, e.services);
         return Run.restore(e.id, Scenario.valueOf(e.scenario), e.sagaType, e.requestedAt, Run.Status.valueOf(e.status),
                 e.bookingId, e.startedAt, e.outcome, e.failureReason, read(e.invariants), metrics, e.error,
-                e.finishedAt, e.faultKind == null ? null : new FaultWindow(new NetworkFault(
-                        NetworkFault.Kind.valueOf(e.faultKind), e.faultLink, e.faultMillis), e.faultStartedAt,
+                e.finishedAt, e.faultKind == null ? null : new FaultWindow(new Fault(
+                        Fault.Kind.valueOf(e.faultKind), e.faultLink, e.faultMillis), e.faultStartedAt,
                         e.faultEndedAt));
     }
 

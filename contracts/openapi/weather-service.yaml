@@ -1,0 +1,62 @@
+openapi: 3.0.3
+info:
+  title: weather-service
+  version: 1.0.0
+  description: The simulated weather over the club (ADR 0013), a lab control. Consumers - lab. Starting rain publishes RainStarted on weather.events.
+servers:
+  - url: http://localhost:8106
+paths:
+  /weather/rain:
+    post:
+      operationId: startRain
+      tags: [Rain]
+      description: Makes it rain over the club from startsAt until endsAt. booking-service rains out the outdoor bookings that start in that window.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/RainRequest'}
+      responses:
+        '201':
+          description: The rain spell was recorded and announced
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Rain'}
+        '400':
+          description: The window is empty or ends before it starts (type INVALID_RAIN)
+          content:
+            application/problem+json:
+              schema: {$ref: '#/components/schemas/Problem'}
+    get:
+      operationId: listRain
+      tags: [Rain]
+      responses:
+        '200':
+          description: Every rain spell so far
+          content:
+            application/json:
+              schema:
+                type: array
+                items: {$ref: '#/components/schemas/Rain'}
+components:
+  schemas:
+    RainRequest:
+      type: object
+      required: [startsAt, endsAt]
+      properties:
+        startsAt: {type: string, format: date-time}
+        endsAt: {type: string, format: date-time}
+    Rain:
+      type: object
+      required: [id, startsAt, endsAt]
+      properties:
+        id: {type: string, format: uuid}
+        startsAt: {type: string, format: date-time}
+        endsAt: {type: string, format: date-time}
+    Problem:
+      type: object
+      required: [type, status]
+      properties:
+        type: {type: string}
+        status: {type: integer}
+        detail: {type: string}

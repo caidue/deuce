@@ -30,7 +30,7 @@ class RunTest {
     @Test
     void recordsOnlyItsScenariosNetworkFault() {
         Run run = Run.queue(UUID.randomUUID(), Scenario.BANK_UNREACHABLE, "epic", NOW);
-        NetworkFault cut = Scenario.BANK_UNREACHABLE.networkFault().orElseThrow();
+        Fault cut = Scenario.BANK_UNREACHABLE.fault().orElseThrow();
         run.recordFault(new FaultWindow(cut, NOW, NOW.plusSeconds(4)));
         assertThat(run.faultWindow().endedAt()).isEqualTo(NOW.plusSeconds(4));
 

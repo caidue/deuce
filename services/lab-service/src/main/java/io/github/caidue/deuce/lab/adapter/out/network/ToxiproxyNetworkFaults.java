@@ -5,7 +5,7 @@ import eu.rekawek.toxiproxy.ToxiproxyClient;
 import eu.rekawek.toxiproxy.model.Toxic;
 import eu.rekawek.toxiproxy.model.ToxicDirection;
 import io.github.caidue.deuce.lab.application.command.port.NetworkFaults;
-import io.github.caidue.deuce.lab.domain.NetworkFault;
+import io.github.caidue.deuce.lab.domain.Fault;
 import jakarta.annotation.PreDestroy;
 import jakarta.enterprise.context.ApplicationScoped;
 import java.io.IOException;
@@ -39,7 +39,7 @@ class ToxiproxyNetworkFaults implements NetworkFaults {
     }
 
     @Override
-    public void apply(NetworkFault fault, Runnable whenRestored) {
+    public void apply(Fault fault, Runnable whenRestored) {
         try {
             Proxy proxy = toxiproxy.getProxy(fault.link());
             switch (fault.kind()) {
@@ -52,13 +52,14 @@ class ToxiproxyNetworkFaults implements NetworkFaults {
                     pendingRestores.add(restorer.schedule(() -> restore(proxy, fault, whenRestored), fault.millis(),
                             TimeUnit.MILLISECONDS));
                 }
+                case RAIN -> throw new IllegalArgumentException("Rain is not a network fault");
             }
         } catch (IOException e) {
             throw new UncheckedIOException("Toxiproxy refused " + fault, e);
         }
     }
 
-    private static void restore(Proxy proxy, NetworkFault fault, Runnable whenRestored) {
+    private static void restore(Proxy proxy, Fault fault, Runnable whenRestored) {
         try {
             proxy.enable();
             whenRestored.run();

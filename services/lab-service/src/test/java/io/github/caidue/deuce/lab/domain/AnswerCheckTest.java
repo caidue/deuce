@@ -37,4 +37,10 @@ class AnswerCheckTest {
         assertThat(AnswerCheck.of("CONFIRMED", List.of(step("CONFIRM_BOOKING", false, 100),
                 step("RELEASE_QUOTA", true, 200))).holds()).isFalse();
     }
+
+    @Test
+    void rainMayUndoAConfirmedBooking() {
+        assertThat(AnswerCheck.of("CONFIRMED", List.of(step("CONFIRM_BOOKING", false, 100), step("RAIN_OUT", false, 5000),
+                step("CANCEL_BOOKING", true, 9000), step("REFUND_SHARE", true, 9100))).holds()).isTrue();
+    }
 }

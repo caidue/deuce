@@ -6,7 +6,7 @@ import io.github.caidue.deuce.lab.application.live.LiveEvent;
 import io.github.caidue.deuce.lab.application.live.RunUpdate;
 import io.github.caidue.deuce.lab.application.live.StepUpdate;
 import io.github.caidue.deuce.lab.application.query.port.LiveFeed;
-import io.github.caidue.deuce.lab.domain.NetworkFault;
+import io.github.caidue.deuce.lab.domain.Fault;
 import io.github.caidue.deuce.lab.domain.Run;
 import io.github.caidue.deuce.lab.domain.SagaStep;
 import jakarta.annotation.PreDestroy;
@@ -45,7 +45,7 @@ class InMemoryLiveFeed implements LiveUpdates, LiveFeed {
     }
 
     @Override
-    public void fault(NetworkFault fault, boolean active) {
+    public void fault(Fault fault, boolean active) {
         publish(LiveEvent.fault(new FaultUpdate(fault.link(), fault.kind().name(), fault.millis(), active),
                 clock.instant()));
     }

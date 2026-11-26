@@ -14,8 +14,9 @@ class LabConfiguration {
     RunTimings runTimings(@ConfigProperty(name = "deuce.lab.saga-timeout") Duration sagaTimeout,
                           @ConfigProperty(name = "deuce.lab.settle-timeout") Duration settleTimeout,
                           @ConfigProperty(name = "deuce.lab.poll-interval") Duration pollInterval,
-                          @ConfigProperty(name = "deuce.lab.telemetry-quiet") Duration telemetryQuiet) {
-        return new RunTimings(sagaTimeout, settleTimeout, pollInterval, telemetryQuiet);
+                          @ConfigProperty(name = "deuce.lab.telemetry-quiet") Duration telemetryQuiet,
+                          @ConfigProperty(name = "deuce.lab.rain-timeout") Duration rainTimeout) {
+        return new RunTimings(sagaTimeout, settleTimeout, pollInterval, telemetryQuiet, rainTimeout);
     }
 
     @Produces

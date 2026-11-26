@@ -28,7 +28,7 @@ public interface BookingDesk {
         }
     }
 
-    /** status PENDING, CONFIRMED or FAILED. */
+    /** status PENDING, CONFIRMED, FAILED, or after rain RAINED_OUT or CANCELLED (ADR 0013). */
     record Booking(UUID id, String status, String failureReason, String courtId, Instant startsAt) {
 
         public boolean pending() {

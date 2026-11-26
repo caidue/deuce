@@ -4,7 +4,8 @@ import io.github.caidue.deuce.lab.application.command.port.BookingDesk;
 import io.github.caidue.deuce.lab.application.command.port.NetworkFaults;
 import io.github.caidue.deuce.lab.application.command.port.PaymentDesk;
 import io.github.caidue.deuce.lab.application.command.port.PlayerRegistry;
-import io.github.caidue.deuce.lab.domain.NetworkFault;
+import io.github.caidue.deuce.lab.application.command.port.Weather;
+import io.github.caidue.deuce.lab.domain.Fault;
 import io.github.caidue.deuce.lab.domain.ServiceStates;
 import io.quarkus.test.Mock;
 import jakarta.annotation.PreDestroy;
@@ -17,6 +18,7 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.CopyOnWriteArrayList;
 import org.apache.kafka.clients.producer.KafkaProducer;
 import org.apache.kafka.clients.producer.ProducerConfig;
 import org.apache.kafka.clients.producer.ProducerRecord;
@@ -24,17 +26,19 @@ import org.apache.kafka.common.serialization.StringSerializer;
 import org.eclipse.microprofile.config.ConfigProvider;
 
 /**
- * Stands in for booking-, player- and payment-service: plays a doubles saga in memory and reports its steps to
+ * Stands in for booking-, player-, payment- and weather-service: plays a doubles saga in memory and reports its steps to
  * lab.saga-steps like the real participants would, so the lab's whole path (run, telemetry, metrics, invariants)
  * is tested without the other services.
  */
 @Mock
 @ApplicationScoped
-class FakeClub implements BookingDesk, PlayerRegistry, PaymentDesk, NetworkFaults {
+class FakeClub implements BookingDesk, PlayerRegistry, PaymentDesk, NetworkFaults, Weather {
 
     private final Map<String, String> memberships = new ConcurrentHashMap<>();
     private final Map<UUID, Booking> bookings = new ConcurrentHashMap<>();
     private final Map<UUID, List<ServiceStates.Charge>> charges = new ConcurrentHashMap<>();
+    private final Map<UUID, String> sagaTypes = new ConcurrentHashMap<>();
+    private final List<UUID> bookingOrder = new CopyOnWriteArrayList<>();
     private volatile List<String> declined = List.of();
     private KafkaProducer<String, String> producer;
 
@@ -56,8 +60,8 @@ class FakeClub implements BookingDesk, PlayerRegistry, PaymentDesk, NetworkFault
 
     /** The fake has no network: a cut ends at once. */
     @Override
-    public void apply(NetworkFault fault, Runnable whenRestored) {
-        if (fault.kind() == NetworkFault.Kind.CUT) {
+    public void apply(Fault fault, Runnable whenRestored) {
+        if (fault.kind() == Fault.Kind.CUT) {
             whenRestored.run();
         }
     }
@@ -106,7 +110,38 @@ class FakeClub implements BookingDesk, PlayerRegistry, PaymentDesk, NetworkFault
         }
         charges.put(saga, taken);
         bookings.put(saga, new Booking(saga, outcome, reason, courtId, startsAt));
+        sagaTypes.put(saga, sagaType);
+        bookingOrder.add(saga);
         return Attempt.started(saga);
+    }
+
+    /**
+     * What booking-service does with rain (ADR 0013), at once: every confirmed outdoor booking in the window is rained
+     * out; the earliest moves to indoor-1 if it is free then, the others are cancelled, refunded and released.
+     */
+    @Override
+    public void rain(Instant from, Instant until) {
+        List<UUID> hit = bookingOrder.stream().map(bookings::get)
+                .filter(b -> b.status().equals("CONFIRMED") && !b.courtId().startsWith("indoor"))
+                .filter(b -> !b.startsAt().isBefore(from) && b.startsAt().isBefore(until))
+                .map(Booking::id).toList();
+        hit.forEach(id -> report(id, sagaTypes.get(id), "booking-service", "RAIN_OUT", false, false, "RAINED_OUT", null));
+        for (UUID id : hit) {
+            Booking booking = bookings.get(id);
+            String sagaType = sagaTypes.get(id);
+            if (slotStatus("indoor-1", null, booking.startsAt()).equals("FREE")) {
+                bookings.put(id, new Booking(id, "CONFIRMED", null, "indoor-1", booking.startsAt()));
+                report(id, sagaType, "booking-service", "MOVE_INDOORS", false, false, "RAINED_OUT", null);
+                continue;
+            }
+            bookings.put(id, new Booking(id, "CANCELLED", "RAINED_OUT", booking.courtId(), booking.startsAt()));
+            report(id, sagaType, "booking-service", "CANCEL_BOOKING", true, false, "RAINED_OUT", null);
+            charges.put(id, charges.get(id).stream().map(charge -> {
+                report(id, sagaType, "payment-service", "REFUND_SHARE", true, false, null, charge.playerId());
+                return new ServiceStates.Charge(charge.playerId(), "REFUNDED");
+            }).toList());
+            report(id, sagaType, "player-service", "RELEASE_QUOTA", true, false, null, null);
+        }
     }
 
     @Override

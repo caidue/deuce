@@ -23,4 +23,13 @@ public record SagaStep(UUID stepId, UUID sagaId, String sagaType, String service
     public boolean endsTheBooking() {
         return !rejected && ("CONFIRM_BOOKING".equals(step) || "FAIL_BOOKING".equals(step));
     }
+
+    /** After rain (ADR 0013), booking-service settles a confirmed booking again: moved indoors or cancelled. */
+    public boolean endsTheRain() {
+        return !rejected && ("MOVE_INDOORS".equals(step) || "CANCEL_BOOKING".equals(step));
+    }
+
+    public boolean rainedOut() {
+        return "RAIN_OUT".equals(step);
+    }
 }

@@ -1,5 +1,6 @@
 package io.github.caidue.deuce.lab.domain;
 
+import java.time.Instant;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Optional;
@@ -9,6 +10,9 @@ import java.util.Optional;
  * goes forward; after it was confirmed, nothing is undone. Compensations after a failure are fine, that is how a
  * failed saga cleans up. Found with the Horror Story (ADR 0012): it answered FAILED after its wait, and the bank
  * still charged two players afterwards (and refunded them a second later).
+ *
+ * <p>Rain (ADR 0013) changes a confirmed booking on purpose, so only the steps before the first RAIN_OUT judge the
+ * saga's answer; the cancellation and refunds after it are the rain's, not the saga's.
  */
 public final class AnswerCheck {
 
@@ -16,7 +20,11 @@ public final class AnswerCheck {
 
     private AnswerCheck() {}
 
-    public static InvariantCheck of(String outcome, List<SagaStep> steps) {
+    public static InvariantCheck of(String outcome, List<SagaStep> allSteps) {
+        Optional<Instant> rain = allSteps.stream().filter(SagaStep::rainedOut).map(SagaStep::occurredAt)
+                .min(Comparator.naturalOrder());
+        List<SagaStep> steps = allSteps.stream()
+                .filter(step -> rain.isEmpty() || step.occurredAt().isBefore(rain.get())).toList();
         Optional<SagaStep> end = steps.stream().filter(SagaStep::endsTheBooking)
                 .min(Comparator.comparing(SagaStep::occurredAt));
         if (end.isEmpty()) {

@@ -78,6 +78,27 @@ class LabRunSystemTest {
         }
     }
 
+    /**
+     * Rain on the confirmed booking (ADR 0013). The neighbours booked just before, so they get the indoor court; this
+     * booking waits, is cancelled after booking-service's waitlist wait (5 s here), and every player is refunded.
+     * The saga's own answer (confirmed) is judged only up to the rain.
+     */
+    @ParameterizedTest(name = "{0}")
+    @ValueSource(strings = {"epic", "anthology"})
+    void rainCancelsTheBookingAndRefundsEveryone(String sagaType) {
+        JsonPath recording = play("RAIN", sagaType);
+
+        assertThat(recording.getString("run.status")).as(recording.getString("run.error")).isEqualTo("FINISHED");
+        assertThat(recording.getString("run.outcome")).isEqualTo("CANCELLED");
+        assertThat(recording.getString("run.failureReason")).isEqualTo("RAINED_OUT");
+        assertThat(recording.getList("run.invariants.holds", Boolean.class)).hasSize(5).containsOnly(true);
+        assertThat(recording.getList("run.faults.kind", String.class)).containsExactly("RAIN");
+        List<String> steps = recording.getList("steps.step", String.class);
+        assertThat(steps).contains("CONFIRM_BOOKING", "RAIN_OUT", "CANCEL_BOOKING", "RELEASE_QUOTA")
+                .doesNotContain("MOVE_INDOORS");
+        assertThat(steps.stream().filter("REFUND_SHARE"::equals)).hasSize(4);
+    }
+
     private JsonPath play(String scenario, String sagaType) {
         String run = given().baseUri(lab).contentType(ContentType.JSON)
                 .body(Map.of("scenario", scenario, "sagaType", sagaType))

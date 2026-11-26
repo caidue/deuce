@@ -107,7 +107,7 @@ public final class Run {
 
     /** Records when the scenario's network fault was active. */
     public void recordFault(FaultWindow window) {
-        if (scenario.networkFault().filter(window.fault()::equals).isEmpty()) {
+        if (scenario.fault().filter(window.fault()::equals).isEmpty()) {
             throw new IllegalArgumentException("Run %s has no fault %s".formatted(id, window.fault()));
         }
         faultWindow = window;

@@ -33,6 +33,21 @@ class RunMetricsTest {
     }
 
     @Test
+    void afterRainTheWindowStartsWhenTheBookingIsCancelled() {
+        List<SagaStep> steps = List.of(
+                step("booking-service", "HOLD_SLOT", false, 10),
+                step("booking-service", "CONFIRM_BOOKING", false, 1000),
+                step("booking-service", "RAIN_OUT", false, 3000),
+                step("booking-service", "CANCEL_BOOKING", true, 9000),
+                step("payment-service", "REFUND_SHARE", true, 9400),
+                step("player-service", "RELEASE_QUOTA", true, 9600));
+
+        RunMetrics metrics = RunMetrics.of(T0, T0.plusMillis(9100), T0.plusMillis(9700), steps);
+
+        assertThat(metrics).isEqualTo(new RunMetrics(1000, 600, 600, 6, 3, 3));
+    }
+
+    @Test
     void withoutTelemetryTheLabsOwnObservationCounts() {
         RunMetrics metrics = RunMetrics.of(T0, T0.plusMillis(700), T0.plusMillis(700), List.of());
         assertThat(metrics).isEqualTo(new RunMetrics(700, 0, 0, 0, 0, 0));

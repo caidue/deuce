@@ -49,7 +49,8 @@ class LabRunTest {
             "EVERYONE_PAYS,     epic,      CONFIRMED, 0",
             "PAYMENT_DECLINED,  anthology, FAILED,    4",
             "NO_MEMBERSHIP,     epic,      FAILED,    1",
-            "BANK_UNREACHABLE,  epic,      CONFIRMED, 0"})
+            "BANK_UNREACHABLE,  epic,      CONFIRMED, 0",
+            "RAIN,              anthology, CANCELLED, 6"})
     void playsTheScenarioAndRecordsTheSaga(String scenario, String sagaType, String outcome, int compensations) {
         String run = start(scenario, sagaType);
 
@@ -60,9 +61,17 @@ class LabRunTest {
         assertThat(recording.getList("run.invariants.holds", Boolean.class)).isNotEmpty().containsOnly(true);
         assertThat(recording.getInt("run.metrics.compensations")).isEqualTo(compensations);
         assertThat(recording.getList("run.faults.kind", String.class)).as("the network fault, for replays")
-                .isEqualTo(scenario.equals("BANK_UNREACHABLE") ? List.of("CUT") : List.of());
+                .isEqualTo(switch (scenario) {
+                    case "BANK_UNREACHABLE" -> List.of("CUT");
+                    case "RAIN" -> List.of("RAIN");
+                    default -> List.of();
+                });
         assertThat(recording.getList("steps.step", String.class)).startsWith("HOLD_SLOT")
-                .contains(outcome.equals("CONFIRMED") ? "CONFIRM_BOOKING" : "FAIL_BOOKING");
+                .contains(switch (outcome) {
+                    case "CONFIRMED" -> "CONFIRM_BOOKING";
+                    case "CANCELLED" -> "CANCEL_BOOKING";   // rain: confirmed first, cancelled after (ADR 0013)
+                    default -> "FAIL_BOOKING";
+                });
         given().get("/lab/sagas/" + recording.getString("run.bookingId") + "/steps").then()
                 .body("size()", equalTo(recording.getList("steps").size()));
     }
@@ -123,7 +132,7 @@ class LabRunTest {
 
     @Test
     void rejectsUnknownScenariosAndSagaTypes() {
-        given().contentType(ContentType.JSON).body(Map.of("scenario", "RAIN", "sagaType", "epic"))
+        given().contentType(ContentType.JSON).body(Map.of("scenario", "HAIL", "sagaType", "epic"))
                 .post("/lab/runs").then().statusCode(400).body("type", equalTo("INVALID_RUN"));
         given().contentType(ContentType.JSON).body(Map.of("scenario", "EVERYONE_PAYS", "sagaType", "time-machine"))
                 .post("/lab/runs").then().statusCode(400).body("type", equalTo("INVALID_RUN"));

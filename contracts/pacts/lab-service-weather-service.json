@@ -1,0 +1,74 @@
+{
+  "consumer": {
+    "name": "lab-service"
+  },
+  "interactions": [
+    {
+      "description": "rain over the club for two hours",
+      "request": {
+        "body": {
+          "endsAt": "2030-06-05T09:00:00Z",
+          "startsAt": "2030-06-05T07:00:00Z"
+        },
+        "headers": {
+          "Content-Type": "application/json"
+        },
+        "method": "POST",
+        "path": "/weather/rain"
+      },
+      "response": {
+        "body": {
+          "endsAt": "2030-06-05T09:00:00Z",
+          "id": "e2490de5-5bd3-43d5-b7c4-526e33f71304",
+          "startsAt": "2030-06-05T07:00:00Z"
+        },
+        "generators": {
+          "body": {
+            "$.id": {
+              "type": "Uuid"
+            }
+          }
+        },
+        "headers": {
+          "Content-Type": "application/json; charset=UTF-8"
+        },
+        "matchingRules": {
+          "body": {
+            "$.id": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "regex",
+                  "regex": "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}"
+                }
+              ]
+            }
+          },
+          "header": {
+            "Content-Type": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "regex",
+                  "regex": "application/json(;\\s?charset=[\\w\\-]+)?"
+                }
+              ]
+            }
+          }
+        },
+        "status": 201
+      }
+    }
+  ],
+  "metadata": {
+    "pact-jvm": {
+      "version": "4.7.7"
+    },
+    "pactSpecification": {
+      "version": "3.0.0"
+    }
+  },
+  "provider": {
+    "name": "weather-service"
+  }
+}

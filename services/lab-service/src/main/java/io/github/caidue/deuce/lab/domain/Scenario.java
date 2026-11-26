@@ -3,7 +3,7 @@ package io.github.caidue.deuce.lab.domain;
 import java.util.List;
 import java.util.Optional;
 
-/** What a lab run sets up before it books: the players' memberships and the payment provider's faults. */
+/** What a lab run sets up: the players' memberships, the payment provider's faults, and a network fault or rain. */
 public enum Scenario {
 
     EVERYONE_PAYS("Four members book and every payment goes through",
@@ -16,33 +16,37 @@ public enum Scenario {
             List.of("MEMBER", "MEMBER", "MEMBER", "MEMBER"), Optional.empty(), 1500),
     MUDDY_ROAD("The road from the orchestrator to the bank adds 400 ms each way; choreography does not use it",
             List.of("MEMBER", "MEMBER", "MEMBER", "MEMBER"), Optional.empty(), 0,
-            Optional.of(new NetworkFault(NetworkFault.Kind.LATENCY, NetworkFault.ORCHESTRATOR_TO_PAYMENT, 400))),
+            Optional.of(new Fault(Fault.Kind.LATENCY, Fault.ORCHESTRATOR_TO_PAYMENT, 400))),
     BANK_UNREACHABLE("The orchestrator cannot reach the bank for 4 s; Temporal retries the charge until it can",
             List.of("MEMBER", "MEMBER", "MEMBER", "MEMBER"), Optional.empty(), 0,
-            Optional.of(new NetworkFault(NetworkFault.Kind.CUT, NetworkFault.ORCHESTRATOR_TO_PAYMENT, 4000)));
+            Optional.of(new Fault(Fault.Kind.CUT, Fault.ORCHESTRATOR_TO_PAYMENT, 4000))),
+    RAIN("After the booking is confirmed it rains on the outdoor courts. A booking made just before on another court "
+            + "gets the indoor court; this one waits, is cancelled, and every player is refunded",
+            List.of("MEMBER", "MEMBER", "MEMBER", "MEMBER"), Optional.empty(), 0,
+            Optional.of(new Fault(Fault.Kind.RAIN, Fault.OUTDOOR_COURTS, 60 * 60 * 1000)));
 
     private final String description;
     private final List<String> memberships;
     private final Optional<Integer> declinedPlayer;
     private final int providerDelayMillis;
-    private final Optional<NetworkFault> networkFault;
+    private final Optional<Fault> fault;
 
     Scenario(String description, List<String> memberships, Optional<Integer> declinedPlayer, int providerDelayMillis) {
         this(description, memberships, declinedPlayer, providerDelayMillis, Optional.empty());
     }
 
     Scenario(String description, List<String> memberships, Optional<Integer> declinedPlayer, int providerDelayMillis,
-             Optional<NetworkFault> networkFault) {
+             Optional<Fault> fault) {
         this.description = description;
         this.memberships = memberships;
         this.declinedPlayer = declinedPlayer;
         this.providerDelayMillis = providerDelayMillis;
-        this.networkFault = networkFault;
+        this.fault = fault;
     }
 
-    /** A fault on a network link between services, set before the booking (Toxiproxy). */
-    public Optional<NetworkFault> networkFault() {
-        return networkFault;
+    /** A fault on a network link between services, set before the booking (Toxiproxy), or rain after it. */
+    public Optional<Fault> fault() {
+        return fault;
     }
 
     public String description() {
@@ -61,5 +65,9 @@ public enum Scenario {
 
     public int providerDelayMillis() {
         return providerDelayMillis;
+    }
+
+    public boolean rains() {
+        return fault.filter(f -> f.kind() == Fault.Kind.RAIN).isPresent();
     }
 }

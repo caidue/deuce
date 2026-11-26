@@ -9,15 +9,17 @@ import io.github.caidue.deuce.lab.application.command.port.PaymentDesk;
 import io.github.caidue.deuce.lab.application.command.port.PlayerRegistry;
 import io.github.caidue.deuce.lab.application.command.port.RunRepository;
 import io.github.caidue.deuce.lab.application.command.port.SagaStepRepository;
+import io.github.caidue.deuce.lab.application.command.port.Weather;
 import io.github.caidue.deuce.lab.domain.AnswerCheck;
+import io.github.caidue.deuce.lab.domain.Fault;
 import io.github.caidue.deuce.lab.domain.FaultWindow;
 import io.github.caidue.deuce.lab.domain.InvariantCheck;
-import io.github.caidue.deuce.lab.domain.NetworkFault;
 import io.github.caidue.deuce.lab.domain.Run;
 import io.github.caidue.deuce.lab.domain.RunMetrics;
 import io.github.caidue.deuce.lab.domain.SagaStep;
 import io.github.caidue.deuce.lab.domain.ServiceStates;
 import jakarta.enterprise.context.ApplicationScoped;
+import java.nio.charset.StandardCharsets;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
@@ -25,6 +27,7 @@ import java.time.LocalDate;
 import java.time.LocalTime;
 import java.time.ZoneId;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -39,6 +42,9 @@ import org.jboss.logging.Logger;
  * <ol>
  *   <li>register four fresh players with the scenario's memberships, set the provider's and the network's faults;</li>
  *   <li>book a free slot with the run's saga type and wait for the booking's final status;</li>
+ *   <li>RAIN only: make it rain on the confirmed booking and wait until booking-service moved it indoors or
+ *       cancelled it (ADR 0013). Another booking, made just before on another outdoor court, is first in line for
+ *       the indoor court, so the run's booking is the one that waits and is cancelled;</li>
  *   <li>wait until all invariants hold (or the settle timeout passes) and measure the run from the saga steps.</li>
  * </ol>
  *
@@ -50,6 +56,7 @@ public class ExecuteNextRunUseCase {
     private static final Logger LOG = Logger.getLogger(ExecuteNextRunUseCase.class);
     private static final ZoneId CLUB = ZoneId.of("Europe/Berlin");
     private static final List<String> COURTS = List.of("clay-1", "clay-2", "indoor-1", "padel-1");
+    private static final List<String> OUTDOOR_COURTS = List.of("clay-1", "clay-2", "padel-1");
     private static final int PLAYERS = 4;
     private static final int SLOT_ATTEMPTS = 5;
 
@@ -59,19 +66,21 @@ public class ExecuteNextRunUseCase {
     private final BookingDesk bookings;
     private final PaymentDesk payments;
     private final NetworkFaults network;
+    private final Weather weather;
     private final LiveUpdates live;
     private final RunTimings timings;
     private final Clock clock;
 
     ExecuteNextRunUseCase(RunRepository runs, SagaStepRepository steps, PlayerRegistry players, BookingDesk bookings,
-                          PaymentDesk payments, NetworkFaults network, LiveUpdates live, RunTimings timings,
-                          Clock clock) {
+                          PaymentDesk payments, NetworkFaults network, Weather weather, LiveUpdates live,
+                          RunTimings timings, Clock clock) {
         this.runs = runs;
         this.steps = steps;
         this.players = players;
         this.bookings = bookings;
         this.payments = payments;
         this.network = network;
+        this.weather = weather;
         this.live = live;
         this.timings = timings;
         this.clock = clock;
@@ -90,7 +99,7 @@ public class ExecuteNextRunUseCase {
         try {
             playerIds = players.registerFresh(run.id(), run.scenario().memberships());
             payments.setFaults(run.scenario().declined(playerIds), run.scenario().providerDelayMillis());
-            run.scenario().networkFault().ifPresent(fault -> {
+            run.scenario().fault().filter(Fault::onTheNetwork).ifPresent(fault -> {
                 faultTimer.started(fault, clock.instant());
                 network.apply(fault, () -> {
                     faultTimer.ended(clock.instant());
@@ -99,13 +108,17 @@ public class ExecuteNextRunUseCase {
                 live.fault(fault, true);
             });
 
-            Booked booked = bookFreeSlot(run, playerIds);
+            Booked booked = run.scenario().rains() ? bookBesideANeighbour(run, playerIds) : bookFreeSlot(run, playerIds);
             run.start(booked.bookingId(), booked.requestedAt());
             runs.save(run);
             live.run(run, playerIds);
 
             Booking outcome = await("the booking's final status", timings.sagaTimeout(),
                     () -> bookings.booking(booked.bookingId()).filter(b -> !b.pending()));
+            String sagaAnswer = outcome.status();
+            if (run.scenario().rains()) {
+                outcome = rainOn(outcome, run.scenario().fault().orElseThrow(), faultTimer);
+            }
             Instant finalSeen = clock.instant();
             clearFaults(run);   // compensations should not be slowed down by the scenario
             faultTimer.ended(clock.instant());
@@ -114,7 +127,7 @@ public class ExecuteNextRunUseCase {
             Instant settled = clock.instant();
             List<SagaStep> sagaSteps = awaitFinalStep(booked.bookingId());
             checks = new ArrayList<>(checks);
-            checks.add(AnswerCheck.of(outcome.status(), sagaSteps));
+            checks.add(AnswerCheck.of(sagaAnswer, sagaSteps));
             if (checks.stream().allMatch(InvariantCheck::holds)) {
                 checks = settleAgain(outcome, checks);   // late work may have changed the services' state too
             }
@@ -136,11 +149,11 @@ public class ExecuteNextRunUseCase {
 
     /** The fault's start, and its end: when Toxiproxy restored a cut link, or when the lab cleared the faults. */
     private static final class FaultTimer {
-        private NetworkFault fault;
+        private Fault fault;
         private Instant startedAt;
         private final AtomicReference<Instant> endedAt = new AtomicReference<>();
 
-        void started(NetworkFault active, Instant at) {
+        void started(Fault active, Instant at) {
             fault = active;
             startedAt = at;
         }
@@ -160,8 +173,7 @@ public class ExecuteNextRunUseCase {
         for (int attempt = 0; attempt < SLOT_ATTEMPTS; attempt++) {
             ThreadLocalRandom random = ThreadLocalRandom.current();
             String court = COURTS.get(random.nextInt(COURTS.size()));
-            Instant startsAt = LocalDate.now(clock.withZone(CLUB)).plusDays(random.nextInt(14, 400))
-                    .atTime(LocalTime.of(random.nextInt(9, 20), 0)).atZone(CLUB).toInstant();
+            Instant startsAt = randomStart(14, 400);
             Instant requestedAt = clock.instant();
             Attempt booked = bookings.book(run.sagaType(), court, startsAt, playerIds);
             if (booked.bookingId().isPresent()) {
@@ -170,6 +182,63 @@ public class ExecuteNextRunUseCase {
             lastRejection = booked.rejection();
         }
         throw new IllegalStateException("No slot could be held: " + lastRejection);
+    }
+
+    /**
+     * RAIN: four other players book another outdoor court at the same time first (with the same saga type), so
+     * they are first in line for the indoor court when it rains. Then the run's players book.
+     */
+    private Booked bookBesideANeighbour(Run run, List<String> playerIds) {
+        List<String> neighbours = players.registerFresh(
+                UUID.nameUUIDFromBytes(("neighbours-" + run.id()).getBytes(StandardCharsets.UTF_8)),
+                run.scenario().memberships());
+        String lastRejection = null;
+        for (int attempt = 0; attempt < SLOT_ATTEMPTS; attempt++) {
+            List<String> courts = new ArrayList<>(OUTDOOR_COURTS);
+            Collections.shuffle(courts);
+            // Rain stays in booking-service for good: keep it away from the days other runs and tests book.
+            Instant startsAt = randomStart(450, 900);
+            Attempt neighbour = bookings.book(run.sagaType(), courts.get(0), startsAt, neighbours);
+            if (neighbour.bookingId().isEmpty()) {
+                lastRejection = neighbour.rejection();
+                continue;
+            }
+            Booking neighbourOutcome = await("the neighbours' booking", timings.sagaTimeout(),
+                    () -> bookings.booking(neighbour.bookingId().get()).filter(b -> !b.pending()));
+            if (!"CONFIRMED".equals(neighbourOutcome.status())) {
+                throw new IllegalStateException("The neighbours' booking was not confirmed: " + neighbourOutcome.failureReason());
+            }
+            Instant requestedAt = clock.instant();
+            Attempt booked = bookings.book(run.sagaType(), courts.get(1), startsAt, playerIds);
+            if (booked.bookingId().isPresent()) {
+                return new Booked(booked.bookingId().get(), requestedAt);
+            }
+            lastRejection = booked.rejection();
+        }
+        throw new IllegalStateException("No slot could be held: " + lastRejection);
+    }
+
+    /**
+     * Rains on the confirmed booking (half the fault's time before its start, half after) and waits until booking-service
+     * moved it indoors or cancelled it. Returns the booking as it is then.
+     */
+    private Booking rainOn(Booking confirmed, Fault rain, FaultTimer faultTimer) {
+        if (!"CONFIRMED".equals(confirmed.status())) {
+            throw new IllegalStateException("Rain needs a confirmed booking, the saga answered " + confirmed.status());
+        }
+        Duration half = Duration.ofMillis(rain.millis() / 2);
+        faultTimer.started(rain, clock.instant());
+        live.fault(rain, true);
+        weather.rain(confirmed.startsAt().minus(half), confirmed.startsAt().plus(half));
+        return await("the booking after the rain", timings.rainTimeout(), () -> bookings.booking(confirmed.id())
+                .filter(b -> "CANCELLED".equals(b.status())
+                        || "CONFIRMED".equals(b.status()) && !b.courtId().equals(confirmed.courtId())));
+    }
+
+    private Instant randomStart(int fromDay, int untilDay) {
+        ThreadLocalRandom random = ThreadLocalRandom.current();
+        return LocalDate.now(clock.withZone(CLUB)).plusDays(random.nextInt(fromDay, untilDay))
+                .atTime(LocalTime.of(random.nextInt(9, 20), 0)).atZone(CLUB).toInstant();
     }
 
     /** Asks every service until the invariants hold; after the settle timeout the failed checks are the result. */
@@ -235,11 +304,13 @@ public class ExecuteNextRunUseCase {
         } catch (RuntimeException e) {
             LOG.warnf("Could not clear the payment provider's faults: %s", e.getMessage());
         }
-        run.scenario().networkFault().ifPresent(fault -> {
+        run.scenario().fault().ifPresent(fault -> {
             try {
-                network.clear();
-                if (fault.kind() == NetworkFault.Kind.LATENCY) {
-                    live.fault(fault, false);
+                if (fault.onTheNetwork()) {
+                    network.clear();
+                }
+                if (fault.kind() != Fault.Kind.CUT) {
+                    live.fault(fault, false);   // the rain stops for the lab once the booking settled
                 }
             } catch (RuntimeException e) {
                 LOG.warnf("Could not clear the network faults: %s", e.getMessage());
