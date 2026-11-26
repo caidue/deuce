@@ -90,11 +90,8 @@ class JpaBookingRepository implements BookingRepository {
     }
 
     @Override
-    public List<Booking> rainedOutAtOrBefore(Instant cutoff) {
-        return entityManager.createQuery("""
-                        select b from BookingEntity b where b.status = 'RAINED_OUT' and b.rainedOutAt <= :cutoff
-                        """, BookingEntity.class)
-                .setParameter("cutoff", cutoff)
+    public List<Booking> rainedOut() {
+        return entityManager.createQuery("select b from BookingEntity b where b.status = 'RAINED_OUT'", BookingEntity.class)
                 .getResultStream().map(JpaBookingRepository::toDomain).toList();
     }
 

@@ -30,7 +30,7 @@ import org.junit.jupiter.api.Test;
 
 /**
  * Rain over the club (ADR 0013): three doubles on outdoor courts at the same time, one indoor court. The booking made
- * first moves indoors; the other two wait, then are cancelled (waitlist wait 3 s in tests) and announce it.
+ * first moves indoors; the other two wait, then are cancelled (waitlist wait 8 s here) and announce it.
  */
 @QuarkusTest
 @TestProfile(RainTest.WithWaitlistWorker.class)
@@ -41,7 +41,7 @@ class RainTest {
         @Override
         public Map<String, String> getConfigOverrides() {
             return Map.of("quarkus.debezium-outbox.remove-after-insert", "false",
-                    "deuce.booking.waitlist-interval", "0.5s");
+                    "deuce.booking.waitlist-interval", "0.5s", "deuce.booking.waitlist-wait", "PT8S");
         }
     }
 
@@ -87,6 +87,44 @@ class RainTest {
         });
         assertThat(outboxTypes(outdoor.get(0))).endsWith("BookingRainedOut.v1", "BookingMovedIndoors.v1");
         assertThat(outboxTypes(outdoor.get(1))).endsWith("BookingRainedOut.v1", "DoublesBookingCancelled.v1");
+    }
+
+    @Inject
+    io.quarkus.redis.datasource.RedisDataSource redis;
+
+    @Test
+    void aLostWaitlistIsRebuiltFromTheBookings() throws Exception {
+        Instant eleven = TestSlots.at(TestSlots.freshDay(), 11);
+        String booking = confirmedDoubles("clay-1", eleven);
+        rain(eleven);
+        Awaitility.await().atMost(Duration.ofSeconds(10)).untilAsserted(() ->
+                given().get("/doubles-bookings/" + booking).then().body("courtId", equalTo("indoor-1")));
+        String second = confirmedDoubles("clay-2", eleven.plusSeconds(3600));
+        given().contentType(ContentType.JSON).body(Map.of("bookingId", UUID.randomUUID().toString(), "sagaType", "epic",
+                        "courtId", "indoor-1", "startsAt", eleven.plusSeconds(3600).toString(), "playerIds", PLAYERS))
+                .post("/internal/doubles-bookings").then().statusCode(200);   // indoor-1 is held at 12:00
+        rain(eleven.plusSeconds(3600));
+        Awaitility.await().atMost(Duration.ofSeconds(10)).untilAsserted(() ->
+                given().get("/doubles-bookings/" + second).then().body("status", equalTo("RAINED_OUT")));
+
+        redis.key().keys("waitlist:indoor*").forEach(key -> redis.key().del(key));   // Redis lost the waitlist
+
+        Awaitility.await().atMost(Duration.ofSeconds(10)).untilAsserted(() ->
+                assertThat(redis.sortedSet(String.class).zrange("waitlist:indoor:" + eleven.plusSeconds(3600).getEpochSecond(), 0, -1))
+                        .containsExactly(second));
+    }
+
+    private static void rain(Instant around) {
+        try (KafkaCompanion kafka = new KafkaCompanion(
+                ConfigProvider.getConfig().getValue("kafka.bootstrap.servers", String.class))) {
+            kafka.produceStrings().fromRecords(new ProducerRecord<>("weather.events", null, UUID.randomUUID().toString(),
+                    """
+                    {"rainId":"%s","startsAt":"%s","endsAt":"%s","occurredAt":"2026-11-27T10:00:00Z"}""".formatted(
+                            UUID.randomUUID(), around.minusSeconds(60), around.plusSeconds(60)),
+                    List.of(new RecordHeader("id", UUID.randomUUID().toString().getBytes(StandardCharsets.UTF_8)),
+                            new RecordHeader("eventType", "RainStarted.v1".getBytes(StandardCharsets.UTF_8)))))
+                    .awaitCompletion();
+        }
     }
 
     private List<String> outboxTypes(String booking) throws Exception {

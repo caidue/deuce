@@ -14,6 +14,7 @@ import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.transaction.Transactional;
 import java.time.Clock;
 import java.time.Instant;
+import java.util.List;
 import java.util.Optional;
 
 /**
@@ -23,7 +24,8 @@ import java.util.Optional;
  *
  * <p>The free court is held in Redis while the booking moves (like any new booking would), and the partial unique
  * index on confirmed slots stops two moves to one court. A booking leaves the waitlist only after its move or
- * cancellation committed; one that is no longer RAINED_OUT is simply dropped from the queue.
+ * cancellation committed; one that is no longer RAINED_OUT is simply dropped from the queue. Every round first puts
+ * the RAINED_OUT bookings back into Redis, so a lost waitlist heals itself (the order is the booking time again).
  */
 @ApplicationScoped
 public class ServeWaitlistUseCase {
@@ -49,13 +51,20 @@ public class ServeWaitlistUseCase {
 
     @Transactional
     public void handle(ServeWaitlistCommand command) {
+        List<Booking> waiting = bookings.rainedOut();
+        // The database is the truth, Redis only the order: put back whatever Redis lost (ZADD NX keeps places).
+        waiting.forEach(booking -> waitlist.join(booking.slot().startsAt(), booking.id(), booking.holdExpiresAt()));
         for (Instant startsAt : waitlist.startTimes()) {
             for (CourtId court : courts.indoorCourts()) {
                 moveFirstInLine(startsAt, court);
             }
         }
         Instant now = clock.instant();
-        for (Booking booking : bookings.rainedOutAtOrBefore(now.minus(timings.maxWait()))) {
+        Instant cutoff = now.minus(timings.maxWait());
+        for (Booking booking : bookings.rainedOut()) {
+            if (booking.rainedOutAt().isAfter(cutoff)) {
+                continue;
+            }
             booking.cancelRainedOut(now);
             bookings.update(booking);
             events.publish(booking.pullEvents());

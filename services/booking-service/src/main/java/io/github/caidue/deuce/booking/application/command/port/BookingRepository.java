@@ -28,6 +28,6 @@ public interface BookingRepository {
     /** Confirmed bookings on outdoor courts whose slot starts in [from, until): what rain hits (ADR 0013). */
     List<Booking> confirmedOutdoorStartingIn(Instant from, Instant until);
 
-    /** Bookings still RAINED_OUT that were rained out at or before the cutoff. */
-    List<Booking> rainedOutAtOrBefore(Instant cutoff);
+    /** Every booking that is RAINED_OUT, waiting for an indoor court. */
+    List<Booking> rainedOut();
 }
