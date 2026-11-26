@@ -2,6 +2,8 @@
 
 ## 2026-11-27
 
+**Updated** saga telemetry (booking-service's rain steps) and visual metaphor (rain over the club): the lab's `RAIN` scenario.
+
 **Updated** service landscape: notification-service also tells players about cancellations and rain.
 
 **Updated** service landscape: weather-service (rain, ADR 0013).

@@ -6,7 +6,7 @@ tags: [architecture, saga, telemetry, lab, kafka]
 status: draft
 generated:
   by: claude-code/claude-opus-5-5
-  at: "2026-11-26T16:00:00Z"
+  at: "2026-11-27T05:00:00Z"
 ---
 
 # Why
@@ -22,7 +22,7 @@ The UI follows sagas live and the lab measures them. Epic steps run over REST an
 
 | Service | Steps |
 |---|---|
-| booking-service | `HOLD_SLOT`, `CONFIRM_BOOKING` (rejected: `HOLD_EXPIRED`), `FAIL_BOOKING` (compensation) |
+| booking-service | `HOLD_SLOT`, `CONFIRM_BOOKING` (rejected: `HOLD_EXPIRED`), `FAIL_BOOKING` (compensation); after rain (ADR 0013) `RAIN_OUT`, then `MOVE_INDOORS` or `CANCEL_BOOKING` (compensation), reason `RAINED_OUT` |
 | player-service | `RESERVE_QUOTA` (rejected: membership or quota reason, with the player), `RELEASE_QUOTA` (compensation) |
 | payment-service | `CHARGE_SHARE` per player (rejected: `DECLINED`), `REFUND_SHARE` per refunded charge (compensation) |
 

@@ -36,4 +36,5 @@ Option 3.
 - Players keep paying and keep their quota while they wait; the deadline bounds how long. A shorter deadline frees money sooner but gives indoor courts less chance to open up.
 - booking-service stores the rain windows it heard of (`rain_window`) and refuses to hold an outdoor court that starts in one (409 `RAINING`), so no new booking walks into the rain it was just cancelled for.
 - notification-service tells every player of a rained-out, moved or cancelled booking; each event type has its own consumer group (one use case per endpoint).
+- The lab plays it as scenario `RAIN` for every saga variant (weather client from `contracts/openapi/weather-service.yaml`, pinned by a pact): another booking at the same time is made first, so it gets the indoor court, and the run's booking is cancelled and refunded. booking-service reports `RAIN_OUT`, `MOVE_INDOORS` and `CANCEL_BOOKING` as saga steps; the lab judges the saga's own answer only up to the rain and measures the inconsistency window from the cancellation.
 - Moving keeps the price the players paid; an indoor court costs more, which the club absorbs (no second payment saga).

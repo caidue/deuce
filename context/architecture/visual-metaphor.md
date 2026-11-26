@@ -6,7 +6,7 @@ tags: [architecture, frontend, visualization]
 status: stable
 generated:
   by: claude-code/claude-opus-5-5
-  at: "2026-11-26T19:00:00Z"
+  at: "2026-11-27T05:00:00Z"
 ---
 
 # Mapping
@@ -28,9 +28,10 @@ generated:
 | Kafka message | Yellow envelope |
 | Compensation | Purple "undo" messenger |
 | Network fault | Mud (latency) or fence (partition) on a path |
+| Rain (ADR 0013) | Grey veil, falling drops and puddles on the courts; the players wait at the clubhouse, then go inside (indoor court) or home |
 
 Every animation must come from a real event. The full concept is in `docs/VISUAL_DESIGN.md`; the frontend implementation is described in [frontend](../technology/frontend.md).
 
 # Current state
 
-The scene is driven by saga steps from lab-service (phase 3): Club (booking), Players (player-service), Kafka post office and Bank (payment) along one path, the Redis scoreboard and court 1 with the umpire (saga-orchestrator, dimmed for choreography). Epic steps are blue runners sent by the umpire; Anthology steps are yellow envelopes from the service that acted last via the post office; compensations are purple. Network faults on the road from the umpire to the bank show as mud (latency) or a fence (cut). Still placeholder art; crashed buildings and the cube are not there yet.
+The scene is driven by saga steps from lab-service (phase 3): Club (booking), Players (player-service), Kafka post office and Bank (payment) along one path, the Redis scoreboard and court 1 with the umpire (saga-orchestrator, dimmed for choreography). Epic steps are blue runners sent by the umpire; Anthology steps are yellow envelopes from the service that acted last via the post office; compensations are purple. Network faults on the road from the umpire to the bank show as mud (latency) or a fence (cut). The RAIN scenario draws rain over the club; after `RAIN_OUT` every step is drawn as choreography (envelopes), because the cancellation and its refunds follow booking-service's event whatever the saga type. Still placeholder art; crashed buildings and the cube are not there yet.

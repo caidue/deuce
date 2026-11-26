@@ -280,7 +280,7 @@ Each phase ends with something working, an updated README and at least one ADR.
 - **Status:** in progress (ADR 0012). **Done.** All eight variants run and pass the failure suite; the README has a measured comparison (lab, median of three) including where Horror Story breaks, and a Gatling benchmark of all eight at 4 and 10 bookings per second; saga cube and comparison view in the UI; one page per variant in `docs/sagas/`. Pacts cover the call chain and the saga commands.
 
 ### Phase 5: More of the domain
-- Rain cancellation (weather → Kafka fan-out → mass compensation → Redis waitlist for indoor courts). **Done** (ADR 0013): `RainSystemTest` books three outdoor doubles, makes it rain, and checks that the first-booked moves indoors and the others are refunded and released (consistent again about 10 s after the rain, 5 s of it the waitlist wait).
+- Rain cancellation (weather → Kafka fan-out → mass compensation → Redis waitlist for indoor courts). **Done** (ADR 0013): `RainSystemTest` books three outdoor doubles, makes it rain, and checks that the first-booked moves indoors and the others are refunded and released (consistent again about 10 s after the rain, 5 s of it the waitlist wait). Outdoor courts cannot be held while it rains, notification-service tells the players, a lost Redis waitlist is rebuilt from the bookings, and the lab and UI play it as scenario `RAIN`.
 - Rush-hour scenario (gateway rate limiting, contention on holds)
 - Optional: tournament registration (Redis sorted-set waitlist) and coach lessons (multi-party payout)
 - Schema registry (Apicurio); Pact for all remaining contracts
