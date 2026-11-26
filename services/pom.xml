@@ -16,6 +16,16 @@
     <packaging>pom</packaging>
     <name>Deuce services</name>
 
+    <properties>
+        <!-- Container images (ADR 0023): deuce/<service>:<version>, on the same JRE the system tests run on.
+             docker:// takes the base from the local Docker daemon instead of pulling it again. -->
+        <quarkus.container-image.group>deuce</quarkus.container-image.group>
+        <quarkus.jib.base-jvm-image>docker://eclipse-temurin:25-jre</quarkus.jib.base-jvm-image>
+        <!-- Not root (Kubernetes runAsNonRoot), and a heap sized from the container's memory limit -->
+        <quarkus.jib.user>185</quarkus.jib.user>
+        <quarkus.jib.jvm-additional-arguments>-XX:MaxRAMPercentage=75</quarkus.jib.jvm-additional-arguments>
+    </properties>
+
     <modules>
         <module>gateway</module>
         <module>booking-service</module>
@@ -30,6 +40,11 @@
     </modules>
 
     <dependencies>
+        <!-- Container images (ADR 0023): built with ./mvnw package -Dquarkus.container-image.build=true -->
+        <dependency>
+            <groupId>io.quarkus</groupId>
+            <artifactId>quarkus-container-image-jib</artifactId>
+        </dependency>
         <dependency>
             <groupId>io.quarkus</groupId>
             <artifactId>quarkus-arc</artifactId>

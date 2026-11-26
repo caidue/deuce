@@ -2,6 +2,8 @@
 
 ## 2026-11-26
 
+**Added** deployment: container images with Jib (ADR 0023).
+
 **Updated** testing: lesson and tournament runs in `LabRunSystemTest` (ADR 0019).
 
 **Updated** ports (8108, 8109) and testing (`TournamentSystemTest`, `LessonSystemTest`).

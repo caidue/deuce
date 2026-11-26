@@ -14,6 +14,7 @@ docker compose -f infra/compose/compose.yaml run --rm schema-registry-init   # a
 ./mvnw -pl load gatling:test -Dsaga=parallel -Drate=10 -Dseconds=20   # load benchmark, against the running stack
 ./mvnw -pl load gatling:test -Dsimulation=RushHourSimulation -Dsaga=epic   # 200 players, one slot, through the gateway
 ./mvnw -pl services/booking-service -am quarkus:dev   # one service in dev mode, against the compose stack
+./mvnw package -DskipTests -Dquarkus.container-image.build=true   # images deuce/<service>:<version> with Jib (ADR 0023)
 cd frontend && nvm use && npm ci && npm start         # frontend on :4200 (Node 24)
 cd frontend && npx ng test --watch=false              # frontend tests (Vitest)
 ```
@@ -27,7 +28,7 @@ cd frontend && npx ng test --watch=false              # frontend tests (Vitest)
 - `contracts/openapi/*.yaml`: HTTP between services. Providers implement generated interfaces (`quarkus-openapi-generator-server`, `use=openapitools`), consumers use generated REST clients. `contracts/pacts/`: consumer pacts, committed.
 - `system-tests`: starts the landscape once (`DeuceStack.shared()`) with Testcontainers from the built `quarkus-app` folders, runs the saga failure suite for every variant and a lab run per variant. Needs `./mvnw package` (or a full build) first.
 - Every service has an `ArchitectureTest` with `@AnalyzeClasses(locations = ModuleClasses.class)`, `BoundaryRules.service("<package>")` and `DeuceArchitectureRules`. A new service copies it.
-- `pom.xml`: Quarkus BOM and all backend versions. `services/pom.xml`: common extensions and the service isolation rule. Container image versions are pinned in `infra/compose/compose.yaml`.
+- `pom.xml`: Quarkus BOM and all backend versions. `services/pom.xml`: common extensions, the service isolation rule and the image settings (Jib, base `eclipse-temurin:25-jre`, user 185, ADR 0023). Container image versions are pinned in `infra/compose/compose.yaml`.
 - `load`: Gatling simulation (one saga variant per run, end to end); not run by `verify`. `docs/sagas/`: one page per saga variant.
 - `frontend`: Angular 22 + Phaser 4. Phaser renders only the world (`src/app/world`), Angular renders all panels.
 - `context/`: OKF v0.3 knowledge base. `docs/adr/`: architecture decisions.
