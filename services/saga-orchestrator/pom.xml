@@ -28,6 +28,11 @@
             <artifactId>quarkus-temporal</artifactId>
         </dependency>
         <!-- HTTP contracts: server interface for its own API, clients for the saga participants -->
+        <!-- Async orchestrated sagas: commands to and answers from the participants over Kafka (ADR 0012) -->
+        <dependency>
+            <groupId>io.quarkus</groupId>
+            <artifactId>quarkus-messaging-kafka</artifactId>
+        </dependency>
         <dependency>
             <groupId>io.quarkiverse.openapi.generator</groupId>
             <artifactId>quarkus-openapi-generator-server</artifactId>
@@ -74,6 +79,50 @@
                         <java.util.logging.manager>org.jboss.logmanager.LogManager</java.util.logging.manager>
                     </systemPropertyVariables>
                 </configuration>
+            </plugin>
+            <plugin>
+                <groupId>org.jsonschema2pojo</groupId>
+                <artifactId>jsonschema2pojo-maven-plugin</artifactId>
+                <executions>
+                    <!-- Producer side: the commands this service sends (ADR 0012). -->
+                    <execution>
+                        <id>commands</id>
+                        <goals>
+                            <goal>generate</goal>
+                        </goals>
+                        <configuration>
+                            <sourcePaths>
+                                <sourcePath>${project.basedir}/../../contracts/commands/player/reserve-quota.v1.json</sourcePath>
+                                <sourcePath>${project.basedir}/../../contracts/commands/player/release-quota.v1.json</sourcePath>
+                                <sourcePath>${project.basedir}/../../contracts/commands/payment/charge-shares.v1.json</sourcePath>
+                                <sourcePath>${project.basedir}/../../contracts/commands/payment/refund-booking.v1.json</sourcePath>
+                                <sourcePath>${project.basedir}/../../contracts/commands/booking/confirm-booking.v1.json</sourcePath>
+                                <sourcePath>${project.basedir}/../../contracts/commands/booking/fail-booking.v1.json</sourcePath>
+                            </sourcePaths>
+                            <targetPackage>io.github.caidue.deuce.orchestrator.adapter.out.messaging.contract</targetPackage>
+                            <outputDirectory>${project.build.directory}/generated-sources/jsonschema2pojo-out</outputDirectory>
+                        </configuration>
+                    </execution>
+                    <!-- Consumer side: the events that answer them. -->
+                    <execution>
+                        <id>answers</id>
+                        <goals>
+                            <goal>generate</goal>
+                        </goals>
+                        <configuration>
+                            <sourcePaths>
+                                <sourcePath>${project.basedir}/../../contracts/events/player/quota-reserved.v1.json</sourcePath>
+                                <sourcePath>${project.basedir}/../../contracts/events/player/quota-rejected.v1.json</sourcePath>
+                                <sourcePath>${project.basedir}/../../contracts/events/payment/payments-completed.v1.json</sourcePath>
+                                <sourcePath>${project.basedir}/../../contracts/events/payment/payments-failed.v1.json</sourcePath>
+                                <sourcePath>${project.basedir}/../../contracts/events/booking/doubles-booking-confirmed.v1.json</sourcePath>
+                                <sourcePath>${project.basedir}/../../contracts/events/booking/doubles-booking-failed.v1.json</sourcePath>
+                            </sourcePaths>
+                            <targetPackage>io.github.caidue.deuce.orchestrator.adapter.in.messaging.contract</targetPackage>
+                            <outputDirectory>${project.build.directory}/generated-sources/jsonschema2pojo-in</outputDirectory>
+                        </configuration>
+                    </execution>
+                </executions>
             </plugin>
         </plugins>
     </build>

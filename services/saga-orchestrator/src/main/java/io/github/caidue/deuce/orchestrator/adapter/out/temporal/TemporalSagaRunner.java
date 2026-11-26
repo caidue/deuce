@@ -1,6 +1,7 @@
 package io.github.caidue.deuce.orchestrator.adapter.out.temporal;
 
 import io.github.caidue.deuce.orchestrator.application.command.port.SagaRunner;
+import io.github.caidue.deuce.orchestrator.application.saga.AsyncSagaRequest;
 import io.github.caidue.deuce.orchestrator.application.saga.SagaOutcome;
 import io.github.caidue.deuce.orchestrator.application.saga.SagaRequest;
 import io.temporal.api.enums.v1.WorkflowIdConflictPolicy;
@@ -12,6 +13,7 @@ import io.temporal.client.WorkflowStub;
 import jakarta.enterprise.context.ApplicationScoped;
 import java.time.Duration;
 import java.util.Optional;
+import java.util.UUID;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.TimeoutException;
 import org.eclipse.microprofile.config.inject.ConfigProperty;
@@ -25,6 +27,7 @@ import org.eclipse.microprofile.config.inject.ConfigProperty;
 class TemporalSagaRunner implements SagaRunner {
 
     static final String EPIC_SAGA = "EpicSaga";
+    static final String ASYNC_SAGA = "AsyncSaga";
 
     private final WorkflowClient client;
     private final String taskQueue;
@@ -40,7 +43,25 @@ class TemporalSagaRunner implements SagaRunner {
 
     @Override
     public Optional<SagaOutcome> run(SagaRequest request) {
-        WorkflowStub saga = startOrFind(request);
+        return awaitResult(startOrFind(EPIC_SAGA, request.sagaType(), request.bookingId(), request));
+    }
+
+    @Override
+    public void start(SagaRequest request) {
+        startOrFind(EPIC_SAGA, request.sagaType(), request.bookingId(), request);
+    }
+
+    @Override
+    public Optional<SagaOutcome> runAsync(AsyncSagaRequest request) {
+        return awaitResult(startOrFind(ASYNC_SAGA, request.sagaType(), request.bookingId(), request));
+    }
+
+    @Override
+    public void startAsync(AsyncSagaRequest request) {
+        startOrFind(ASYNC_SAGA, request.sagaType(), request.bookingId(), request);
+    }
+
+    private Optional<SagaOutcome> awaitResult(WorkflowStub saga) {
         try {
             return Optional.of(saga.getResult(wait.toMillis(), TimeUnit.MILLISECONDS, SagaOutcome.class));
         } catch (TimeoutException e) {
@@ -48,14 +69,9 @@ class TemporalSagaRunner implements SagaRunner {
         }
     }
 
-    @Override
-    public void start(SagaRequest request) {
-        startOrFind(request);
-    }
-
-    private WorkflowStub startOrFind(SagaRequest request) {
-        String workflowId = request.sagaType() + "-" + request.bookingId();
-        WorkflowStub saga = client.newUntypedWorkflowStub(EPIC_SAGA, WorkflowOptions.newBuilder()
+    private WorkflowStub startOrFind(String workflowType, String sagaType, UUID bookingId, Object request) {
+        String workflowId = sagaType + "-" + bookingId;
+        WorkflowStub saga = client.newUntypedWorkflowStub(workflowType, WorkflowOptions.newBuilder()
                 .setTaskQueue(taskQueue)
                 .setWorkflowId(workflowId)
                 .setWorkflowIdConflictPolicy(WorkflowIdConflictPolicy.WORKFLOW_ID_CONFLICT_POLICY_USE_EXISTING)
@@ -65,7 +81,7 @@ class TemporalSagaRunner implements SagaRunner {
             saga.start(request);
             return saga;
         } catch (WorkflowExecutionAlreadyStarted finishedBefore) {
-            return client.newUntypedWorkflowStub(workflowId, Optional.empty(), Optional.of(EPIC_SAGA));
+            return client.newUntypedWorkflowStub(workflowId, Optional.empty(), Optional.of(workflowType));
         }
     }
 }
