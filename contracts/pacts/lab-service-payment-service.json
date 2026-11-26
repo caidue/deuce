@@ -1,0 +1,102 @@
+{
+  "consumer": {
+    "name": "lab-service"
+  },
+  "interactions": [
+    {
+      "description": "the charges of a booking",
+      "providerStates": [
+        {
+          "name": "booking 9e8d7c6b-5a49-4382-9172-6e5d4c3b2a10 has a captured charge for ana"
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "path": "/charges",
+        "query": {
+          "bookingId": [
+            "9e8d7c6b-5a49-4382-9172-6e5d4c3b2a10"
+          ]
+        }
+      },
+      "response": {
+        "body": [
+          {
+            "playerId": "ana",
+            "status": "CAPTURED"
+          }
+        ],
+        "headers": {
+          "Content-Type": "application/json; charset=UTF-8"
+        },
+        "matchingRules": {
+          "body": {
+            "$": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type",
+                  "min": 1
+                }
+              ]
+            }
+          },
+          "header": {
+            "Content-Type": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "regex",
+                  "regex": "application/json(;\\s?charset=[\\w\\-]+)?"
+                }
+              ]
+            }
+          }
+        },
+        "status": 200
+      }
+    },
+    {
+      "description": "new faults for the simulated provider",
+      "request": {
+        "body": {
+          "declinedPlayers": [
+            "lab-pact-carla"
+          ],
+          "delayMillis": 1500
+        },
+        "headers": {
+          "Content-Type": "application/json"
+        },
+        "matchingRules": {
+          "body": {
+            "$.delayMillis": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "integer"
+                }
+              ]
+            }
+          }
+        },
+        "method": "PUT",
+        "path": "/psp/faults"
+      },
+      "response": {
+        "status": 204
+      }
+    }
+  ],
+  "metadata": {
+    "pact-jvm": {
+      "version": "4.7.7"
+    },
+    "pactSpecification": {
+      "version": "3.0.0"
+    }
+  },
+  "provider": {
+    "name": "payment-service"
+  }
+}

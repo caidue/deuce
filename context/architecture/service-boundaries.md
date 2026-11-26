@@ -7,7 +7,7 @@ status: stable
 resource: ../../docs/adr/0008-service-boundaries-and-reuse.md
 generated:
   by: claude-code/claude-opus-5-5
-  at: "2026-11-26T00:30:00Z"
+  at: "2026-11-26T20:00:00Z"
 ---
 
 # What is shared
@@ -39,4 +39,4 @@ generated:
 - Postgres: one login per service, limited to its own database.
 - Kafka: one owning producer per topic; ACLs in phase 6.
 
-Status: all of it is in place. Events: `contracts/events/{booking,player,payment}`, each consumer generating only the schemas it reads (`sourcePaths`). HTTP: `contracts/openapi/{booking-service,player-service,payment-service,saga-orchestrator}.yaml`, providers implementing generated JAX-RS interfaces, consumers using generated REST clients. Pact: saga-orchestrator → payment-service (HTTP) and payment-service ← player-service (QuotaReserved message), files in `contracts/pacts`, see [testing](../operations/testing.md). Details in [architecture rules](architecture-rules.md).
+Status: all of it is in place. Events: `contracts/events/{booking,player,payment,lab}`, each consumer generating only the schemas it reads (`sourcePaths`). HTTP: `contracts/openapi/{booking-service,player-service,payment-service,saga-orchestrator}.yaml`, providers implementing generated JAX-RS interfaces, consumers using generated REST clients. Pact: saga-orchestrator → payment-service (HTTP), payment-service ← player-service (QuotaReserved message), and lab-service → booking-service (public doubles API, availability), player-service (registration, quota) and payment-service (faults, charges), all HTTP; files in `contracts/pacts`. booking-service's public API is served through SagaTypeRouting, so its Pact verification (not a generated interface) keeps it honest. Each provider verification test names its consumer with `@Consumer` when one provider has message and HTTP pacts; see [testing](../operations/testing.md). Details in [architecture rules](architecture-rules.md).

@@ -47,6 +47,13 @@ class PaymentServicePactVerificationTest {
         faults(List.of(), 0);
     }
 
+    @State("booking 9e8d7c6b-5a49-4382-9172-6e5d4c3b2a10 has a captured charge for ana")
+    void capturedCharge() {
+        faults(List.of(), 0);
+        ChargesApiTest.charge(java.util.UUID.fromString("9e8d7c6b-5a49-4382-9172-6e5d4c3b2a10"), "ana",
+                "9e8d7c6b-5a49-4382-9172-6e5d4c3b2a10:ana").statusCode(200);
+    }
+
     @State("the payment provider declines player broke")
     void declinesBroke() {
         faults(List.of("broke"), 0);

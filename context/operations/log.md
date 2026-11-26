@@ -2,6 +2,8 @@
 
 ## 2026-11-26
 
+**Updated** testing: Pact consumers and providers for lab-service.
+
 **Updated** ports: Toxiproxy proxy 18103. The system tests run Toxiproxy too; `-DskipTests` now also skips them.
 
 **Updated** testing: `LabRunSystemTest` and `LabRunTest`; the system tests share one landscape.

@@ -1,0 +1,90 @@
+{
+  "consumer": {
+    "name": "lab-service"
+  },
+  "interactions": [
+    {
+      "description": "a request for a quota reservation that does not exist",
+      "request": {
+        "method": "GET",
+        "path": "/quota-reservations/7d2c1b0a-9e8f-4a7b-8c6d-5e4f3a2b1c02"
+      },
+      "response": {
+        "status": 404
+      }
+    },
+    {
+      "description": "a request for a quota reservation that exists",
+      "providerStates": [
+        {
+          "name": "booking 7d2c1b0a-9e8f-4a7b-8c6d-5e4f3a2b1c01 holds quota"
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "path": "/quota-reservations/7d2c1b0a-9e8f-4a7b-8c6d-5e4f3a2b1c01"
+      },
+      "response": {
+        "body": {
+          "bookingId": "7d2c1b0a-9e8f-4a7b-8c6d-5e4f3a2b1c01"
+        },
+        "headers": {
+          "Content-Type": "application/json; charset=UTF-8"
+        },
+        "matchingRules": {
+          "body": {
+            "$.bookingId": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "regex",
+                  "regex": "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}"
+                }
+              ]
+            }
+          },
+          "header": {
+            "Content-Type": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "regex",
+                  "regex": "application/json(;\\s?charset=[\\w\\-]+)?"
+                }
+              ]
+            }
+          }
+        },
+        "status": 200
+      }
+    },
+    {
+      "description": "the registration of a lab player",
+      "request": {
+        "body": {
+          "membership": "MEMBER",
+          "name": "Ana (lab a1b2c3d4)"
+        },
+        "headers": {
+          "Content-Type": "application/json"
+        },
+        "method": "PUT",
+        "path": "/players/lab-a1b2c3d4-ana"
+      },
+      "response": {
+        "status": 204
+      }
+    }
+  ],
+  "metadata": {
+    "pact-jvm": {
+      "version": "4.7.7"
+    },
+    "pactSpecification": {
+      "version": "3.0.0"
+    }
+  },
+  "provider": {
+    "name": "player-service"
+  }
+}

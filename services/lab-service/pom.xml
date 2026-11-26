@@ -68,6 +68,11 @@
         </dependency>
 
         <dependency>
+            <groupId>au.com.dius.pact.consumer</groupId>
+            <artifactId>junit5</artifactId>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
             <groupId>io.quarkus</groupId>
             <artifactId>quarkus-test-kafka-companion</artifactId>
             <scope>test</scope>
@@ -109,6 +114,8 @@
                 <artifactId>maven-surefire-plugin</artifactId>
                 <configuration>
                     <systemPropertyVariables>
+                        <!-- Consumer pacts are written to the repo; providers verify them from there (ADR 0008). -->
+                        <pact.rootDir>${project.basedir}/../../contracts/pacts</pact.rootDir>
                         <java.util.logging.manager>org.jboss.logmanager.LogManager</java.util.logging.manager>
                     </systemPropertyVariables>
                 </configuration>

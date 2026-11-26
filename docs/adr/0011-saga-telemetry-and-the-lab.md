@@ -25,7 +25,7 @@ Option 3, with these rules.
 
 **lab-service** (hexagon like every service, own database `lab`):
 - Consumes `lab.saga-steps` and stores every step, also from sagas the lab did not start.
-- Starts runs: `POST /lab/runs` with a scenario (`EVERYONE_PAYS`, `PAYMENT_DECLINED`, `NO_MEMBERSHIP`, `SLOW_PAYMENT`, `MUDDY_ROAD`, `BANK_UNREACHABLE`) and a saga type answers 202; a scheduled worker plays queued runs one at a time. It registers four fresh players, sets the PSP faults and books a random free slot through booking-service's public API (now in `contracts/openapi/booking-service.yaml`; Pact for it follows).
+- Starts runs: `POST /lab/runs` with a scenario (`EVERYONE_PAYS`, `PAYMENT_DECLINED`, `NO_MEMBERSHIP`, `SLOW_PAYMENT`, `MUDDY_ROAD`, `BANK_UNREACHABLE`) and a saga type answers 202; a scheduled worker plays queued runs one at a time. It registers four fresh players, sets the PSP faults and books a random free slot through booking-service's public API (now in `contracts/openapi/booking-service.yaml`). lab-service's calls to booking-, player- and payment-service are pinned by consumer pacts that the providers verify.
 - After the booking's final status it waits until the invariants hold (or 30 s pass) and computes the metrics: latency (request → booking-service's final step), inconsistency window (final step → last step of any participant), time until the services agree, steps, compensations, services involved.
 - Streams steps and run updates to the UI over Server-Sent Events (`GET /lab/stream`). A finished run can be fetched as JSON, which is also the replay format.
 

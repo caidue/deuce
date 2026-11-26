@@ -1,0 +1,257 @@
+{
+  "consumer": {
+    "name": "lab-service"
+  },
+  "interactions": [
+    {
+      "description": "an Anthology doubles booking",
+      "request": {
+        "body": {
+          "courtId": "clay-1",
+          "playerIds": [
+            "lab-pact-ana",
+            "lab-pact-ben",
+            "lab-pact-carla",
+            "lab-pact-dan"
+          ],
+          "startsAt": "2030-06-03T08:00:00Z"
+        },
+        "headers": {
+          "Content-Type": "application/json",
+          "X-Saga-Type": "anthology"
+        },
+        "method": "POST",
+        "path": "/doubles-bookings"
+      },
+      "response": {
+        "body": {
+          "bookingId": "5b1e7a52-9a0f-4c1e-8f43-2d6b7c8e9f01",
+          "status": "PENDING"
+        },
+        "headers": {
+          "Content-Type": "application/json; charset=UTF-8"
+        },
+        "matchingRules": {
+          "body": {
+            "$.bookingId": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "regex",
+                  "regex": "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}"
+                }
+              ]
+            }
+          },
+          "header": {
+            "Content-Type": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "regex",
+                  "regex": "application/json(;\\s?charset=[\\w\\-]+)?"
+                }
+              ]
+            }
+          }
+        },
+        "status": 202
+      }
+    },
+    {
+      "description": "a doubles booking for a held slot",
+      "providerStates": [
+        {
+          "name": "clay-2 at 2030-06-04T08:00:00Z is held"
+        }
+      ],
+      "request": {
+        "body": {
+          "courtId": "clay-2",
+          "playerIds": [
+            "lab-pact-ana",
+            "lab-pact-ben",
+            "lab-pact-carla",
+            "lab-pact-dan"
+          ],
+          "startsAt": "2030-06-04T08:00:00Z"
+        },
+        "headers": {
+          "Content-Type": "application/json",
+          "X-Saga-Type": "anthology"
+        },
+        "method": "POST",
+        "path": "/doubles-bookings"
+      },
+      "response": {
+        "body": {
+          "type": "SLOT_HELD"
+        },
+        "headers": {
+          "Content-Type": "application/problem+json"
+        },
+        "status": 409
+      }
+    },
+    {
+      "description": "a request for a failed doubles booking",
+      "providerStates": [
+        {
+          "name": "doubles booking 3c0d9e7b-6a5f-4b21-9c8d-7e6f5a4b3c21 failed with PAYMENT_DECLINED"
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "path": "/doubles-bookings/3c0d9e7b-6a5f-4b21-9c8d-7e6f5a4b3c21"
+      },
+      "response": {
+        "body": {
+          "courtId": "padel-1",
+          "failureReason": "PAYMENT_DECLINED",
+          "id": "3c0d9e7b-6a5f-4b21-9c8d-7e6f5a4b3c21",
+          "startsAt": "2030-06-05T08:00:00Z",
+          "status": "FAILED"
+        },
+        "headers": {
+          "Content-Type": "application/json; charset=UTF-8"
+        },
+        "matchingRules": {
+          "body": {
+            "$.id": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "regex",
+                  "regex": "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}"
+                }
+              ]
+            }
+          },
+          "header": {
+            "Content-Type": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "regex",
+                  "regex": "application/json(;\\s?charset=[\\w\\-]+)?"
+                }
+              ]
+            }
+          }
+        },
+        "status": 200
+      }
+    },
+    {
+      "description": "an Epic doubles booking whose saga fails",
+      "providerStates": [
+        {
+          "name": "the Epic saga fails with PAYMENT_DECLINED"
+        }
+      ],
+      "request": {
+        "body": {
+          "courtId": "clay-1",
+          "playerIds": [
+            "lab-pact-ana",
+            "lab-pact-ben",
+            "lab-pact-carla",
+            "lab-pact-dan"
+          ],
+          "startsAt": "2030-06-03T09:00:00Z"
+        },
+        "headers": {
+          "Content-Type": "application/json",
+          "X-Saga-Type": "epic"
+        },
+        "method": "POST",
+        "path": "/doubles-bookings"
+      },
+      "response": {
+        "body": {
+          "bookingId": "5b1e7a52-9a0f-4c1e-8f43-2d6b7c8e9f01",
+          "failureReason": "PAYMENT_DECLINED",
+          "status": "FAILED"
+        },
+        "headers": {
+          "Content-Type": "application/json"
+        },
+        "matchingRules": {
+          "body": {
+            "$.bookingId": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "regex",
+                  "regex": "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}"
+                }
+              ]
+            }
+          }
+        },
+        "status": 409
+      }
+    },
+    {
+      "description": "the availability of a court on a day",
+      "request": {
+        "method": "GET",
+        "path": "/courts/indoor-1/availability",
+        "query": {
+          "date": [
+            "2030-06-03"
+          ]
+        }
+      },
+      "response": {
+        "body": {
+          "slots": [
+            {
+              "startsAt": "2030-06-03T08:00:00Z",
+              "status": "FREE"
+            }
+          ]
+        },
+        "headers": {
+          "Content-Type": "application/json; charset=UTF-8"
+        },
+        "matchingRules": {
+          "body": {
+            "$.slots": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type",
+                  "min": 1
+                }
+              ]
+            }
+          },
+          "header": {
+            "Content-Type": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "regex",
+                  "regex": "application/json(;\\s?charset=[\\w\\-]+)?"
+                }
+              ]
+            }
+          }
+        },
+        "status": 200
+      }
+    }
+  ],
+  "metadata": {
+    "pact-jvm": {
+      "version": "4.7.7"
+    },
+    "pactSpecification": {
+      "version": "3.0.0"
+    }
+  },
+  "provider": {
+    "name": "booking-service"
+  }
+}

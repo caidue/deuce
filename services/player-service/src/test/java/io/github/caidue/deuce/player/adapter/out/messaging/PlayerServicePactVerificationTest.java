@@ -5,6 +5,7 @@ import au.com.dius.pact.provider.PactVerifyProvider;
 import au.com.dius.pact.provider.junit5.MessageTestTarget;
 import au.com.dius.pact.provider.junit5.PactVerificationContext;
 import au.com.dius.pact.provider.junit5.PactVerificationInvocationContextProvider;
+import au.com.dius.pact.provider.junitsupport.Consumer;
 import au.com.dius.pact.provider.junitsupport.Provider;
 import au.com.dius.pact.provider.junitsupport.loader.PactFolder;
 import io.github.caidue.deuce.player.domain.QuotaEvent.QuotaReserved;
@@ -25,6 +26,7 @@ import org.junit.jupiter.api.extension.ExtendWith;
  */
 @QuarkusTest
 @Provider("player-service")
+@Consumer("payment-service")   // message pact; lab-service's HTTP pact is verified by PlayerServiceHttpPactVerificationTest
 @PactFolder("../../contracts/pacts")
 class PlayerServicePactVerificationTest {
 

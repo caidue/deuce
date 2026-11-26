@@ -1,0 +1,77 @@
+package io.github.caidue.deuce.booking.adapter;
+
+import static io.restassured.RestAssured.given;
+
+import au.com.dius.pact.provider.junit5.HttpTestTarget;
+import au.com.dius.pact.provider.junit5.PactVerificationContext;
+import au.com.dius.pact.provider.junit5.PactVerificationInvocationContextProvider;
+import au.com.dius.pact.provider.junitsupport.Provider;
+import au.com.dius.pact.provider.junitsupport.State;
+import au.com.dius.pact.provider.junitsupport.loader.PactFolder;
+import io.github.caidue.deuce.booking.application.command.port.EpicSagaOrchestrator;
+import io.quarkus.test.junit.QuarkusTest;
+import io.restassured.RestAssured;
+import io.restassured.http.ContentType;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.UUID;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.TestTemplate;
+import org.junit.jupiter.api.extension.ExtendWith;
+
+/**
+ * Provider side of the consumer-driven contracts (ADR 0008): replays contracts/pacts/*-booking-service.json
+ * (today lab-service's use of the public doubles API) against the running service. The public API is served
+ * through SagaTypeRouting rather than the generated interface, so this test is what keeps it honest.
+ */
+@QuarkusTest
+@Provider("booking-service")
+@PactFolder("../../contracts/pacts")
+class BookingServicePactVerificationTest {
+
+    private static final List<String> PLAYERS = List.of("lab-pact-ana", "lab-pact-ben", "lab-pact-carla", "lab-pact-dan");
+
+    @BeforeEach
+    void target(PactVerificationContext context) {
+        context.setTarget(new HttpTestTarget("localhost", RestAssured.port));
+    }
+
+    @AfterEach
+    void epicConfirmsAgain() {
+        FakeEpicSagaOrchestrator.NEXT.set(new EpicSagaOrchestrator.Outcome("CONFIRMED", Optional.empty()));
+    }
+
+    @TestTemplate
+    @ExtendWith(PactVerificationInvocationContextProvider.class)
+    void honoursTheConsumersContract(PactVerificationContext context) {
+        context.verifyInteraction();
+    }
+
+    @State("the Epic saga fails with PAYMENT_DECLINED")
+    void epicFails() {
+        FakeEpicSagaOrchestrator.NEXT.set(new EpicSagaOrchestrator.Outcome("FAILED", Optional.of("PAYMENT_DECLINED")));
+    }
+
+    @State("clay-2 at 2030-06-04T08:00:00Z is held")
+    void slotHeld() {
+        hold(UUID.randomUUID(), "clay-2", "2030-06-04T08:00:00Z");
+    }
+
+    @State("doubles booking 3c0d9e7b-6a5f-4b21-9c8d-7e6f5a4b3c21 failed with PAYMENT_DECLINED")
+    void failedBooking() {
+        UUID booking = UUID.fromString("3c0d9e7b-6a5f-4b21-9c8d-7e6f5a4b3c21");
+        hold(booking, "padel-1", "2030-06-05T08:00:00Z");
+        given().contentType(ContentType.JSON).body(Map.of("reason", "PAYMENT_DECLINED"))
+                .post("/internal/doubles-bookings/%s/failure".formatted(booking)).then().statusCode(200);
+    }
+
+    /** The participant API is idempotent per booking id, so a state can be set up again. */
+    private static void hold(UUID booking, String court, String startsAt) {
+        given().contentType(ContentType.JSON)
+                .body(Map.of("bookingId", booking.toString(), "sagaType", "epic", "courtId", court,
+                        "startsAt", startsAt, "playerIds", PLAYERS))
+                .post("/internal/doubles-bookings").then().statusCode(200);
+    }
+}
