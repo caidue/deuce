@@ -101,7 +101,7 @@ paths:
             application/problem+json:
               schema: {$ref: '#/components/schemas/Problem'}
         '409':
-          description: Failed (Epic, application/json with the reason), or the slot is held or booked (problem+json, before any saga started)
+          description: Failed (Epic, application/json with the reason), or the slot is held, booked or rained out (problem+json types SLOT_HELD, SLOT_BOOKED, RAINING; before any saga started)
           content:
             application/json:
               schema: {$ref: '#/components/schemas/DoublesBookingStarted'}

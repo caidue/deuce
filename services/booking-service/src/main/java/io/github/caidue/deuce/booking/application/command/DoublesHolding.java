@@ -3,6 +3,7 @@ package io.github.caidue.deuce.booking.application.command;
 import io.github.caidue.deuce.booking.application.command.port.BookingRepository;
 import io.github.caidue.deuce.booking.application.command.port.CourtHolds;
 import io.github.caidue.deuce.booking.application.command.port.CourtRepository;
+import io.github.caidue.deuce.booking.application.command.port.RainForecast;
 import io.github.caidue.deuce.booking.application.command.port.SagaStepLog.Report;
 import io.github.caidue.deuce.booking.application.command.port.SagaStepLog.Step;
 import io.github.caidue.deuce.booking.domain.Booking;
@@ -34,10 +35,12 @@ public class DoublesHolding {
     private final CourtHolds holds;
     private final BookingEventPublisher events;
     private final SagaStepLog steps;
+    private final RainForecast forecast;
     private final Clock clock;
 
     DoublesHolding(CourtRepository courts, BookingRepository bookings, CourtHolds holds, BookingEventPublisher events,
-                   SagaStepLog steps, Clock clock) {
+                   SagaStepLog steps, RainForecast forecast, Clock clock) {
+        this.forecast = forecast;
         this.courts = courts;
         this.bookings = bookings;
         this.holds = holds;
@@ -73,6 +76,7 @@ public class DoublesHolding {
                 Reason.UNKNOWN_COURT, "No court " + courtId.value()));
         Slot slot = new Slot(court.id(), startsAt);
         court.requireOpen(slot);
+        court.requirePlayable(slot, forecast.rainsAt(slot.startsAt()));
         if (bookings.isBooked(slot)) {
             throw new BookingRejectedException(Reason.SLOT_BOOKED, "The slot is already booked");
         }

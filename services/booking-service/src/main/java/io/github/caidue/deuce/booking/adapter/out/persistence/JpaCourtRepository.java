@@ -23,7 +23,8 @@ class JpaCourtRepository implements CourtRepository {
     public Optional<Court> find(CourtId id) {
         return Optional.ofNullable(entityManager.find(CourtEntity.class, id.value()))
                 .map(court -> new Court(id,
-                        new OpeningHours(court.opensAt, court.closesAt, ZoneId.of(court.timeZone)), court.priceCents));
+                        new OpeningHours(court.opensAt, court.closesAt, ZoneId.of(court.timeZone)), court.priceCents,
+                        court.indoor));
     }
 
     @Override

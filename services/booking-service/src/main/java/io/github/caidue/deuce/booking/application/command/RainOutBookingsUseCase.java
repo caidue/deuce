@@ -3,6 +3,7 @@ package io.github.caidue.deuce.booking.application.command;
 import io.github.caidue.deuce.booking.application.command.port.BookingEventPublisher;
 import io.github.caidue.deuce.booking.application.command.port.BookingRepository;
 import io.github.caidue.deuce.booking.application.command.port.IndoorWaitlist;
+import io.github.caidue.deuce.booking.application.command.port.RainForecast;
 import io.github.caidue.deuce.booking.domain.Booking;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.transaction.Transactional;
@@ -19,13 +20,15 @@ public class RainOutBookingsUseCase {
 
     private final BookingRepository bookings;
     private final IndoorWaitlist waitlist;
+    private final RainForecast forecast;
     private final BookingEventPublisher events;
     private final Clock clock;
 
-    RainOutBookingsUseCase(BookingRepository bookings, IndoorWaitlist waitlist, BookingEventPublisher events,
-                           Clock clock) {
+    RainOutBookingsUseCase(BookingRepository bookings, IndoorWaitlist waitlist, RainForecast forecast,
+                           BookingEventPublisher events, Clock clock) {
         this.bookings = bookings;
         this.waitlist = waitlist;
+        this.forecast = forecast;
         this.events = events;
         this.clock = clock;
     }
@@ -33,6 +36,7 @@ public class RainOutBookingsUseCase {
     @Transactional
     public int handle(RainOutBookingsCommand command) {
         Instant now = clock.instant();
+        forecast.add(command.from(), command.until());   // from now on, no outdoor court can be held in it
         List<Booking> hit = bookings.confirmedOutdoorStartingIn(command.from(), command.until());
         for (Booking booking : hit) {
             booking.rainOut(now);

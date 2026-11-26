@@ -16,7 +16,7 @@ class ProblemMappers {
     RestResponse<Problem> rejected(BookingRejectedException e) {
         Status status = switch (e.reason()) {
             case UNKNOWN_COURT, NOT_ON_FULL_HOUR, OUTSIDE_OPENING_HOURS, SLOT_IN_PAST, INVALID_PLAYERS -> Status.BAD_REQUEST;
-            case SLOT_BOOKED, SLOT_HELD, HOLD_EXPIRED, INVALID_STATE -> Status.CONFLICT;
+            case SLOT_BOOKED, SLOT_HELD, HOLD_EXPIRED, INVALID_STATE, RAINING -> Status.CONFLICT;
         };
         return problem(status, e.reason().name(), e.getMessage());
     }

@@ -4,6 +4,7 @@ import io.github.caidue.deuce.booking.application.command.port.BookingEventPubli
 import io.github.caidue.deuce.booking.application.command.port.BookingRepository;
 import io.github.caidue.deuce.booking.application.command.port.CourtHolds;
 import io.github.caidue.deuce.booking.application.command.port.CourtRepository;
+import io.github.caidue.deuce.booking.application.command.port.RainForecast;
 import io.github.caidue.deuce.booking.domain.Booking;
 import io.github.caidue.deuce.booking.domain.BookingId;
 import io.github.caidue.deuce.booking.domain.BookingRejectedException;
@@ -26,6 +27,7 @@ public class HoldCourtUseCase {
     private final BookingRepository bookings;
     private final CourtHolds holds;
     private final BookingEventPublisher events;
+    private final RainForecast forecast;
     private final Clock clock;
 
     HoldCourtUseCase(
@@ -33,7 +35,9 @@ public class HoldCourtUseCase {
             BookingRepository bookings,
             CourtHolds holds,
             BookingEventPublisher events,
+            RainForecast forecast,
             Clock clock) {
+        this.forecast = forecast;
         this.courts = courts;
         this.bookings = bookings;
         this.holds = holds;
@@ -47,6 +51,7 @@ public class HoldCourtUseCase {
                 Reason.UNKNOWN_COURT, "No court " + command.court().value()));
         Slot slot = new Slot(court.id(), command.startsAt());
         court.requireOpen(slot);
+        court.requirePlayable(slot, forecast.rainsAt(slot.startsAt()));
         if (bookings.isBooked(slot)) {
             throw new BookingRejectedException(Reason.SLOT_BOOKED, "The slot is already booked");
         }

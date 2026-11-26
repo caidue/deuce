@@ -12,6 +12,8 @@ public class BookingRejectedException extends RuntimeException {
         SLOT_BOOKED,
         SLOT_HELD,
         HOLD_EXPIRED,
+        /** It rains over the outdoor court at that time (ADR 0013). */
+        RAINING,
         INVALID_STATE
     }
 

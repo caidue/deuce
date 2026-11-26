@@ -93,6 +93,19 @@ class RainTest {
     io.quarkus.redis.datasource.RedisDataSource redis;
 
     @Test
+    void outdoorCourtsCannotBeHeldWhileItRains() {
+        Instant noon = TestSlots.at(TestSlots.freshDay(), 12);
+        rain(noon);
+        Awaitility.await().atMost(Duration.ofSeconds(10)).untilAsserted(() ->
+                given().contentType(ContentType.JSON).header("X-Saga-Type", "anthology")
+                        .body(Map.of("courtId", "clay-1", "startsAt", noon.toString(), "playerIds", PLAYERS))
+                        .post("/doubles-bookings").then().statusCode(409).body("type", equalTo("RAINING")));
+        given().contentType(ContentType.JSON).header("X-Saga-Type", "anthology")
+                .body(Map.of("courtId", "indoor-1", "startsAt", noon.toString(), "playerIds", PLAYERS))
+                .post("/doubles-bookings").then().statusCode(202);
+    }
+
+    @Test
     void aLostWaitlistIsRebuiltFromTheBookings() throws Exception {
         Instant eleven = TestSlots.at(TestSlots.freshDay(), 11);
         String booking = confirmedDoubles("clay-1", eleven);
