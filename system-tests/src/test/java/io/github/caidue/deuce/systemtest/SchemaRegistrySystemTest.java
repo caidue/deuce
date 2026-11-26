@@ -24,8 +24,9 @@ import org.testcontainers.containers.wait.strategy.Wait;
 import org.testcontainers.utility.MountableFile;
 
 /**
- * Phase 5, schema registry (ADR 0016): the compose init script registers contracts/ with Apicurio, and the global
- * FORWARD_TRANSITIVE rule decides which edits a versioned schema may take. Each test starts an empty registry,
+ * Phase 5, schema registry (ADR 0016): the compose init script registers contracts/ with Apicurio. The global
+ * FORWARD_TRANSITIVE rule decides which edits a versioned event or command schema may take, BACKWARD_TRANSITIVE on the
+ * group {@code api} which edits an HTTP API may take. Each test starts an empty registry,
  * registers the committed contracts, edits a copy and registers it again, exactly as {@code schema-registry-init}
  * does after a change.
  */
@@ -129,6 +130,36 @@ class SchemaRegistrySystemTest {
 
         assertThat(run.exitCode()).as(run.output()).isZero();
         assertThat(run.output()).contains("events.booking/booking-held.v1: version 1", "events.booking/booking-held.v2: version 1");
+    }
+
+    @Test
+    void anApiMayGainEndpointsButNotLoseOne() throws IOException {
+        assertThat(register().exitCode()).isZero();
+        Path weather = contracts.resolve("openapi/weather-service.yaml");
+        String original = Files.readString(weather);
+        String withoutTheList = original.substring(0, original.indexOf("    get:\n      operationId: listRain"))
+                + original.substring(original.indexOf("components:"));
+        Files.writeString(weather, withoutTheList);
+
+        Run removed = register();
+
+        assertThat(removed.exitCode()).isEqualTo(1);
+        assertThat(removed.output()).contains("api/weather-service: REJECTED", "Missing endpoint at /weather/rain");
+
+        String withAForecast = original.replace("components:", """
+                  /weather/forecast:
+                    get:
+                      operationId: getForecast
+                      responses:
+                        '200':
+                          description: The forecast
+                components:""");
+        Files.writeString(weather, withAForecast);
+
+        Run added = register();
+
+        assertThat(added.exitCode()).as(added.output()).isZero();
+        assertThat(added.output()).contains("api/weather-service: version 2");
     }
 
     private void editBookingHeld(Consumer<ObjectNode> edit) {

@@ -5,7 +5,8 @@ Event and command schemas (JSON Schema) are checked against every version regist
 the global rule is COMPATIBILITY = FORWARD_TRANSITIVE, so consumers built from any earlier version
 can still read what the new version describes. A producer may add fields; it may not remove or retype
 one. A breaking change is a new file (<name>.v2.json) and so a new artifact. The OpenAPI and AsyncAPI
-files are registered for the catalogue and checked for validity only (Pact pins the HTTP contracts).
+files (group api) are checked the other way round, BACKWARD_TRANSITIVE: a new version must still serve the
+clients of every earlier one.
 
 Registering unchanged files again finds the existing version, so the script is safe to run at any time.
 It exits with 1 and lists the causes if the registry rejects a file.
@@ -24,6 +25,9 @@ import urllib.request
 REGISTRY = os.environ.get("REGISTRY_URL", "http://localhost:8091").rstrip("/") + "/apis/registry/v3"
 CONTRACTS = pathlib.Path(os.environ.get("CONTRACTS_DIR", "/contracts"))
 RULES = {"COMPATIBILITY": "FORWARD_TRANSITIVE", "VALIDITY": "FULL"}
+# HTTP APIs evolve the other way round: a new version must still serve the clients of every earlier one, so new
+# endpoints and optional fields are fine and a removed endpoint is not. The group rule overrides the global one.
+GROUP_RULES = {"api": {"COMPATIBILITY": "BACKWARD_TRANSITIVE"}}
 
 
 def call(method, path, body=None):
@@ -62,6 +66,19 @@ def set_global_rules():
             sys.exit(f"Could not set the global rule {rule}={config} (HTTP {status})")
 
 
+def set_group_rules():
+    for group, rules in GROUP_RULES.items():
+        for rule, config in rules.items():
+            path = f"/groups/{urllib.parse.quote(group)}/rules"
+            status, _ = call("PUT", f"{path}/{rule}", {"ruleType": rule, "config": config})
+            if status == 404:
+                # The group does not exist yet: create it, then the rule.
+                call("POST", "/groups", {"groupId": group})
+                status, _ = call("POST", path, {"ruleType": rule, "config": config})
+            if status not in (200, 204):
+                sys.exit(f"Could not set the rule {rule}={config} on group {group} (HTTP {status})")
+
+
 def contracts():
     """(group, artifactId, artifactType, contentType, file) for every contract, in a stable order."""
     for kind in ("events", "commands"):
@@ -83,6 +100,7 @@ def register(group, artifact, artifact_type, content_type, file):
 def main():
     wait_for_registry()
     set_global_rules()
+    set_group_rules()
     rejected = []
     for group, artifact, artifact_type, content_type, file in contracts():
         status, body = register(group, artifact, artifact_type, content_type, file)
