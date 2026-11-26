@@ -2,6 +2,8 @@
 
 ## 2026-11-26
 
+**Updated** coach lessons and glossary: cancellation (ADR 0021).
+
 **Updated** booking lifecycle (idempotent hold), coach lessons (events) and tournaments (recorded boards), ADR 0020.
 
 **Updated** coach lessons and tournaments: their lab scenarios (ADR 0019).

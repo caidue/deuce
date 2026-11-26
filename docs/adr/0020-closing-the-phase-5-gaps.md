@@ -30,4 +30,4 @@ ADRs 0018 and 0019 named three gaps:
 
 - No retry of a lesson step can fail the lesson on its own earlier work any more. The lesson saga's remaining failures are business answers.
 - The lesson events are contracts: Pact between notification-service and `coaching-service-events`, the schema registry for compatibility, `LessonSystemTest` for the path through Debezium.
-- Lessons still cannot be cancelled by the player.
+- Lessons still cannot be cancelled by the player (closed by ADR 0021).

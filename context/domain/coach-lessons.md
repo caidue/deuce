@@ -7,7 +7,7 @@ status: stable
 resource: ../../docs/adr/0018-coach-lessons-pivot-and-payouts.md
 generated:
   by: claude-code/claude-opus-5-5
-  at: "2026-11-26T21:30:00Z"
+  at: "2026-11-26T22:30:00Z"
 ---
 
 # Rules
@@ -39,3 +39,7 @@ Scenarios `LESSON_COACH_UNREACHABLE` and `LESSON_DECLINED` (ADR 0019) check that
 # Events (ADR 0020)
 
 `LessonBooked.v1` (past the pivot) and `LessonFailed.v1` (with the reason) go to `coaching.events` through the outbox, in the transaction that changes the lesson; notification-service tells the player. The court booking's id is derived from the lesson (`court-of-lesson:<id>`), so a retried hold gets its own hold back.
+
+# Cancellation (ADR 0021)
+
+Undoing a lesson past its pivot is a new saga, not the booking saga's compensations. Its pivot comes first: only a SETTLED lesson, up to 24 hours before it starts (LESSON_NOT_SETTLED, CANCELLATION_TOO_LATE); the lesson becomes CANCELLED (the coach's hour is free) and `LessonCancelled.v1` goes out. Then, retried until done: cancel the court, refund the player at once, take the payouts back from coach and club side by side (`POST /payout-reversals`), close as REFUNDED. A job restarts the workflow for cancellations older than 30 s that are not REFUNDED.

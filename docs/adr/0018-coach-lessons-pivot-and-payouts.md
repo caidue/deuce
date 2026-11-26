@@ -51,5 +51,5 @@ Option 2, confirm before charge, payouts as activities.
   - with the coach unreachable, the lesson stays BOOKED and the club is paid; once the coach is reachable again, the lesson is SETTLED.
 - Temporal now runs in two services, each with its own task queue in the namespace `deuce`.
 - The singles hold has no idempotency key (closed by ADR 0020: a client-chosen booking id). If coaching-service crashes after booking-service has held the court but before the booking is recorded, the retried hold finds its own hold (SLOT_HELD) and the lesson fails. The orphaned hold expires by itself. An idempotent hold (as `/internal/doubles-bookings` has) would close this gap.
-- A player cannot cancel a lesson yet; that would need a refund and taking the payouts back, a saga of its own.
+- A player cannot cancel a lesson yet; that would need a refund and taking the payouts back, a saga of its own (ADR 0021).
 - coaching-service publishes no events yet, so notifications about lessons are missing (closed by ADR 0020).
