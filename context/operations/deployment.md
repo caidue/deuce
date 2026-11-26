@@ -6,7 +6,7 @@ tags: [operations, deployment, containers, jib, kubernetes, helm, k3d]
 status: draft
 generated:
   by: claude-code/claude-opus-5-5
-  at: "2026-11-27T00:10:00Z"
+  at: "2026-11-27T00:50:00Z"
 ---
 
 # Images (ADR 0023)
@@ -19,9 +19,10 @@ generated:
 # Local cluster (ADR 0024)
 
 - `infra/k8s/k3d-up.sh` creates the k3d cluster `deuce` if it is missing, imports every image the charts name from the local Docker daemon (it pulls nothing and stops if one is missing), and installs or upgrades the releases `infra` and `app` in namespace `deuce`. From nothing it takes about 3.5 minutes.
-- The gateway is at `http://localhost:9080` (Traefik Ingress). Lab runs work as with compose: `curl -XPOST localhost:9080/lab/runs -H 'Content-Type: application/json' -d '{"scenario":"RAIN","sagaType":"epic"}'`.
+- `http://localhost:9080` is the UI (ADR 0025); the Ingress sends the gateway's path prefixes (`ingress.gatewayPaths`, checked in CI against the gateway's routes) to the gateway. Lab runs work as with compose: `curl -XPOST localhost:9080/lab/runs -H 'Content-Type: application/json' -d '{"scenario":"RAIN","sagaType":"epic"}'`.
 - `infra/k8s/deuce-infra`: Postgres, Kafka, Redis, the Temporal dev server, Debezium Connect and Toxiproxy, from the compose images. `files/postgres-init` and `files/debezium` are symlinks into `infra/compose`, so the init SQL and the connectors exist once.
-- `infra/k8s/deuce`: one Deployment and Service per entry in `services:`. `database`, `redis` and `temporal` add the connection settings; `env` gives the rest, as in `DeuceStack`. A new service is a new entry.
+- UI image: `cd frontend && npm run image` (`ng build`, then `docker build`: `jwebserver` on the JRE base, no extra download). lab-service runs without CORS in the cluster: UI and API share the origin.
+- `infra/k8s/deuce`: one Deployment and Service per entry in `services:`, plus the UI (`frontend:`). `database`, `redis` and `temporal` add the connection settings; `env` gives the rest, as in `DeuceStack`. A new service is a new entry.
 - After a code change: build the images, then run `k3d-up.sh` again, or `kubectl -n deuce rollout restart deploy/<service>` after `k3d image import -c deuce deuce/<service>:0.1.0-SNAPSHOT`. Gone: `k3d cluster delete deuce`.
 - Look inside: `kubectl -n deuce get pods`, `kubectl -n deuce logs deploy/<service>`, `kubectl -n deuce port-forward svc/temporal 8233` for the Temporal UI.
 - Pitfalls handled in the charts: a Job is created per release revision (Jobs cannot be changed), and `enableServiceLinks: false` keeps `KAFKA_PORT=tcp://…` and similar variables out of the pods.
@@ -29,4 +30,4 @@ generated:
 
 # Next
 
-The frontend in the cluster (needs an nginx image), then staging on the home server with k3s and Argo CD: operators or managed services for the infrastructure, Secrets, an image registry (docs/PLAN.md, Phase 6).
+Staging on the home server with k3s and Argo CD: operators or managed services for the infrastructure, Secrets, an image registry, nginx for the UI (docs/PLAN.md, Phase 6).

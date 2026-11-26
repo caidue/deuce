@@ -2,7 +2,7 @@
 apiVersion: networking.k8s.io/v1
 kind: Ingress
 metadata:
-  name: gateway
+  name: deuce
   labels: {{- include "deuce.labels" . | nindent 4 }}
 spec:
   ingressClassName: {{ .Values.ingress.className }}
@@ -12,8 +12,16 @@ spec:
       {{- end }}
       http:
         paths:
-          - path: /
+          {{- range .Values.ingress.gatewayPaths }}
+          - path: {{ . }}
             pathType: Prefix
             backend:
               service: {name: gateway, port: {name: http}}
+          {{- end }}
+          {{- if .Values.frontend.enabled }}
+          - path: /
+            pathType: Prefix
+            backend:
+              service: {name: frontend, port: {name: http}}
+          {{- end }}
 {{- end }}

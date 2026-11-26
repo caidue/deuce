@@ -6,7 +6,7 @@ tags: [operations, ports]
 status: stable
 generated:
   by: claude-code/claude-opus-5-5
-  at: "2026-11-27T00:10:00Z"
+  at: "2026-11-27T00:50:00Z"
 ---
 
 | Port | Component |
@@ -34,4 +34,4 @@ generated:
 | 4317 / 4318 | OTLP gRPC / HTTP |
 | 8474 | Toxiproxy API |
 | 18103 | Toxiproxy proxy `orchestrator-to-payment` (saga-orchestrator calls payment-service through it) |
-| 9080 | k3d cluster `deuce`: the gateway through the Traefik Ingress (ADR 0024) |
+| 9080 | k3d cluster `deuce` through the Traefik Ingress: the UI, and the API paths to the gateway (ADRs 0024, 0025) |

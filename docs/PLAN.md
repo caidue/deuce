@@ -286,7 +286,7 @@ Each phase ends with something working, an updated README and at least one ADR.
 - Schema registry (Apicurio); Pact for all remaining contracts. Pact **done** (ADR 0015): every HTTP pair, every Kafka consumer and the telemetry stream; message providers are named `<service>-events` / `saga-orchestrator-commands`. Schema registry **done** (ADR 0016): Apicurio in compose (history in Postgres) and in CI, rule FORWARD_TRANSITIVE; a breaking edit to a versioned schema fails the build (`SchemaRegistrySystemTest`).
 
 ### Phase 6: Deployment
-- Container images (Quarkus Jib extension; native builds as an experiment), Helm charts, local k3s (k3d). Images **done** (ADR 0023): `deuce/<service>:<version>` for all ten services, non-root, checked with lab runs through the gateway. Local cluster **done** (ADR 0024): k3d, Helm charts `infra/k8s/deuce-infra` and `infra/k8s/deuce`, `infra/k8s/k3d-up.sh`; every saga variant and scenario checked through the Ingress.
+- Container images (Quarkus Jib extension; native builds as an experiment), Helm charts, local k3s (k3d). Images **done** (ADR 0023): `deuce/<service>:<version>` for all ten services, non-root, checked with lab runs through the gateway. Local cluster **done** (ADR 0024): k3d, Helm charts `infra/k8s/deuce-infra` and `infra/k8s/deuce`, `infra/k8s/k3d-up.sh`; every saga variant and scenario checked through the Ingress. UI in the cluster **done** (ADR 0025): `http://localhost:9080`.
 - Home server (old MacBook) as staging via Argo CD; access through Cloudflare Tunnel
 - Optional VPS as production with OpenTofu + cloud-init; public replay-only mode
 

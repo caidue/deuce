@@ -2,6 +2,8 @@
 
 ## 2026-11-27
 
+**Updated** frontend: image and serving in the cluster (ADR 0025).
+
 **Updated** tech stack: k3d, k3s and Helm for the local cluster (ADR 0024).
 
 ## 2026-11-26

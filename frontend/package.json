@@ -6,7 +6,8 @@
     "start": "ng serve",
     "build": "ng build",
     "watch": "ng build --watch --configuration development",
-    "test": "ng test"
+    "test": "ng test",
+    "image": "ng build && docker build -t deuce/frontend:0.1.0-SNAPSHOT ."
   },
   "private": true,
   "packageManager": "npm@11.19.1",

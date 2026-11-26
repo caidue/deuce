@@ -82,3 +82,8 @@ jobs:
             grep -qE "^ +image: $image\$" infra/compose/compose.yaml || { echo "::error::$image is not in compose.yaml"; missing=1; }
           done
           exit $missing
+      - name: The Ingress sends every gateway route to the gateway
+        run: |
+          routes=$(sed -nE 's/^deuce\.gateway\.backends\.[a-z]+\.paths=//p' services/gateway/src/main/resources/application.properties | tr ',' '\n' | sort)
+          ingress=$(helm template app infra/k8s/deuce | sed -nE 's/^ *- path: (\/[a-z-]+)$/\1/p' | sort)
+          diff <(echo "$routes") <(echo "$ingress") || { echo "::error::ingress.gatewayPaths in infra/k8s/deuce/values.yaml differs from the gateway's routes"; exit 1; }

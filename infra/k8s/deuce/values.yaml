@@ -69,6 +69,9 @@ services:
       QUARKUS_REST_CLIENT_COACHING_SERVICE_URL: http://coaching-service:8109
       DEUCE_LAB_GATEWAY_URL: http://gateway:8080
       DEUCE_LAB_TOXIPROXY_HOST: toxiproxy
+      # CORS allows only the dev server (4200) and refuses the UI's POST from any other origin with 403.
+      # In the cluster the UI and the API share the Ingress's origin, so no CORS is needed.
+      QUARKUS_HTTP_CORS_ENABLED: "false"
   tournament-service:
     port: 8108
     database: tournament
@@ -94,8 +97,18 @@ services:
       DEUCE_GATEWAY_BACKENDS_COACHING_URL: http://coaching-service:8109
       DEUCE_GATEWAY_RATE_LIMIT_REDIS_URL: redis://redis:6379
 
-# The gateway is the only way in (ADR 0014). k3d maps host port 9080 to Traefik.
+# The UI (ADR 0025): static files from jwebserver; it calls /lab/... on the same origin.
+frontend:
+  enabled: true
+  port: 8080
+  resources:
+    requests: {cpu: 20m, memory: 96Mi}
+    limits: {memory: 192Mi}
+
+# k3d maps host port 9080 to Traefik. The API prefixes go to the gateway, the only way to the services
+# (ADR 0014; the same list as the gateway's deuce.gateway.backends.*.paths), everything else to the UI.
 ingress:
   enabled: true
   className: traefik
   host: ""           # empty: any host
+  gatewayPaths: [/courts, /bookings, /doubles-bookings, /players, /notifications, /weather, /lab, /tournaments, /coaches, /lessons]

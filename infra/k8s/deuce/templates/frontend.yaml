@@ -1,0 +1,58 @@
+{{- if .Values.frontend.enabled }}
+{{- $tag := .Values.image.tag | default .Chart.AppVersion }}
+apiVersion: v1
+kind: Service
+metadata:
+  name: frontend
+  labels:
+    app.kubernetes.io/name: frontend
+    {{- include "deuce.labels" . | nindent 4 }}
+spec:
+  selector: {app.kubernetes.io/name: frontend}
+  ports: [{name: http, port: {{ .Values.frontend.port }}, targetPort: http}]
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: frontend
+  labels:
+    app.kubernetes.io/name: frontend
+    {{- include "deuce.labels" . | nindent 4 }}
+spec:
+  replicas: 1
+  selector: {matchLabels: {app.kubernetes.io/name: frontend}}
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: frontend
+        {{- include "deuce.labels" . | nindent 8 }}
+    spec:
+      enableServiceLinks: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 185
+        runAsGroup: 185
+        seccompProfile: {type: RuntimeDefault}
+      containers:
+        - name: frontend
+          image: "{{ .Values.image.repository }}/frontend:{{ $tag }}"
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          # jwebserver's heap: the files are 2 MB
+          env: [{name: JAVA_TOOL_OPTIONS, value: "-XX:MaxRAMPercentage=50"}]
+          ports: [{name: http, containerPort: {{ .Values.frontend.port }}}]
+          readinessProbe:
+            httpGet: {path: /index.html, port: http}
+            periodSeconds: 5
+          livenessProbe:
+            httpGet: {path: /index.html, port: http}
+            periodSeconds: 15
+          resources: {{- toYaml .Values.frontend.resources | nindent 12 }}
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: {drop: [ALL]}
+          volumeMounts: [{name: tmp, mountPath: /tmp}]
+      volumes:
+        - name: tmp
+          emptyDir: {}
+{{- end }}

@@ -2,7 +2,7 @@
 
 ## 2026-11-27
 
-**Started** phase 6: container images (ADR 0023) and a local Kubernetes cluster with two Helm charts (ADR 0024).
+**Started** phase 6: container images (ADR 0023), a local Kubernetes cluster with two Helm charts (ADR 0024), the UI in it (ADR 0025).
 
 ## 2026-11-26
 

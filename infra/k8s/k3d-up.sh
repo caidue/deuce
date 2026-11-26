@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # Local cluster (ADR 0024): creates the k3d cluster "deuce" if it is missing, imports every image the charts use
 # from the local Docker daemon (nothing is pulled), and installs or upgrades both charts. Safe to run again.
-# Needs the service images first: ./mvnw package -DskipTests -Dquarkus.container-image.build=true
+# Needs the images first: ./mvnw package -DskipTests -Dquarkus.container-image.build=true (services) and
+# cd frontend && npm run image (UI, ADR 0025).
 set -euo pipefail
 
 CLUSTER=deuce
@@ -29,4 +30,4 @@ k3d image import -c "$CLUSTER" $images
 
 helm upgrade --install infra "$DIR/deuce-infra" -n "$NAMESPACE" --create-namespace --wait --timeout 5m
 helm upgrade --install app "$DIR/deuce" -n "$NAMESPACE" --wait --timeout 5m
-echo "Deuce is up: http://localhost:9080 (gateway)"
+echo "Deuce is up: http://localhost:9080 (UI; the API paths go to the gateway)"
