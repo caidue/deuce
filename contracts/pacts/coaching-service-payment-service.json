@@ -1,0 +1,286 @@
+{
+  "consumer": {
+    "name": "coaching-service"
+  },
+  "interactions": [
+    {
+      "description": "a payout of a lesson to the coach",
+      "providerStates": [
+        {
+          "name": "the payment provider accepts every charge"
+        }
+      ],
+      "request": {
+        "body": {
+          "amountCents": 4500,
+          "payee": "coach:mila",
+          "reference": "4c5d6e7f-8091-4a2b-9c3d-4e5f60718293"
+        },
+        "headers": {
+          "Content-Type": "application/json",
+          "Idempotency-Key": "lesson:4c5d6e7f-8091-4a2b-9c3d-4e5f60718293:coach:mila"
+        },
+        "matchingRules": {
+          "body": {
+            "$.amountCents": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "integer"
+                }
+              ]
+            },
+            "$.reference": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "regex",
+                  "regex": "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}"
+                }
+              ]
+            }
+          }
+        },
+        "method": "POST",
+        "path": "/payouts"
+      },
+      "response": {
+        "body": {
+          "id": "e2490de5-5bd3-43d5-b7c4-526e33f71304",
+          "status": "PAID"
+        },
+        "generators": {
+          "body": {
+            "$.id": {
+              "type": "Uuid"
+            }
+          }
+        },
+        "headers": {
+          "Content-Type": "application/json; charset=UTF-8"
+        },
+        "matchingRules": {
+          "body": {
+            "$.id": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "regex",
+                  "regex": "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}"
+                }
+              ]
+            }
+          },
+          "header": {
+            "Content-Type": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "regex",
+                  "regex": "application/json(;\\s?charset=[\\w\\-]+)?"
+                }
+              ]
+            }
+          }
+        },
+        "status": 200
+      }
+    },
+    {
+      "description": "the charge of a lesson",
+      "providerStates": [
+        {
+          "name": "the payment provider accepts every charge"
+        }
+      ],
+      "request": {
+        "body": {
+          "amountCents": 6000,
+          "bookingId": "5d6e7f80-91a2-4b3c-8d4e-5f6071829304",
+          "playerId": "pact-learner"
+        },
+        "headers": {
+          "Content-Type": "application/json",
+          "Idempotency-Key": "lesson:4c5d6e7f-8091-4a2b-9c3d-4e5f60718293"
+        },
+        "matchingRules": {
+          "body": {
+            "$.amountCents": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "integer"
+                }
+              ]
+            },
+            "$.bookingId": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "regex",
+                  "regex": "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}"
+                }
+              ]
+            }
+          }
+        },
+        "method": "POST",
+        "path": "/charges"
+      },
+      "response": {
+        "body": {
+          "id": "e2490de5-5bd3-43d5-b7c4-526e33f71304",
+          "status": "CAPTURED"
+        },
+        "generators": {
+          "body": {
+            "$.id": {
+              "type": "Uuid"
+            }
+          }
+        },
+        "headers": {
+          "Content-Type": "application/json; charset=UTF-8"
+        },
+        "matchingRules": {
+          "body": {
+            "$.id": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "regex",
+                  "regex": "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}"
+                }
+              ]
+            }
+          },
+          "header": {
+            "Content-Type": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "regex",
+                  "regex": "application/json(;\\s?charset=[\\w\\-]+)?"
+                }
+              ]
+            }
+          }
+        },
+        "status": 200
+      }
+    },
+    {
+      "description": "a payout to a payee the provider cannot reach",
+      "providerStates": [
+        {
+          "name": "the payment provider cannot reach coach:away"
+        }
+      ],
+      "request": {
+        "body": {
+          "amountCents": 4500,
+          "payee": "coach:away",
+          "reference": "4c5d6e7f-8091-4a2b-9c3d-4e5f60718293"
+        },
+        "headers": {
+          "Content-Type": "application/json",
+          "Idempotency-Key": "lesson:4c5d6e7f-8091-4a2b-9c3d-4e5f60718293:coach:away"
+        },
+        "matchingRules": {
+          "body": {
+            "$.amountCents": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "integer"
+                }
+              ]
+            },
+            "$.reference": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "regex",
+                  "regex": "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}"
+                }
+              ]
+            }
+          }
+        },
+        "method": "POST",
+        "path": "/payouts"
+      },
+      "response": {
+        "body": {
+          "type": "PAYEE_UNREACHABLE"
+        },
+        "headers": {
+          "Content-Type": "application/problem+json"
+        },
+        "status": 503
+      }
+    },
+    {
+      "description": "the charge of a lesson for a player the provider declines",
+      "providerStates": [
+        {
+          "name": "the payment provider declines player broke"
+        }
+      ],
+      "request": {
+        "body": {
+          "amountCents": 6000,
+          "bookingId": "5d6e7f80-91a2-4b3c-8d4e-5f6071829304",
+          "playerId": "broke"
+        },
+        "headers": {
+          "Content-Type": "application/json",
+          "Idempotency-Key": "lesson:4c5d6e7f-8091-4a2b-9c3d-4e5f60718293:broke"
+        },
+        "matchingRules": {
+          "body": {
+            "$.amountCents": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "integer"
+                }
+              ]
+            },
+            "$.bookingId": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "regex",
+                  "regex": "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}"
+                }
+              ]
+            }
+          }
+        },
+        "method": "POST",
+        "path": "/charges"
+      },
+      "response": {
+        "body": {
+          "type": "PAYMENT_DECLINED"
+        },
+        "headers": {
+          "Content-Type": "application/problem+json"
+        },
+        "status": 402
+      }
+    }
+  ],
+  "metadata": {
+    "pact-jvm": {
+      "version": "4.7.7"
+    },
+    "pactSpecification": {
+      "version": "3.0.0"
+    }
+  },
+  "provider": {
+    "name": "payment-service"
+  }
+}

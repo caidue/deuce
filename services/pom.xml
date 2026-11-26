@@ -25,6 +25,7 @@
         <module>notification-service</module>
         <module>weather-service</module>
         <module>tournament-service</module>
+        <module>coaching-service</module>
         <module>lab-service</module>
     </modules>
 

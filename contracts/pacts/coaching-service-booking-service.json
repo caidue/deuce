@@ -1,0 +1,154 @@
+{
+  "consumer": {
+    "name": "coaching-service"
+  },
+  "interactions": [
+    {
+      "description": "a cancellation of the court of a failed lesson",
+      "providerStates": [
+        {
+          "name": "a singles booking is confirmed"
+        }
+      ],
+      "request": {
+        "generators": {
+          "path": {
+            "dataType": "STRING",
+            "expression": "/bookings/${bookingId}/cancellation",
+            "type": "ProviderState"
+          }
+        },
+        "method": "POST",
+        "path": "/bookings/7a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d/cancellation"
+      },
+      "response": {
+        "status": 204
+      }
+    },
+    {
+      "description": "a confirmation of the court of a lesson",
+      "providerStates": [
+        {
+          "name": "a singles booking is held"
+        }
+      ],
+      "request": {
+        "generators": {
+          "path": {
+            "dataType": "STRING",
+            "expression": "/bookings/${bookingId}/confirmation",
+            "type": "ProviderState"
+          }
+        },
+        "method": "POST",
+        "path": "/bookings/7a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d/confirmation"
+      },
+      "response": {
+        "status": 204
+      }
+    },
+    {
+      "description": "a hold of the court of a lesson",
+      "providerStates": [
+        {
+          "name": "clay-1 at 2031-03-04T09:00:00Z is free"
+        }
+      ],
+      "request": {
+        "body": {
+          "courtId": "clay-1",
+          "playerId": "pact-learner",
+          "startsAt": "2031-03-04T09:00:00Z"
+        },
+        "headers": {
+          "Content-Type": "application/json"
+        },
+        "method": "POST",
+        "path": "/bookings"
+      },
+      "response": {
+        "body": {
+          "bookingId": "7a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d",
+          "holdExpiresAt": "2030-06-01T10:05:00Z"
+        },
+        "headers": {
+          "Content-Type": "application/json; charset=UTF-8"
+        },
+        "matchingRules": {
+          "body": {
+            "$.bookingId": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "regex",
+                  "regex": "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}"
+                }
+              ]
+            },
+            "$.holdExpiresAt": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "regex",
+                  "regex": "\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?Z"
+                }
+              ]
+            }
+          },
+          "header": {
+            "Content-Type": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "regex",
+                  "regex": "application/json(;\\s?charset=[\\w\\-]+)?"
+                }
+              ]
+            }
+          }
+        },
+        "status": 201
+      }
+    },
+    {
+      "description": "a hold of a court someone else booked",
+      "providerStates": [
+        {
+          "name": "clay-1 at 2031-03-04T10:00:00Z is booked"
+        }
+      ],
+      "request": {
+        "body": {
+          "courtId": "clay-1",
+          "playerId": "pact-learner",
+          "startsAt": "2031-03-04T10:00:00Z"
+        },
+        "headers": {
+          "Content-Type": "application/json"
+        },
+        "method": "POST",
+        "path": "/bookings"
+      },
+      "response": {
+        "body": {
+          "type": "SLOT_BOOKED"
+        },
+        "headers": {
+          "Content-Type": "application/problem+json"
+        },
+        "status": 409
+      }
+    }
+  ],
+  "metadata": {
+    "pact-jvm": {
+      "version": "4.7.7"
+    },
+    "pactSpecification": {
+      "version": "3.0.0"
+    }
+  },
+  "provider": {
+    "name": "booking-service"
+  }
+}

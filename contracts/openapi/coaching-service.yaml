@@ -1,0 +1,145 @@
+openapi: 3.0.3
+info:
+  title: coaching-service
+  version: 1.0.0
+  description: Coaches and lessons (ADR 0018). Booking a lesson runs a saga - reserve the coach, hold and confirm the court, charge the player (the pivot), then pay the coach and the club. Consumers - clients through the gateway, tests.
+servers:
+  - url: http://localhost:8109
+paths:
+  /coaches:
+    get:
+      operationId: listCoaches
+      tags: [Coaches]
+      responses:
+        '200':
+          description: All coaches
+          content:
+            application/json:
+              schema:
+                type: array
+                items: {$ref: '#/components/schemas/Coach'}
+  /coaches/{coachId}:
+    parameters:
+      - {name: coachId, in: path, required: true, schema: {type: string}}
+    put:
+      operationId: registerCoach
+      tags: [Coaches]
+      description: Registers a coach or changes the prices (admin and tests). Lessons already booked keep their price.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/CoachRegistration'}
+      responses:
+        '204':
+          description: Registered
+        '400':
+          description: Invalid prices (type INVALID_COACH)
+          content:
+            application/problem+json:
+              schema: {$ref: '#/components/schemas/Problem'}
+  /lessons:
+    post:
+      operationId: bookLesson
+      tags: [Lessons]
+      description: Books a one-hour lesson and waits until the saga has passed the pivot (BOOKED) or failed (FAILED, with the reason). Answers PENDING if that takes longer than the wait; the saga goes on.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/LessonRequest'}
+      responses:
+        '200':
+          description: The lesson, BOOKED, SETTLED, FAILED or PENDING
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Lesson'}
+        '400':
+          description: Invalid lesson (type INVALID_LESSON)
+          content:
+            application/problem+json:
+              schema: {$ref: '#/components/schemas/Problem'}
+        '404':
+          description: No such coach (type COACH_NOT_FOUND)
+          content:
+            application/problem+json:
+              schema: {$ref: '#/components/schemas/Problem'}
+        '409':
+          description: The coach teaches another lesson then (type COACH_BOOKED)
+          content:
+            application/problem+json:
+              schema: {$ref: '#/components/schemas/Problem'}
+  /lessons/{lessonId}:
+    parameters:
+      - {name: lessonId, in: path, required: true, schema: {type: string, format: uuid}}
+    get:
+      operationId: getLesson
+      tags: [Lessons]
+      responses:
+        '200':
+          description: The lesson
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Lesson'}
+        '404':
+          description: No such lesson (type LESSON_NOT_FOUND)
+          content:
+            application/problem+json:
+              schema: {$ref: '#/components/schemas/Problem'}
+components:
+  schemas:
+    Coach:
+      type: object
+      required: [id, name, lessonPriceCents, courtFeeCents]
+      properties:
+        id: {type: string}
+        name: {type: string}
+        lessonPriceCents: {type: integer, format: int64, description: What the player pays for one hour}
+        courtFeeCents: {type: integer, format: int64, description: The club's part of the price (the court); the coach gets the rest}
+    CoachRegistration:
+      type: object
+      required: [name, lessonPriceCents, courtFeeCents]
+      properties:
+        name: {type: string, minLength: 1}
+        lessonPriceCents: {type: integer, format: int64, minimum: 1}
+        courtFeeCents: {type: integer, format: int64, minimum: 1}
+    LessonRequest:
+      type: object
+      required: [coachId, playerId, courtId, startsAt]
+      properties:
+        coachId: {type: string}
+        playerId: {type: string}
+        courtId: {type: string}
+        startsAt: {type: string, format: date-time, description: On a full hour; a lesson lasts one hour}
+    Lesson:
+      type: object
+      required: [id, coachId, playerId, courtId, startsAt, priceCents, status, payouts]
+      properties:
+        id: {type: string, format: uuid}
+        coachId: {type: string}
+        playerId: {type: string}
+        courtId: {type: string}
+        startsAt: {type: string, format: date-time}
+        priceCents: {type: integer, format: int64}
+        status: {type: string, description: 'PENDING (saga running), BOOKED (paid, payouts running), SETTLED (coach and club paid) or FAILED'}
+        bookingId: {type: string, format: uuid, description: The court booking at booking-service}
+        failureReason: {type: string, description: 'COURT_TAKEN, HOLD_EXPIRED, PAYMENT_DECLINED, RAINING or another booking-service problem type'}
+        payouts:
+          type: array
+          description: Who gets which part of the price
+          items: {$ref: '#/components/schemas/PayoutDue'}
+    PayoutDue:
+      type: object
+      required: [payee, amountCents]
+      properties:
+        payee: {type: string, description: 'coach:<id> or club'}
+        amountCents: {type: integer, format: int64}
+    Problem:
+      type: object
+      description: RFC 9457 problem details. type is a stable machine-readable code.
+      required: [type, status]
+      properties:
+        type: {type: string}
+        title: {type: string}
+        status: {type: integer}
+        detail: {type: string}

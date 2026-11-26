@@ -8,7 +8,7 @@ DO $$
 DECLARE
     service text;
 BEGIN
-    FOREACH service IN ARRAY ARRAY['booking', 'player', 'payment', 'notification', 'lab', 'weather', 'tournament'] LOOP
+    FOREACH service IN ARRAY ARRAY['booking', 'player', 'payment', 'notification', 'lab', 'weather', 'tournament', 'coaching'] LOOP
         IF NOT EXISTS (SELECT FROM pg_roles WHERE rolname = service || '_app') THEN
             EXECUTE format('CREATE ROLE %I LOGIN PASSWORD %L', service || '_app', service || '_app');
         END IF;
@@ -17,13 +17,13 @@ END
 $$;
 
 SELECT format('CREATE DATABASE %I OWNER %I', service, service || '_app')
-FROM unnest(ARRAY['booking', 'player', 'payment', 'notification', 'lab', 'weather', 'tournament']) AS service
+FROM unnest(ARRAY['booking', 'player', 'payment', 'notification', 'lab', 'weather', 'tournament', 'coaching']) AS service
 WHERE NOT EXISTS (SELECT FROM pg_database WHERE datname = service)
 \gexec
 
 SELECT format('ALTER DATABASE %I OWNER TO %I', service, service || '_app'),
        format('REVOKE ALL ON DATABASE %I FROM PUBLIC', service)
-FROM unnest(ARRAY['booking', 'player', 'payment', 'notification', 'lab', 'weather', 'tournament']) AS service
+FROM unnest(ARRAY['booking', 'player', 'payment', 'notification', 'lab', 'weather', 'tournament', 'coaching']) AS service
 \gexec
 
 -- No service needs the maintenance database either.

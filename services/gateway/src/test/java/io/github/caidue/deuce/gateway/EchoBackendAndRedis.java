@@ -39,6 +39,7 @@ public class EchoBackendAndRedis implements QuarkusTestResourceLifecycleManager 
                 "deuce.gateway.backends.weather.url", echo,
                 "deuce.gateway.backends.lab.url", echo,
                 "deuce.gateway.backends.tournament.url", echo,
+                "deuce.gateway.backends.coaching.url", echo,
                 "deuce.gateway.rate-limit.redis-url", "redis://%s:%d".formatted(redis.getHost(), redis.getMappedPort(6379)),
                 "deuce.gateway.rate-limit.capacity", "3",
                 "deuce.gateway.rate-limit.refill-period", "PT1M");
