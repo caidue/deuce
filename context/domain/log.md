@@ -2,6 +2,8 @@
 
 ## 2026-11-26
 
+**Updated** coach lessons and tournaments: their lab scenarios (ADR 0019).
+
 **Added** tournaments (ADR 0017) and coach lessons (ADR 0018); updated tennis club and glossary.
 
 **Updated** booking lifecycle: the waitlist is rebuilt from the bookings, outdoor courts cannot be held while it rains, players are notified about rain.

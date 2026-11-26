@@ -21,7 +21,7 @@ cd frontend && npx ng test --watch=false              # frontend tests (Vitest)
 ## Layout
 
 - `services/*`: Quarkus 3.33 LTS services (Java 25). Base package `io.github.caidue.deuce.<service>`.
-- `libs/*`: small technical libraries, group `io.github.caidue.deuce.libs`, package `io.github.caidue.deuce.lib.<name>`. `libs/test-support`: ArchUnit rules (`DeuceArchitectureRules`, `BoundaryRules`, `ModuleClasses`) plus a reference hexagon and broken fixtures in its tests. `libs/inbox`: idempotent consumer. `libs/saga-telemetry`: saga step reports to `lab.saga-steps`.
+- `libs/*`: small technical libraries, group `io.github.caidue.deuce.libs`, package `io.github.caidue.deuce.lib.<name>`. `libs/test-support`: ArchUnit rules (`DeuceArchitectureRules`, `BoundaryRules`, `ModuleClasses`) plus a reference hexagon and broken fixtures in its tests. `libs/inbox`: idempotent consumer. `libs/saga-telemetry`: saga step reports to `lab.saga-steps` (`SagaStep.v2`: step names are free, ADR 0019).
 - `contracts/`: event schemas (`events/<owner>/<event>.v<n>.json`), command schemas (`commands/<participant>/<command>.v<n>.json`, sent by saga-orchestrator) and `asyncapi.yaml`; services generate classes from them with `jsonschema2pojo-maven-plugin`.
 - `infra/compose/debezium/<service>-outbox.json`: one Debezium connector per service with an outbox (booking, player, payment, weather, tournament).
 - `contracts/openapi/*.yaml`: HTTP between services. Providers implement generated interfaces (`quarkus-openapi-generator-server`, `use=openapitools`), consumers use generated REST clients. `contracts/pacts/`: consumer pacts, committed.
@@ -69,7 +69,7 @@ cd frontend && npx ng test --watch=false              # frontend tests (Vitest)
 | | tournaments (ADR 0017): `POST /tournaments`, `GET /tournaments/{id}` (draw and waitlist), `POST /tournaments/{id}/entries`, `GET` and `POST …/entries/{player}/withdrawal` |
 | | lessons (ADR 0018): `GET /coaches`, `PUT /coaches/{id}`, `POST /lessons` (waits for BOOKED or FAILED), `GET /lessons/{id}`; payouts `POST /payouts` on payment-service |
 | | weather API (`contracts/openapi/weather-service.yaml`): `POST /weather/rain` (`{startsAt, endsAt}`), `GET /weather/rain` (ADR 0013) |
-| | lab API: `POST /lab/runs` (`{scenario, sagaType}`; scenarios `EVERYONE_PAYS`, `PAYMENT_DECLINED`, `NO_MEMBERSHIP`, `SLOW_PAYMENT`, `MUDDY_ROAD`, `BANK_UNREACHABLE`, `RAIN`, `RUSH_HOUR` through the gateway), `GET /lab/runs`, `GET /lab/runs/{id}` (recording), `GET /lab/sagas/{id}/steps`, `GET /lab/stream` (SSE) |
+| | lab API: `POST /lab/runs` (`{scenario, sagaType}`; scenarios `EVERYONE_PAYS`, `PAYMENT_DECLINED`, `NO_MEMBERSHIP`, `SLOW_PAYMENT`, `MUDDY_ROAD`, `BANK_UNREACHABLE`, `RAIN`, `RUSH_HOUR` through the gateway; `LESSON_COACH_UNREACHABLE`, `LESSON_DECLINED`, `TOURNAMENT_ENTRIES` with a fixed saga type, ADR 0019), `GET /lab/runs`, `GET /lab/runs/{id}` (recording), `GET /lab/sagas/{id}/steps`, `GET /lab/stream` (SSE) |
 | 4200 | frontend dev server |
 | 29092 | Kafka (host listener; `kafka:9092` inside compose) |
 | 5432 / 6379 | Postgres / Redis |

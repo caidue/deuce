@@ -100,6 +100,11 @@ Two more services, each about one pattern.
 
   The court is confirmed before the money moves, so the charge is the last step that may say no; nothing after it is ever undone. Each payout is a Temporal activity that is retried until the provider pays. In `LessonSystemTest`, the lesson stays booked while the coach cannot be reached, and the club is paid anyway.
 
+Both play in the lab (ADR 0019). *Lesson: coach unreachable* shows the pivot at the bank and the club's coin going out while the coach has no signal. *Cup: 16 enter a draw of 8* fills the entry board live: stronger players push the weakest of the draw down (↓), and a withdrawal moves the first waiting player up (↑).
+
+| ![A lesson in the lab: the club is paid while the coach cannot be reached](docs/screenshots/lab-lesson-coach-unreachable.png) | ![The entry board of a cup filling up](docs/screenshots/lab-tournament-entry-board.png) |
+|---|---|
+
 ## Stack
 
 | Area | Technology |

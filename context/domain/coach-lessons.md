@@ -7,7 +7,7 @@ status: stable
 resource: ../../docs/adr/0018-coach-lessons-pivot-and-payouts.md
 generated:
   by: claude-code/claude-opus-5-5
-  at: "2026-11-26T19:30:00Z"
+  at: "2026-11-26T21:00:00Z"
 ---
 
 # Rules
@@ -31,3 +31,7 @@ reserve coach ─ hold court ─ confirm court ─ charge player ══ pivot �
 # Where
 
 coaching-service (8109) runs the saga as workflow `LessonSaga` on [Temporal](../technology/temporal.md) task queue `lessons`. `POST /lessons` waits up to 20 s for BOOKED or FAILED. Contract: `contracts/openapi/coaching-service.yaml`. Compare the [doubles split payment](doubles-split-payment.md), which has no steps after its pivot that must not fail.
+
+# In the lab
+
+Scenarios `LESSON_COACH_UNREACHABLE` and `LESSON_DECLINED` (ADR 0019) check that the payouts add up to the charge, the court matches the lesson, nothing is undone after the pivot, and an unreachable coach does not hold up the club.

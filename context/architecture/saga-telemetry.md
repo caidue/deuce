@@ -6,7 +6,7 @@ tags: [architecture, saga, telemetry, lab, kafka]
 status: draft
 generated:
   by: claude-code/claude-opus-5-5
-  at: "2026-11-26T05:00:00Z"
+  at: "2026-11-26T21:00:00Z"
 ---
 
 # Why
@@ -35,3 +35,7 @@ Contract: `contracts/events/lab/saga-step.v1.json`.
 - `lab.saga-steps` is the only topic with several producers. `kafka-init` creates it in compose, because the broker does not auto-create topics.
 
 Related: [outbox and inbox](outbox-and-inbox.md) (the opposite trade-off, for business events), [saga variants](saga-variants.md), [visual metaphor](visual-metaphor.md).
+
+# Version 2 (ADR 0019)
+
+`SagaStep.v2` names the step freely (pattern `^[A-Z][A-Z_]*$`) instead of listing it in an enum: adding an enum value is a breaking change for v1 consumers (ADR 0016). The library and the lab use v2; v1 messages are valid v2. coaching-service reports the lesson saga's steps itself (`sagaType: lesson`), because the participants it calls do not know the lesson: RESERVE_COACH, HOLD_SLOT, CONFIRM_BOOKING, CHARGE_LESSON (pivot), PAY_OUT (`playerId` = payee), SETTLE_LESSON, CANCEL_BOOKING, RELEASE_COACH.
