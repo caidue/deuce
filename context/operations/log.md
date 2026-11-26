@@ -2,6 +2,8 @@
 
 ## 2026-11-26
 
+**Updated** testing: the saga suite has a hold-expiry scenario (12 s holds in the system-test stack), `OutboxRelayTest` asserts exactly once after a crash.
+
 **Added** testing playbook. **Updated** local development (running the sagas).
 
 ## 2026-11-25

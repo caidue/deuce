@@ -25,7 +25,8 @@ import org.junit.jupiter.params.provider.ValueSource;
 /**
  * Phase 2 "done when": both saga variants pass the same failure suite against the real services, and the
  * invariants of the doubles booking hold after every run (context/domain/doubles-split-payment.md):
- * no orphaned holds, no double charges, no money kept for a failed booking.
+ * no orphaned holds, no double charges, no money kept for a failed booking. Scenarios: everyone pays, a payment is
+ * declined, a player may not book, the hold runs out while the players are charged.
  */
 class DoublesSagaSystemTest {
 
@@ -117,6 +118,27 @@ class DoublesSagaSystemTest {
         });
     }
 
+    @ParameterizedTest(name = "{0}")
+    @ValueSource(strings = {"epic", "anthology"})
+    void refundsEveryoneWhenTheHoldRunsOutWhileCharging(String sagaType) {
+        List<String> players = register("MEMBER", "MEMBER", "MEMBER", "MEMBER");
+        Duration perCharge = DeuceStack.HOLD_TTL.dividedBy(4).plusMillis(500);
+        slowProvider(perCharge);   // four charges take longer than the hold lasts
+        Instant slot = freshSlot();
+
+        JsonPath outcome = book(sagaType, "indoor-1", slot, players);
+
+        assertThat(outcome.getString("status")).isEqualTo("FAILED");
+        assertThat(outcome.getString("failureReason")).isEqualTo("HOLD_EXPIRED");
+        String id = outcome.getString("id");
+        eventually(sagaType, () -> {
+            assertThat(chargeStatuses(id)).containsExactly("REFUNDED", "REFUNDED", "REFUNDED", "REFUNDED");
+            assertThat(quotaReserved(id)).isFalse();
+            assertThat(slotStatus("indoor-1", slot)).isEqualTo("FREE");
+            assertInvariants(id);
+        });
+    }
+
     // ---- Helpers ----------------------------------------------------------------------------------
 
     /**
@@ -132,12 +154,15 @@ class DoublesSagaSystemTest {
                 sagaType, windowMillis);
     }
 
-    /** Starts the saga and waits for its final state, the same way for both variants (by polling the booking). */
+    /**
+     * Starts the saga and waits for its final state, the same way for both variants (by polling the booking).
+     * Epic answers 504 when the saga takes longer than booking-service waits; it still finishes.
+     */
     private JsonPath book(String sagaType, String court, Instant startsAt, List<String> players) {
         String id = given().baseUri(booking).contentType(ContentType.JSON).header("X-Saga-Type", sagaType)
                 .body(Map.of("courtId", court, "startsAt", startsAt.toString(), "playerIds", players))
                 .post("/doubles-bookings")
-                .then().statusCode(org.hamcrest.Matchers.oneOf(201, 202, 409))
+                .then().statusCode(org.hamcrest.Matchers.oneOf(201, 202, 409, 504))
                 .extract().path("bookingId");
         Awaitility.await().atMost(SAGA_TIMEOUT).pollInterval(Duration.ofMillis(500)).until(() ->
                 !"PENDING".equals(given().baseUri(booking).get("/doubles-bookings/" + id).then().extract().path("status")));
@@ -176,6 +201,12 @@ class DoublesSagaSystemTest {
     private void declineCharges(String playerId) {
         given().baseUri(payment).contentType(ContentType.JSON)
                 .body(Map.of("declinedPlayers", List.of(playerId), "delayMillis", 0))
+                .put("/psp/faults").then().statusCode(204);
+    }
+
+    private void slowProvider(Duration perCall) {
+        given().baseUri(payment).contentType(ContentType.JSON)
+                .body(Map.of("declinedPlayers", List.of(), "delayMillis", perCall.toMillis()))
                 .put("/psp/faults").then().statusCode(204);
     }
 

@@ -6,7 +6,7 @@ tags: [domain, saga, booking, payment]
 status: stable
 generated:
   by: claude-code/claude-opus-5-5
-  at: "2026-11-26T00:30:00Z"
+  at: "2026-11-26T12:00:00Z"
 ---
 
 # Doubles split payment
@@ -16,7 +16,7 @@ The canonical flow of the Saga Lab. It is implemented in all [8 saga variants](.
 # Steps
 
 1. booking-service holds the court slot (Redis) and creates a `PENDING` booking.
-2. player-service checks membership and booking quota for all four players and reserves quota.
+2. player-service checks membership and booking quota for all four players and reserves quota. The reservation counts until the booking fails or its slot ends.
 3. payment-service charges each player their share. Each charge can fail or time out.
 4. All succeeded: the booking is confirmed. Otherwise compensate in reverse: refund successful charges, release the quota, release the hold.
 
@@ -26,7 +26,7 @@ The canonical flow of the Saga Lab. It is implemented in all [8 saga variants](.
 - No double charges, even when messages are delivered twice.
 - No missed refunds: a cancelled booking never keeps a player's money.
 
-These invariants are what the lab measures under faults (phase 3). Today `system-tests` checks them after every run of every variant.
+These invariants are what the lab measures under faults (phase 3). Today `system-tests` checks them after every run of every variant, in four scenarios: everyone pays, a payment is declined, a player may not book, and the hold runs out while the players are charged.
 
 # In Deuce
 
