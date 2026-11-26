@@ -12,11 +12,18 @@ public interface CoachingDesk {
 
     Optional<Lesson> lesson(UUID lessonId);
 
+    /** Cancels a settled lesson (ADR 0021); the answer comes once the money went back, or after coaching-service's wait. */
+    Lesson cancel(UUID lessonId);
+
     /** status PENDING, BOOKED, SETTLED or FAILED. */
     record Lesson(UUID id, String status, String failureReason, UUID bookingId, long priceCents) {
 
         public boolean finished() {
             return "SETTLED".equals(status) || "FAILED".equals(status);
+        }
+
+        public boolean refunded() {
+            return "REFUNDED".equals(status);
         }
     }
 }

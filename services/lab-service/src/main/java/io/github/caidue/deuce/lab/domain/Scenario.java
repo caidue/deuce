@@ -38,6 +38,9 @@ public enum Scenario {
     LESSON_DECLINED(Kind.LESSON, "A lesson with Mila, but the player's card is declined. The court was already confirmed, "
             + "so it is given back; nobody was paid, so nothing needs a refund",
             List.of("MEMBER"), Optional.of(0), Optional.empty()),
+    LESSON_CANCELLED(Kind.LESSON, "A settled lesson with Mila is cancelled in time (ADR 0021). The player is refunded at "
+            + "once; the bank cannot reach the coach for 6 s, so the coach gives the payout back later, never not",
+            List.of("MEMBER"), Optional.empty(), Optional.of(new Fault(Fault.Kind.UNREACHABLE, Lesson.COACH_PAYEE, 6000))),
     TOURNAMENT_ENTRIES(Kind.TOURNAMENT, "Entries open for a club cup with a draw of eight (ADR 0017): sixteen members enter "
             + "at once. The eight best ratings get in, whatever order they arrive in; then the top seed withdraws and the "
             + "first on the waitlist moves up",
@@ -133,6 +136,11 @@ public enum Scenario {
     }
 
     /** How many groups rush the club at once (ADR 0014); 0 for a scenario with one booking. */
+    /** LESSON_CANCELLED: the lesson is booked, settled, then cancelled; its fault hits the cancellation. */
+    public boolean cancelsTheLesson() {
+        return this == LESSON_CANCELLED;
+    }
+
     public int rushGroups() {
         return this == RUSH_HOUR ? 12 : 0;
     }

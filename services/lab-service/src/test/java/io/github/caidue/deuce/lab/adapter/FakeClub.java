@@ -141,6 +141,32 @@ class FakeClub implements BookingDesk, PlayerRegistry, PaymentDesk, NetworkFault
     }
 
     @Override
+    public Lesson cancel(UUID lessonId) {
+        Lesson lesson = lessons.get(lessonId);
+        report(lessonId, "lesson", "coaching-service", "CANCEL_LESSON", false, false, null, null, 6000L);
+        report(lessonId, "lesson", "coaching-service", "CANCEL_BOOKING", true, false, "CANCELLED_BY_PLAYER", null, null);
+        lessonCourts.clear();
+        captured.put(lesson.bookingId(), 0L);
+        report(lessonId, "lesson", "coaching-service", "REFUND_LESSON", true, false, "CANCELLED_BY_PLAYER", null, 6000L);
+        reverse(lessonId, "club", 1500);
+        lessons.put(lessonId, new Lesson(lessonId, "CANCELLED", null, lesson.bookingId(), 6000));
+        Thread.ofVirtual().start(() -> {
+            while (unreachablePayees.contains("coach:mila")) {
+                pauseBriefly();
+            }
+            reverse(lessonId, "coach:mila", 4500);
+            report(lessonId, "lesson", "coaching-service", "CLOSE_LESSON", false, false, null, null, null);
+            lessons.put(lessonId, new Lesson(lessonId, "REFUNDED", null, lesson.bookingId(), 6000));
+        });
+        return lessons.get(lessonId);
+    }
+
+    private void reverse(UUID lesson, String payee, long cents) {
+        paidOut.merge(lesson, -cents, Long::sum);
+        report(lesson, "lesson", "coaching-service", "REVERSE_PAYOUT", true, false, "CANCELLED_BY_PLAYER", payee, cents);
+    }
+
+    @Override
     public Optional<Lesson> lesson(UUID lessonId) {
         return Optional.ofNullable(lessons.get(lessonId));
     }

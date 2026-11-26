@@ -119,7 +119,8 @@
         "body": [
           {
             "amountCents": 4500,
-            "payee": "coach:mila"
+            "payee": "coach:mila",
+            "status": "PAID"
           }
         ],
         "headers": {

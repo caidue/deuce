@@ -74,8 +74,10 @@ public class LessonRun {
         try {
             playerIds = players.registerFresh(run.id(), run.scenario().memberships());
             String player = playerIds.getFirst();
-            payments.setFaults(run.scenario().declined(playerIds), 0, fault.map(f -> List.of(f.link())).orElse(List.of()));
-            if (fault.isPresent()) {
+            boolean cancels = run.scenario().cancelsTheLesson();
+            payments.setFaults(run.scenario().declined(playerIds), 0,
+                    fault.filter(f -> !cancels).map(f -> List.of(f.link())).orElse(List.of()));
+            if (fault.isPresent() && !cancels) {
                 faultStarted = clock.instant();
                 live.fault(fault.get(), true);
             }
@@ -85,7 +87,7 @@ public class LessonRun {
             runs.save(run);
             live.run(run, playerIds);
 
-            if (fault.isPresent()) {
+            if (fault.isPresent() && !cancels) {
                 // The payee stays unreachable for the fault's time after the lesson was booked.
                 polling.pause(Duration.ofMillis(fault.get().millis()));
                 payments.setFaults(List.of(), 0, List.of());
@@ -94,8 +96,21 @@ public class LessonRun {
             }
             Lesson lesson = polling.await("the lesson to settle or fail", timings.sagaTimeout().plus(RETRY_SLACK),
                     () -> coaching.lesson(booked.lesson().id()).filter(Lesson::finished));
+            if (cancels) {
+                if (fault.isPresent()) {
+                    payments.setFaults(List.of(), 0, List.of(fault.get().link()));
+                    faultStarted = clock.instant();
+                    live.fault(fault.get(), true);
+                    endFaultLater(fault.get());
+                }
+                coaching.cancel(lesson.id());
+                lesson = polling.await("the cancelled lesson's money to go back", timings.sagaTimeout().plus(RETRY_SLACK),
+                        () -> coaching.lesson(booked.lesson().id()).filter(Lesson::refunded));
+                faultEnded = faultStarted == null ? null : faultCleared;
+            }
             Instant finalSeen = clock.instant();
-            List<SagaStep> sagaSteps = polling.finalSteps(lesson.id(), SagaStep::endsTheLesson);
+            List<SagaStep> sagaSteps = polling.finalSteps(lesson.id(),
+                    cancels ? SagaStep::closesTheLesson : SagaStep::endsTheLesson);
             List<InvariantCheck> checks = settle(run, lesson, booked, sagaSteps);
             run.finish(lesson.status(), lesson.failureReason(), checks,
                     RunMetrics.of(booked.requestedAt(), finalSeen, clock.instant(), sagaSteps), clock.instant());
@@ -114,6 +129,20 @@ public class LessonRun {
     }
 
     private record Booked(Lesson lesson, String courtId, Instant startsAt, Instant requestedAt) {}
+
+    /** When the cancellation's fault was cleared; set by the thread that clears it. */
+    private volatile Instant faultCleared;
+
+    /** The cancellation call waits while the payee is unreachable, so another thread ends the fault on time. */
+    private void endFaultLater(Fault fault) {
+        faultCleared = null;
+        Thread.ofVirtual().start(() -> {
+            polling.pause(Duration.ofMillis(fault.millis()));
+            payments.setFaults(List.of(), 0, List.of());
+            faultCleared = clock.instant();
+            live.fault(fault, false);
+        });
+    }
 
     /** Picks a random future hour; tries another one if the coach or the court is taken then. */
     private Booked book(String player) {
@@ -150,7 +179,9 @@ public class LessonRun {
                     LessonCheck.moneyAddsUp(lesson.status(), lesson.priceCents(), captured, payments.paidOutCents(lesson.id())),
                     LessonCheck.courtMatches(lesson.status(), bookings.slotStatus(booked.courtId(), clubDate, booked.startsAt())),
                     LessonCheck.nothingUndoneAfterThePivot(sagaSteps)));
-            if (run.scenario().fault().isPresent()) {
+            if (run.scenario().cancelsTheLesson()) {
+                checks.add(LessonCheck.playerRefundedFirst(sagaSteps, Scenario.Lesson.COACH_PAYEE));
+            } else if (run.scenario().fault().isPresent()) {
                 checks.add(LessonCheck.clubNotHeldUp(sagaSteps, Scenario.Lesson.COACH_PAYEE));
             }
             if (checks.stream().allMatch(InvariantCheck::holds) || clock.instant().isAfter(deadline)) {

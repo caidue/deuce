@@ -84,6 +84,7 @@ class PaymentDeskPactTest {
                 .method("GET").path("/payouts").query("reference=" + LESSON)
                 .willRespondWith().status(200)
                 .body(PactDslJsonArray.arrayMinLike(1).stringType("payee", "coach:mila").integerType("amountCents", 4500)
+                        .stringValue("status", "PAID")
                         .closeObject())
                 .toPact();
     }

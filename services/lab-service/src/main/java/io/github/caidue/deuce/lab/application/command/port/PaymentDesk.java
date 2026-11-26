@@ -17,7 +17,7 @@ public interface PaymentDesk {
     /** What the provider captured for the booking and still holds (not refunded). */
     long capturedCents(UUID bookingId);
 
-    /** What was paid out for the reference, e.g. a lesson (ADR 0018). */
+    /** What was paid out for the reference, e.g. a lesson (ADR 0018), and not taken back (ADR 0021). */
     long paidOutCents(UUID reference);
 
     List<ServiceStates.Charge> charges(UUID bookingId);

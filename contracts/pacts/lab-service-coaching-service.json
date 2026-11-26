@@ -89,6 +89,85 @@
       }
     },
     {
+      "description": "a cancellation of a settled lesson",
+      "providerStates": [
+        {
+          "name": "a settled lesson"
+        }
+      ],
+      "request": {
+        "generators": {
+          "path": {
+            "dataType": "STRING",
+            "expression": "/lessons/${lessonId}/cancellation",
+            "type": "ProviderState"
+          }
+        },
+        "method": "POST",
+        "path": "/lessons/8c9d0e1f-2a3b-4c4d-8e5f-6a7b8c9d0e1f/cancellation"
+      },
+      "response": {
+        "body": {
+          "id": "8c9d0e1f-2a3b-4c4d-8e5f-6a7b8c9d0e1f",
+          "priceCents": 6000,
+          "status": "REFUNDED"
+        },
+        "generators": {
+          "body": {
+            "$.id": {
+              "dataType": "STRING",
+              "expression": "lessonId",
+              "type": "ProviderState"
+            }
+          }
+        },
+        "headers": {
+          "Content-Type": "application/json; charset=UTF-8"
+        },
+        "matchingRules": {
+          "body": {
+            "$.id": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$.priceCents": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "integer"
+                }
+              ]
+            },
+            "$.status": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "regex",
+                  "regex": "CANCELLED|REFUNDED"
+                }
+              ]
+            }
+          },
+          "header": {
+            "Content-Type": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "regex",
+                  "regex": "application/json(;\\s?charset=[\\w\\-]+)?"
+                }
+              ]
+            }
+          }
+        },
+        "status": 200
+      }
+    },
+    {
       "description": "a request for a lesson",
       "providerStates": [
         {

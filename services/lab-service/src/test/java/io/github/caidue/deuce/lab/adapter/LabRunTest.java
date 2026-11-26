@@ -83,8 +83,9 @@ class LabRunTest {
 
     @ParameterizedTest(name = "{0}")
     @CsvSource({
-            "LESSON_COACH_UNREACHABLE, SETTLED, 0",
-            "LESSON_DECLINED,          FAILED,  2"})
+            "LESSON_COACH_UNREACHABLE, SETTLED,  0",
+            "LESSON_DECLINED,          FAILED,   2",
+            "LESSON_CANCELLED,         REFUNDED, 4"})
     void playsALessonAndChecksTheMoneyTheCourtAndThePivot(String scenario, String outcome, int compensations) {
         String run = start(scenario, "lesson");
 
@@ -97,7 +98,15 @@ class LabRunTest {
                 "the court matches the lesson");
         assertThat(recording.getInt("run.metrics.compensations")).isEqualTo(compensations);
         assertThat(recording.getList("steps.step", String.class)).startsWith("RESERVE_COACH", "HOLD_SLOT")
-                .contains(outcome.equals("SETTLED") ? "SETTLE_LESSON" : "RELEASE_COACH");
+                .contains(switch (outcome) {
+                    case "SETTLED" -> "SETTLE_LESSON";
+                    case "REFUNDED" -> "CLOSE_LESSON";
+                    default -> "RELEASE_COACH";
+                });
+        if (scenario.equals("LESSON_CANCELLED")) {
+            assertThat(recording.getList("run.invariants.name", String.class))
+                    .contains("everyone got their money back", "the player is refunded before the coach pays back");
+        }
         if (scenario.equals("LESSON_COACH_UNREACHABLE")) {
             assertThat(recording.getList("run.faults.kind", String.class)).containsExactly("UNREACHABLE");
             assertThat(recording.getList("run.invariants.name", String.class)).contains("the club is not held up by the coach");

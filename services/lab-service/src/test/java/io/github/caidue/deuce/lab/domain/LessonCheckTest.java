@@ -35,6 +35,16 @@ class LessonCheckTest {
     }
 
     @Test
+    void aCancellationMayUndoWhatTheBookingDid() {
+        List<SagaStep> cancelled = List.of(step("CHARGE_LESSON", false, 1), step("SETTLE_LESSON", false, 2),
+                step("CANCEL_LESSON", false, 3), step("REFUND_LESSON", true, 4), step("REVERSE_PAYOUT", true, 5));
+
+        assertThat(LessonCheck.nothingUndoneAfterThePivot(cancelled).holds()).isTrue();
+        assertThat(LessonCheck.moneyAddsUp("REFUNDED", 6000, 0, 0).holds()).isTrue();
+        assertThat(LessonCheck.moneyAddsUp("REFUNDED", 6000, 0, 4500).holds()).isFalse();
+    }
+
+    @Test
     void theClubIsPaidBeforeAnUnreachableCoach() {
         List<SagaStep> steps = List.of(payout("club", 1), payout("coach:mila", 7));
 

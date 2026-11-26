@@ -42,7 +42,8 @@ class RestPaymentDesk implements PaymentDesk {
 
     @Override
     public long paidOutCents(UUID reference) {
-        return payouts.listPayouts(reference).stream().mapToLong(payout -> payout.getAmountCents()).sum();
+        return payouts.listPayouts(reference).stream().filter(payout -> "PAID".equals(payout.getStatus()))
+                .mapToLong(payout -> payout.getAmountCents()).sum();
     }
 
     @Override

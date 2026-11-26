@@ -16,13 +16,21 @@ public final class LessonCheck {
                     capturedCents == priceCents && paidOutCents == capturedCents,
                     "charged %d, paid out %d, price %d".formatted(capturedCents, paidOutCents, priceCents));
         }
+        if ("REFUNDED".equals(outcome)) {
+            return new InvariantCheck("everyone got their money back", capturedCents == 0 && paidOutCents == 0,
+                    "still charged %d, still paid out %d".formatted(capturedCents, paidOutCents));
+        }
         return new InvariantCheck("nobody paid and nobody was paid out", capturedCents == 0 && paidOutCents == 0,
                 "charged %d, paid out %d".formatted(capturedCents, paidOutCents));
     }
 
-    /** After the pivot (the charge) the saga only goes forward: no compensation may follow it. */
+    /**
+     * After the pivot (the charge) the saga only goes forward: no compensation may follow it, until the player cancels.
+     * A cancellation is a new saga with a pivot of its own (ADR 0021), so its undo steps do not count.
+     */
     public static InvariantCheck nothingUndoneAfterThePivot(List<SagaStep> steps) {
-        List<SagaStep> ordered = steps.stream().sorted(Comparator.comparing(SagaStep::occurredAt)).toList();
+        List<SagaStep> ordered = steps.stream().sorted(Comparator.comparing(SagaStep::occurredAt))
+                .takeWhile(step -> !step.cancelsTheLesson()).toList();
         int pivot = -1;
         for (int i = 0; i < ordered.size(); i++) {
             if (ordered.get(i).passesThePivot()) {
@@ -37,6 +45,17 @@ public final class LessonCheck {
                 .map(SagaStep::step).toList();
         return new InvariantCheck("nothing is undone after the pivot", undone.isEmpty(),
                 undone.isEmpty() ? "only forward steps after the charge" : "undone after the charge: " + undone);
+    }
+
+    /** The cancellation's order (ADR 0021): the player is refunded before the coach gives the payout back. */
+    public static InvariantCheck playerRefundedFirst(List<SagaStep> steps, String coachPayee) {
+        var refund = steps.stream().filter(s -> "REFUND_LESSON".equals(s.step())).findFirst();
+        var coach = steps.stream().filter(s -> "REVERSE_PAYOUT".equals(s.step()) && coachPayee.equals(s.playerId()))
+                .findFirst();
+        boolean holds = refund.isPresent() && coach.isPresent() && !refund.get().occurredAt().isAfter(coach.get().occurredAt());
+        return new InvariantCheck("the player is refunded before the coach pays back", holds,
+                refund.isEmpty() || coach.isEmpty() ? "a step is missing" : "refunded %d ms before the coach paid back"
+                        .formatted(Duration.between(refund.get().occurredAt(), coach.get().occurredAt()).toMillis()));
     }
 
     /** SETTLED: the court is booked for the lesson. FAILED: it is free again. */

@@ -44,6 +44,16 @@ public record SagaStep(UUID stepId, UUID sagaId, String sagaType, String service
         return !rejected && ("SETTLE_LESSON".equals(step) || "RELEASE_COACH".equals(step));
     }
 
+    /** The cancellation saga's pivot (ADR 0021): the player cancelled in time. */
+    public boolean cancelsTheLesson() {
+        return !rejected && "CANCEL_LESSON".equals(step);
+    }
+
+    /** A cancelled lesson ends when all money went back. */
+    public boolean closesTheLesson() {
+        return !rejected && "CLOSE_LESSON".equals(step);
+    }
+
     /** The lesson's pivot: the player paid. */
     public boolean passesThePivot() {
         return !rejected && "CHARGE_LESSON".equals(step);

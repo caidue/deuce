@@ -70,6 +70,24 @@ class CoachingDeskPactTest {
                 .toPact();
     }
 
+    @Pact(consumer = "lab-service")
+    RequestResponsePact cancelsALesson(PactDslWithProvider builder) {
+        return builder
+                .given("a settled lesson")
+                .uponReceiving("a cancellation of a settled lesson")
+                .method("POST").pathFromProviderState("/lessons/${lessonId}/cancellation", "/lessons/" + LESSON + "/cancellation")
+                .willRespondWith().status(200)
+                .body(new PactDslJsonBody().valueFromProviderState("id", "lessonId", LESSON.toString())
+                        .stringMatcher("status", "CANCELLED|REFUNDED", "REFUNDED").integerType("priceCents", 6000))
+                .toPact();
+    }
+
+    @Test
+    @PactTestFor(pactMethod = "cancelsALesson")
+    void cancelsALesson() {
+        assertThat(coaching.cancel(LESSON).status()).isEqualTo("REFUNDED");
+    }
+
     @Test
     @PactTestFor(pactMethod = "booksALesson")
     void booksALesson() {
