@@ -10,8 +10,11 @@ import jakarta.annotation.PreDestroy;
 import jakarta.enterprise.context.ApplicationScoped;
 import java.io.IOException;
 import java.io.UncheckedIOException;
+import java.util.List;
+import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.Executors;
 import java.util.concurrent.ScheduledExecutorService;
+import java.util.concurrent.ScheduledFuture;
 import java.util.concurrent.TimeUnit;
 import org.eclipse.microprofile.config.inject.ConfigProperty;
 import org.jboss.logging.Logger;
@@ -27,6 +30,8 @@ class ToxiproxyNetworkFaults implements NetworkFaults {
 
     private final ToxiproxyClient toxiproxy;
     private final ScheduledExecutorService restorer = Executors.newSingleThreadScheduledExecutor();
+    /** Restores still to come. Cancelled when faults are cleared: a late restore once reopened the next run's cut. */
+    private final List<ScheduledFuture<?>> pendingRestores = new CopyOnWriteArrayList<>();
 
     ToxiproxyNetworkFaults(@ConfigProperty(name = "deuce.lab.toxiproxy.host") String host,
                            @ConfigProperty(name = "deuce.lab.toxiproxy.port") int port) {
@@ -44,7 +49,8 @@ class ToxiproxyNetworkFaults implements NetworkFaults {
                 }
                 case CUT -> {
                     proxy.disable();
-                    restorer.schedule(() -> restore(proxy, fault, whenRestored), fault.millis(), TimeUnit.MILLISECONDS);
+                    pendingRestores.add(restorer.schedule(() -> restore(proxy, fault, whenRestored), fault.millis(),
+                            TimeUnit.MILLISECONDS));
                 }
             }
         } catch (IOException e) {
@@ -63,6 +69,8 @@ class ToxiproxyNetworkFaults implements NetworkFaults {
 
     @Override
     public void clear() {
+        pendingRestores.forEach(restore -> restore.cancel(false));
+        pendingRestores.clear();
         try {
             for (Proxy proxy : toxiproxy.getProxies()) {
                 for (Toxic toxic : proxy.toxics().getAll()) {
