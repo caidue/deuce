@@ -6,9 +6,9 @@ export const SAGAS = [
   { id: 'phone-tag', name: 'Phone Tag', sync: true, atomic: true, orchestrated: false, implemented: true },
   { id: 'fairy-tale', name: 'Fairy Tale', sync: true, atomic: false, orchestrated: true, implemented: true },
   { id: 'time-travel', name: 'Time Travel', sync: true, atomic: false, orchestrated: false, implemented: true },
-  { id: 'fantasy-fiction', name: 'Fantasy Fiction', sync: false, atomic: true, orchestrated: true, implemented: false },
+  { id: 'fantasy-fiction', name: 'Fantasy Fiction', sync: false, atomic: true, orchestrated: true, implemented: true },
   { id: 'horror-story', name: 'Horror Story', sync: false, atomic: true, orchestrated: false, implemented: true },
-  { id: 'parallel', name: 'Parallel', sync: false, atomic: false, orchestrated: true, implemented: false },
+  { id: 'parallel', name: 'Parallel', sync: false, atomic: false, orchestrated: true, implemented: true },
   { id: 'anthology', name: 'Anthology', sync: false, atomic: false, orchestrated: false, implemented: true },
 ] as const;
 export type SagaType = (typeof SAGAS)[number]['id'];

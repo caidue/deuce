@@ -277,7 +277,7 @@ Each phase ends with something working, an updated README and at least one ADR.
 - Implement the remaining 6 variants; saga cube UI; comparison view
 - Gatling benchmark for each variant; results table in the README; one `docs/sagas/*.md` page per variant
 - **Done when:** the README has a measured comparison of all 8 variants, including where Horror Story breaks.
-- **Status:** in progress (ADR 0012). Done: Fairy Tale, Horror Story (breaks under slow payments: answers FAILED, then charges two players), Phone Tag, Time Travel. Next: Fantasy Fiction, Parallel; cube; Gatling.
+- **Status:** in progress (ADR 0012). All eight variants run and pass the failure suite. Horror Story breaks under slow payments: answers FAILED, then charges two players. Next: cube, comparison view, Gatling, README table.
 
 ### Phase 5: More of the domain
 - Rain cancellation (weather → Kafka fan-out → mass compensation → Redis waitlist for indoor courts)

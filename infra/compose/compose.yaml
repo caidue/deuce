@@ -34,11 +34,17 @@ services:
       timeout: 10s
       retries: 10
 
-  # Creates the topics no Debezium connector owns: lab.saga-steps (telemetry, owned by lab-service, ADR 0011).
+  # Creates the topics no Debezium connector owns: lab.saga-steps (telemetry, owned by lab-service, ADR 0011) and
+  # the participants' command topics, written by saga-orchestrator (ADR 0012).
   kafka-init:
     image: apache/kafka:4.4.0
-    entrypoint: ["/opt/kafka/bin/kafka-topics.sh", "--bootstrap-server", "kafka:9092", "--create", "--if-not-exists",
-                 "--topic", "lab.saga-steps", "--partitions", "3", "--replication-factor", "1"]
+    entrypoint: ["/bin/sh", "-c"]
+    command:
+      - |
+        for topic in lab.saga-steps player.commands payment.commands booking.commands; do
+          /opt/kafka/bin/kafka-topics.sh --bootstrap-server kafka:9092 --create --if-not-exists \
+            --topic $$topic --partitions 3 --replication-factor 1 || exit 1
+        done
     depends_on:
       kafka:
         condition: service_healthy

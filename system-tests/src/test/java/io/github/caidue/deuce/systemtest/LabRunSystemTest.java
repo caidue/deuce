@@ -29,7 +29,7 @@ class LabRunSystemTest {
     }
 
     @ParameterizedTest(name = "{0}")
-    @ValueSource(strings = {"epic", "phone-tag", "fairy-tale", "time-travel", "horror-story", "anthology"})
+    @ValueSource(strings = {"epic", "phone-tag", "fairy-tale", "time-travel", "fantasy-fiction", "horror-story", "parallel", "anthology"})
     void recordsADeclinedPaymentWithAllCompensations(String sagaType) {
         String run = given().baseUri(lab).contentType(ContentType.JSON)
                 .body(Map.of("scenario", "PAYMENT_DECLINED", "sagaType", sagaType))

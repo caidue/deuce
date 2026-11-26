@@ -5,6 +5,10 @@ import io.github.caidue.deuce.booking.application.command.BookDoublesAnthologyUs
 import io.github.caidue.deuce.booking.application.command.BookDoublesEpicCommand;
 import io.github.caidue.deuce.booking.application.command.BookDoublesEpicUseCase;
 import io.github.caidue.deuce.booking.application.command.BookDoublesFairyTaleCommand;
+import io.github.caidue.deuce.booking.application.command.BookDoublesFantasyFictionCommand;
+import io.github.caidue.deuce.booking.application.command.BookDoublesFantasyFictionUseCase;
+import io.github.caidue.deuce.booking.application.command.BookDoublesParallelCommand;
+import io.github.caidue.deuce.booking.application.command.BookDoublesParallelUseCase;
 import io.github.caidue.deuce.booking.application.command.BookDoublesPhoneTagCommand;
 import io.github.caidue.deuce.booking.application.command.BookDoublesPhoneTagUseCase;
 import io.github.caidue.deuce.booking.application.command.BookDoublesTimeTravelCommand;
@@ -40,19 +44,24 @@ public class DoublesBookingResource {
     private final BookDoublesPhoneTagUseCase bookPhoneTag;
     private final BookDoublesFairyTaleUseCase bookFairyTale;
     private final BookDoublesTimeTravelUseCase bookTimeTravel;
+    private final BookDoublesFantasyFictionUseCase bookFantasyFiction;
     private final BookDoublesHorrorStoryUseCase bookHorrorStory;
+    private final BookDoublesParallelUseCase bookParallel;
     private final BookDoublesAnthologyUseCase bookAnthology;
     private final GetDoublesBookingQueryHandler getDoublesBooking;
 
     DoublesBookingResource(BookDoublesEpicUseCase bookEpic, BookDoublesPhoneTagUseCase bookPhoneTag,
                            BookDoublesFairyTaleUseCase bookFairyTale, BookDoublesTimeTravelUseCase bookTimeTravel,
-                           BookDoublesHorrorStoryUseCase bookHorrorStory, BookDoublesAnthologyUseCase bookAnthology,
-                           GetDoublesBookingQueryHandler getDoublesBooking) {
+                           BookDoublesFantasyFictionUseCase bookFantasyFiction,
+                           BookDoublesHorrorStoryUseCase bookHorrorStory, BookDoublesParallelUseCase bookParallel,
+                           BookDoublesAnthologyUseCase bookAnthology, GetDoublesBookingQueryHandler getDoublesBooking) {
         this.bookEpic = bookEpic;
         this.bookPhoneTag = bookPhoneTag;
         this.bookFairyTale = bookFairyTale;
         this.bookTimeTravel = bookTimeTravel;
+        this.bookFantasyFiction = bookFantasyFiction;
         this.bookHorrorStory = bookHorrorStory;
+        this.bookParallel = bookParallel;
         this.bookAnthology = bookAnthology;
         this.getDoublesBooking = getDoublesBooking;
     }
@@ -97,6 +106,26 @@ public class DoublesBookingResource {
                 new CourtId(request.courtId()), request.startsAt(),
                 request.playerIds().stream().map(PlayerId::new).toList()));
         return pending(result, "fairy-tale");
+    }
+
+    /** Fantasy Fiction: holds, then the orchestrator finishes with Kafka commands; the client waits (ADR 0012). */
+    @POST
+    @Path("/fantasy-fiction")
+    public RestResponse<DoublesBookingResponse> fantasyFiction(@Valid @NotNull DoublesBookingRequest request) {
+        DoublesBookingResult result = bookFantasyFiction.handle(new BookDoublesFantasyFictionCommand(
+                new CourtId(request.courtId()), request.startsAt(),
+                request.playerIds().stream().map(PlayerId::new).toList()));
+        return atomic(result, "fantasy-fiction");
+    }
+
+    /** Parallel: holds, then the orchestrator commands quota and payment at once; 202 PENDING (ADR 0012). */
+    @POST
+    @Path("/parallel")
+    public RestResponse<DoublesBookingResponse> parallel(@Valid @NotNull DoublesBookingRequest request) {
+        DoublesBookingResult result = bookParallel.handle(new BookDoublesParallelCommand(
+                new CourtId(request.courtId()), request.startsAt(),
+                request.playerIds().stream().map(PlayerId::new).toList()));
+        return pending(result, "parallel");
     }
 
     /**

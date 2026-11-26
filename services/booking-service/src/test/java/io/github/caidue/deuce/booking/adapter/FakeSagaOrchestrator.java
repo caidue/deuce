@@ -1,6 +1,7 @@
 package io.github.caidue.deuce.booking.adapter;
 
 import io.github.caidue.deuce.booking.application.command.port.SagaOrchestrator;
+import io.github.caidue.deuce.booking.domain.Booking;
 import io.quarkus.test.Mock;
 import jakarta.enterprise.context.ApplicationScoped;
 import java.util.Optional;
@@ -25,5 +26,15 @@ public class FakeSagaOrchestrator implements SagaOrchestrator {
     @Override
     public void start(Request request) {
         STARTED.add(request.bookingId().value());
+    }
+
+    @Override
+    public Outcome runAsync(Booking heldBooking) {
+        return NEXT.get();
+    }
+
+    @Override
+    public void startAsync(Booking heldBooking) {
+        STARTED.add(heldBooking.id().value());
     }
 }

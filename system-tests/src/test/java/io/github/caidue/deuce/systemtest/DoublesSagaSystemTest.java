@@ -54,7 +54,7 @@ class DoublesSagaSystemTest {
     }
 
     @ParameterizedTest(name = "{0}")
-    @ValueSource(strings = {"epic", "phone-tag", "fairy-tale", "time-travel", "horror-story", "anthology"})
+    @ValueSource(strings = {"epic", "phone-tag", "fairy-tale", "time-travel", "fantasy-fiction", "horror-story", "parallel", "anthology"})
     void confirmsWhenEveryoneMayBookAndPays(String sagaType) {
         List<String> players = register("MEMBER", "MEMBER", "MEMBER", "MEMBER");
         Instant slot = freshSlot();
@@ -72,7 +72,7 @@ class DoublesSagaSystemTest {
     }
 
     @ParameterizedTest(name = "{0}")
-    @ValueSource(strings = {"epic", "phone-tag", "fairy-tale", "time-travel", "horror-story", "anthology"})
+    @ValueSource(strings = {"epic", "phone-tag", "fairy-tale", "time-travel", "fantasy-fiction", "horror-story", "parallel", "anthology"})
     void refundsReleasesAndFreesTheSlotWhenAPaymentIsDeclined(String sagaType) {
         List<String> players = register("MEMBER", "MEMBER", "MEMBER", "MEMBER");
         declineCharges(players.get(2));
@@ -92,7 +92,7 @@ class DoublesSagaSystemTest {
     }
 
     @ParameterizedTest(name = "{0}")
-    @ValueSource(strings = {"epic", "phone-tag", "fairy-tale", "time-travel", "horror-story", "anthology"})
+    @ValueSource(strings = {"epic", "phone-tag", "fairy-tale", "time-travel", "fantasy-fiction", "horror-story", "parallel", "anthology"})
     void chargesNobodyAndFreesTheSlotWhenAPlayerMayNotBook(String sagaType) {
         List<String> players = register("MEMBER", "MEMBER", "MEMBER", "NONE");
         Instant slot = freshSlot();
@@ -103,7 +103,12 @@ class DoublesSagaSystemTest {
         assertThat(outcome.getString("failureReason")).isEqualTo("QUOTA_REJECTED");
         String id = outcome.getString("id");
         eventually(sagaType, () -> {
-            assertThat(chargeStatuses(id)).isEmpty();
+            if (sagaType.equals("parallel")) {
+                // Parallel charges while the quota is checked, so a refused player costs four refunds (ADR 0012).
+                assertThat(chargeStatuses(id)).containsExactly("REFUNDED", "REFUNDED", "REFUNDED", "REFUNDED");
+            } else {
+                assertThat(chargeStatuses(id)).isEmpty();
+            }
             assertThat(quotaReserved(id)).isFalse();
             assertThat(slotStatus("padel-1", slot)).isEqualTo("FREE");
             assertInvariants(id);
@@ -111,7 +116,7 @@ class DoublesSagaSystemTest {
     }
 
     @ParameterizedTest(name = "{0}")
-    @ValueSource(strings = {"epic", "phone-tag", "fairy-tale", "time-travel", "horror-story", "anthology"})
+    @ValueSource(strings = {"epic", "phone-tag", "fairy-tale", "time-travel", "fantasy-fiction", "horror-story", "parallel", "anthology"})
     void refundsEveryoneWhenTheHoldRunsOutWhileCharging(String sagaType) {
         List<String> players = register("MEMBER", "MEMBER", "MEMBER", "MEMBER");
         Duration perCharge = DeuceStack.HOLD_TTL.dividedBy(4).plusMillis(500);

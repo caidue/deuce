@@ -145,17 +145,18 @@ final class DeuceStack {
         return "http://%s:%d".formatted(service.getHost(), service.getFirstMappedPort());
     }
 
-    /** Like kafka-init in compose: lab.saga-steps belongs to no connector (ADR 0011). */
+    /** Like kafka-init in compose: the topics no connector owns (telemetry, ADR 0011; commands, ADR 0012). */
     private void createTelemetryTopic() {
-        try {
-            var result = kafka.execInContainer("/opt/kafka/bin/kafka-topics.sh", "--bootstrap-server", "kafka:19092",
-                    "--create", "--if-not-exists", "--topic", "lab.saga-steps", "--partitions", "3",
-                    "--replication-factor", "1");
-            if (result.getExitCode() != 0) {
-                throw new IllegalStateException(result.getStderr());
+        for (String topic : List.of("lab.saga-steps", "player.commands", "payment.commands", "booking.commands")) {
+            try {
+                var result = kafka.execInContainer("/opt/kafka/bin/kafka-topics.sh", "--bootstrap-server", "kafka:19092",
+                        "--create", "--if-not-exists", "--topic", topic, "--partitions", "3", "--replication-factor", "1");
+                if (result.getExitCode() != 0) {
+                    throw new IllegalStateException(result.getStderr());
+                }
+            } catch (Exception e) {
+                throw new IllegalStateException("Could not create " + topic, e);
             }
-        } catch (Exception e) {
-            throw new IllegalStateException("Could not create lab.saga-steps", e);
         }
     }
 
