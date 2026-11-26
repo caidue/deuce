@@ -30,7 +30,7 @@ public class PayoutsApi implements PayoutsResource {
         var payout = payOut.handle(new PayOutCommand(request.getReference(), request.getPayee(), request.getAmountCents(),
                 idempotencyKey));
         return new Payout().id(payout.id()).reference(payout.reference()).payee(payout.payee())
-                .amountCents(payout.amountCents()).status("PAID");
+                .amountCents(payout.amountCents()).status(payout.status().name());
     }
 
     @Override

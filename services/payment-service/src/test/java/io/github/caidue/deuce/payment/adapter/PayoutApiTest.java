@@ -55,6 +55,29 @@ class PayoutApiTest {
         given().queryParam("reference", lesson.toString()).get("/payouts").then().body("$", hasSize(1));
     }
 
+    @Test
+    void aCancelledLessonTakesItsPayoutsBackOnce() {
+        UUID lesson = UUID.randomUUID();
+        String coach = "coach:" + UUID.randomUUID();
+        payOut("payout:" + lesson + ":" + coach, lesson, coach, 4500).statusCode(200);
+        faults(List.of(coach));
+
+        reverse(lesson, coach).statusCode(503).body("type", equalTo("PAYEE_UNREACHABLE"));
+        given().queryParam("reference", lesson.toString()).get("/payouts").then().body("status", contains("PAID"));
+
+        faults(List.of());
+        reverse(lesson, coach).statusCode(200).body("status", equalTo("REVERSED")).body("amountCents", equalTo(4500));
+        reverse(lesson, coach).statusCode(200).body("status", equalTo("REVERSED"));   // a retry: nothing more happens
+        given().queryParam("reference", lesson.toString()).get("/payouts").then().body("status", contains("REVERSED"));
+        reverse(lesson, "club").statusCode(409).body("type", equalTo("NOT_PAID_OUT"));
+    }
+
+    private static ValidatableResponse reverse(UUID reference, String payee) {
+        return given().header("Idempotency-Key", "reversal:" + reference + ":" + payee).contentType(ContentType.JSON)
+                .body(Map.of("reference", reference.toString(), "payee", payee))
+                .post("/payout-reversals").then();
+    }
+
     private static ValidatableResponse payOut(String key, UUID reference, String payee, long amountCents) {
         return given().header("Idempotency-Key", key).contentType(ContentType.JSON)
                 .body(Map.of("reference", reference.toString(), "payee", payee, "amountCents", amountCents))

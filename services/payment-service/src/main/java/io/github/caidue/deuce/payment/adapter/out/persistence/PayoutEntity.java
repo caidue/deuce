@@ -31,4 +31,13 @@ class PayoutEntity {
 
     @Column(name = "paid_at", nullable = false)
     Instant paidAt;
+
+    @Column(nullable = false)
+    String status;
+
+    @Column(name = "reversed_at")
+    Instant reversedAt;
+
+    @Column(name = "reversal_reference")
+    String reversalReference;
 }

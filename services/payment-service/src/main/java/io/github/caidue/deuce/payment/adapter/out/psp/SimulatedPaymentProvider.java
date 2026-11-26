@@ -95,6 +95,32 @@ class SimulatedPaymentProvider implements PaymentProvider, ProviderControls, Fau
     }
 
     @Override
+    @Transactional(TxType.REQUIRES_NEW)
+    public String reversePayout(String idempotencyKey, String payee, long amountCents) {
+        ProviderFaults current = faults.get();
+        pause(current.delayMillis());
+        List<PspTransactionEntity> earlier = entityManager
+                .createQuery("select t from PspTransactionEntity t where t.idempotencyKey = :key", PspTransactionEntity.class)
+                .setParameter("key", idempotencyKey)
+                .getResultList();
+        if (!earlier.isEmpty()) {
+            return earlier.getFirst().reference.toString();
+        }
+        if (current.unreachablePayees().contains(payee)) {
+            throw new PayeeUnreachable(payee);
+        }
+        PspTransactionEntity transaction = new PspTransactionEntity();
+        transaction.reference = UUID.randomUUID();
+        transaction.idempotencyKey = idempotencyKey;
+        transaction.playerId = payee;
+        transaction.amountCents = amountCents;
+        transaction.status = "PAYOUT_REVERSED";
+        transaction.createdAt = clock.instant();
+        entityManager.persist(transaction);
+        return transaction.reference.toString();
+    }
+
+    @Override
     public void set(ProviderFaults newFaults) {
         faults.set(newFaults);
     }

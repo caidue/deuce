@@ -1,7 +1,7 @@
 openapi: 3.0.3
 info:
   title: payment-service
-  version: 1.2.0
+  version: 1.3.0
   description: Charges, refunds and payouts against a simulated payment provider. Consumers - saga-orchestrator (Epic), coaching-service (lessons, ADR 0018), lab. Charges and payouts are idempotent per Idempotency-Key, refunds per booking.
 servers:
   - url: http://localhost:8103
@@ -93,6 +93,34 @@ paths:
               schema:
                 type: array
                 items: {$ref: '#/components/schemas/Payout'}
+  /payout-reversals:
+    post:
+      operationId: reversePayout
+      tags: [PayoutReversals]
+      description: Takes a payout back from its payee (ADR 0021), e.g. when a lesson is cancelled. Never declined; while the provider cannot reach the payee it fails with 503 and the caller retries with the same key. Reversing twice changes nothing.
+      parameters:
+        - {name: Idempotency-Key, in: header, required: true, schema: {type: string, minLength: 1}}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/PayoutReversalRequest'}
+      responses:
+        '200':
+          description: Reversed
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Payout'}
+        '409':
+          description: Nothing was paid out to the payee for the reference (type NOT_PAID_OUT)
+          content:
+            application/problem+json:
+              schema: {$ref: '#/components/schemas/Problem'}
+        '503':
+          description: The provider cannot reach the payee right now (type PAYEE_UNREACHABLE); retry
+          content:
+            application/problem+json:
+              schema: {$ref: '#/components/schemas/Problem'}
   /psp/faults:
     get:
       operationId: getFaults
@@ -206,6 +234,12 @@ components:
         reference: {type: string, format: uuid, description: 'What the payout is for, e.g. a lesson id'}
         payee: {type: string, minLength: 1, description: 'Who is paid, e.g. coach:<id> or club'}
         amountCents: {type: integer, format: int64, minimum: 1}
+    PayoutReversalRequest:
+      type: object
+      required: [reference, payee]
+      properties:
+        reference: {type: string, format: uuid}
+        payee: {type: string, minLength: 1}
     Payout:
       type: object
       required: [id, reference, payee, amountCents, status]
@@ -214,7 +248,7 @@ components:
         reference: {type: string, format: uuid}
         payee: {type: string}
         amountCents: {type: integer, format: int64}
-        status: {type: string, description: PAID}
+        status: {type: string, description: 'PAID, or REVERSED once taken back (ADR 0021)'}
     Problem:
       type: object
       description: RFC 9457 problem details. type is a stable machine-readable code.

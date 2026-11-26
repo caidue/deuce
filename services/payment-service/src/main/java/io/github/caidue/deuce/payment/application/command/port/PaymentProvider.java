@@ -16,4 +16,7 @@ public interface PaymentProvider {
      * cannot be reached it throws {@link io.github.caidue.deuce.payment.domain.PayeeUnreachable}, and the same key may be tried again.
      */
     String payOut(String idempotencyKey, String payee, long amountCents);
+
+    /** Takes a payout back from the payee (ADR 0021). Like a payout: never declined, may throw PayeeUnreachable. */
+    String reversePayout(String idempotencyKey, String payee, long amountCents);
 }

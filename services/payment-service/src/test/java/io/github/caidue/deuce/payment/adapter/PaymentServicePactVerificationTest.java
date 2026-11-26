@@ -66,6 +66,21 @@ class PaymentServicePactVerificationTest {
                 .post("/payouts").then().statusCode(200);
     }
 
+    @State("booking 5d6e7f80-91a2-4b3c-8d4e-5f6071829304 has a captured charge for pact-learner")
+    void lessonCharged() {
+        faults(List.of(), 0);
+        ChargesApiTest.charge(java.util.UUID.fromString("5d6e7f80-91a2-4b3c-8d4e-5f6071829304"), "pact-learner",
+                "lesson-pact:5d6e7f80-91a2-4b3c-8d4e-5f6071829304").statusCode(200);
+    }
+
+    @State("lesson 4c5d6e7f-8091-4a2b-9c3d-4e5f60718293 was paid out 4500 to coach:mila")
+    void coachPaidOut() {
+        // A fresh payout key per setup: a reversal from an earlier interaction must not leave nothing to take back.
+        given().header("Idempotency-Key", "lab-pact:" + java.util.UUID.randomUUID()).contentType(ContentType.JSON)
+                .body(Map.of("reference", "4c5d6e7f-8091-4a2b-9c3d-4e5f60718293", "payee", "coach:mila", "amountCents", 4500))
+                .post("/payouts").then().statusCode(200);
+    }
+
     @State("the payment provider cannot reach coach:away")
     void cannotReachAway() {
         given().contentType(ContentType.JSON)

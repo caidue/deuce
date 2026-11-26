@@ -26,13 +26,13 @@ class SqlPayoutReadModel implements PayoutReadModel {
     public List<PayoutView> forReference(UUID reference) {
         try (Connection connection = dataSource.getConnection();
                 PreparedStatement select = connection.prepareStatement(
-                        "SELECT id, reference, payee, amount_cents FROM payout WHERE reference = ? ORDER BY paid_at, payee")) {
+                        "SELECT id, reference, payee, amount_cents, status FROM payout WHERE reference = ? ORDER BY paid_at, payee")) {
             select.setObject(1, reference);
             try (ResultSet rows = select.executeQuery()) {
                 List<PayoutView> payouts = new ArrayList<>();
                 while (rows.next()) {
                     payouts.add(new PayoutView(rows.getObject("id", UUID.class), rows.getObject("reference", UUID.class),
-                            rows.getString("payee"), rows.getLong("amount_cents"), "PAID"));
+                            rows.getString("payee"), rows.getLong("amount_cents"), rows.getString("status")));
                 }
                 return payouts;
             }
