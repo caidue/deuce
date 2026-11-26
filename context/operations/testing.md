@@ -6,7 +6,7 @@ tags: [operations, testing, testcontainers, pact, archunit]
 status: stable
 generated:
   by: claude-code/claude-opus-5-5
-  at: "2026-11-26T20:00:00Z"
+  at: "2026-11-27T00:30:00Z"
 ---
 
 # Layers
@@ -19,6 +19,7 @@ generated:
 | Outbox relay | `OutboxRelayTest` (booking) | Debezium delivers every event exactly once through restarts and crashes (ADR 0009) | Docker |
 | Contracts | `*PactTest` (consumers), `*PactVerificationTest` (providers) | Providers do what consumers rely on (status codes, problem types, message fields). Consumers: saga-orchestrator, payment-service (message), lab-service. Providers: booking, player, payment | Docker |
 | System | `system-tests` (`DoublesSagaSystemTest`, `LabRunSystemTest`) | Every saga variant keeps the invariants against the real services (ADR 0010); a lab run records the whole saga from telemetry (ADR 0011). One shared landscape | Docker, built services |
+| Load | `load/` (`DoublesBookingSimulation`, Gatling) | One saga variant at a steady rate, end to end; writes `target/load-results/<saga>.json` | The running stack |
 | Lab | `LabRunTest` (lab-service) | Runs, recordings and the SSE stream, with `FakeClub` reporting real steps through Kafka | Docker |
 
 # Commands

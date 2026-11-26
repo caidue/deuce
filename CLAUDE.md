@@ -10,6 +10,7 @@ Read first: `context/index.md` (knowledge base), `docs/PLAN.md` (phases), `docs/
 docker compose -f infra/compose/compose.yaml up -d   # infrastructure; connect-init registers the Debezium connectors
 ./mvnw verify                                         # backend (JDK 25, Docker): unit, Quarkus, Pact and system tests
 ./mvnw verify -DskipSystemTests                       # without the full-landscape saga suite (system-tests)
+./mvnw -pl load gatling:test -Dsaga=parallel -Drate=10 -Dseconds=20   # load benchmark, against the running stack
 ./mvnw -pl services/booking-service -am quarkus:dev   # one service in dev mode, against the compose stack
 cd frontend && nvm use && npm ci && npm start         # frontend on :4200 (Node 24)
 cd frontend && npx ng test --watch=false              # frontend tests (Vitest)
@@ -25,6 +26,7 @@ cd frontend && npx ng test --watch=false              # frontend tests (Vitest)
 - `system-tests`: starts the landscape once (`DeuceStack.shared()`) with Testcontainers from the built `quarkus-app` folders, runs the saga failure suite for every variant and a lab run per variant. Needs `./mvnw package` (or a full build) first.
 - Every service has an `ArchitectureTest` with `@AnalyzeClasses(locations = ModuleClasses.class)`, `BoundaryRules.service("<package>")` and `DeuceArchitectureRules`. A new service copies it.
 - `pom.xml`: Quarkus BOM and all backend versions. `services/pom.xml`: common extensions and the service isolation rule. Container image versions are pinned in `infra/compose/compose.yaml`.
+- `load`: Gatling simulation (one saga variant per run, end to end); not run by `verify`. `docs/sagas/`: one page per saga variant.
 - `frontend`: Angular 22 + Phaser 4. Phaser renders only the world (`src/app/world`), Angular renders all panels.
 - `context/`: OKF v0.3 knowledge base. `docs/adr/`: architecture decisions.
 

@@ -6,7 +6,7 @@ Deuce is a tennis and padel club booking platform, built to learn and show how d
 
 ![Phase 0 club scene](docs/images/phase0-club.png)
 
-> Status: **Phase 4** (all eight sagas). Four players book a court together and split the price; `X-Saga-Type` picks one of the eight saga variants from *Software Architecture: The Hard Parts*. One failure suite (declined payments, rejected quota, a hold that runs out while charging) runs against all eight and checks that no hold, charge or quota is left behind. The lab plays scenarios against the real services and records each saga from the steps the participants report; the UI follows it live or replays a recorded run (`frontend/public/replays`). The UI picks the variant on a saga cube and compares all eight from the lab's runs. Still to come in phase 4: load benchmarks.
+> Status: **Phase 4** (all eight sagas). Four players book a court together and split the price; `X-Saga-Type` picks one of the eight saga variants from *Software Architecture: The Hard Parts*. One failure suite (declined payments, rejected quota, a hold that runs out while charging) runs against all eight and checks that no hold, charge or quota is left behind. The lab plays scenarios against the real services and records each saga from the steps the participants report; the UI follows it live or replays a recorded run (`frontend/public/replays`). The UI picks the variant on a saga cube and compares all eight from the lab's runs. Load benchmarks (Gatling) for all eight are below.
 
 | Anthology, a payment is declined: every undo step, in the order it happened | Epic, the link to the bank is cut: the umpire waits at the fence |
 |---|---|
@@ -41,7 +41,27 @@ What the numbers show:
 
 *Horror Story under slow payments (live, headless Chromium): the club was released at +5.0 s, then the bank still charged Carla and Dan and refunded everyone. Right: the saga cube; below: the comparison view from every finished lab run.*
 
-Details per variant: [ADR 0012](docs/adr/0012-the-remaining-six-sagas.md) and [saga variants](context/architecture/saga-variants.md). Load benchmarks (Gatling) follow.
+Details per variant: [ADR 0012](docs/adr/0012-the-remaining-six-sagas.md) and [saga variants](context/architecture/saga-variants.md). 
+### Under load
+
+The Gatling simulation in `load/` books doubles at a steady rate with one variant, every booking with four fresh members and its own slot, and measures each booking from the request until its saga ended (polling the eventual variants). Same machine, compose stack, all payments go through:
+
+| Saga | 4/s for 30 s: p50 / p95 (confirmed) | 10/s for 20 s: p50 / p95 (confirmed) |
+|---|---|---|
+| Epic | 408 ms / 414 ms (120/120) | 406 ms / 410 ms (200/200) |
+| Phone Tag | 56 ms / 69 ms (120/120) | 44 ms / 59 ms (200/200) |
+| Fairy Tale | 417 ms / 425 ms (120/120) | 413 ms / 421 ms (200/200) |
+| Time Travel | 108 ms / 112 ms (120/120) | 106 ms / 108 ms (200/200) |
+| Fantasy Fiction | 2.0 s / 2.3 s (120/120) | 2.2 s / 2.5 s (200/200) |
+| Horror Story | 1.7 s / 2.1 s (120/120) | 1.8 s / 2.0 s (200/200) |
+| Parallel | 817 ms / 1.0 s (120/120) | 919 ms / 1.2 s (200/200) |
+| Anthology | 1.9 s / 2.1 s (120/120) | 1.4 s / 1.9 s (200/200) |
+
+- Every booking confirmed at both rates: on this machine the system is not saturated at 10 bookings per second, so these are the variants' own costs, not queueing. The sync variants stay in the tens or hundreds of milliseconds; every async variant pays about 2 s of relay through outbox, Debezium and Kafka.
+- Epic and Fairy Tale take about 400 ms under load against about 120 ms for a single booking: Temporal's workflow and activity round trips. The eventual variants also include the 100 ms polling interval of the simulation.
+- Load alone did not break Horror Story here (its 5 s wait was never reached). It breaks on slow participants, as the lab shows above.
+
+Run it yourself: `./mvnw -pl load gatling:test -Dsaga=parallel -Drate=10 -Dseconds=20` (`load/README.md`).
 
 ## Stack
 

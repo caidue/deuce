@@ -2,6 +2,8 @@
 
 ## 2026-11-26
 
+**Updated** frontend: saga cube, comparison view, chronological steps list.
+
 **Updated** frontend: replays show recorded network faults.
 
 **Updated** Debezium, observability, Kafka: the relay has its own spans (OpenTelemetry agent in Connect); the hand-made traceparent column is gone.
