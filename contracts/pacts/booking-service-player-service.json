@@ -1,0 +1,265 @@
+{
+  "consumer": {
+    "name": "booking-service"
+  },
+  "interactions": [
+    {
+      "description": "a chain for four members",
+      "providerStates": [
+        {
+          "name": "players pact-ana, pact-ben, pact-carla and pact-dan are members"
+        }
+      ],
+      "request": {
+        "body": {
+          "bookingId": "c1a1b2c3-0000-4000-8000-000000000001",
+          "playerIds": [
+            "pact-ana",
+            "pact-ben",
+            "pact-carla",
+            "pact-dan"
+          ],
+          "sagaType": "phone-tag",
+          "shares": [
+            {
+              "amountCents": 600,
+              "playerId": "pact-ana"
+            },
+            {
+              "amountCents": 600,
+              "playerId": "pact-ben"
+            },
+            {
+              "amountCents": 600,
+              "playerId": "pact-carla"
+            },
+            {
+              "amountCents": 600,
+              "playerId": "pact-dan"
+            }
+          ],
+          "slotEndsAt": "2030-06-03T09:00:00Z"
+        },
+        "headers": {
+          "Content-Type": "application/json"
+        },
+        "matchingRules": {
+          "body": {
+            "$.bookingId": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "regex",
+                  "regex": "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}"
+                }
+              ]
+            },
+            "$.shares[0].amountCents": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "integer"
+                }
+              ]
+            },
+            "$.shares[1].amountCents": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "integer"
+                }
+              ]
+            },
+            "$.shares[2].amountCents": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "integer"
+                }
+              ]
+            },
+            "$.shares[3].amountCents": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "integer"
+                }
+              ]
+            }
+          }
+        },
+        "method": "POST",
+        "path": "/doubles-booking-chain"
+      },
+      "response": {
+        "body": {
+          "bookingId": "c1a1b2c3-0000-4000-8000-000000000001",
+          "status": "CONFIRMED"
+        },
+        "headers": {
+          "Content-Type": "application/json; charset=UTF-8"
+        },
+        "matchingRules": {
+          "body": {
+            "$.bookingId": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "regex",
+                  "regex": "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}"
+                }
+              ]
+            }
+          },
+          "header": {
+            "Content-Type": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "regex",
+                  "regex": "application/json(;\\s?charset=[\\w\\-]+)?"
+                }
+              ]
+            }
+          }
+        },
+        "status": 200
+      }
+    },
+    {
+      "description": "a chain with a player without membership",
+      "providerStates": [
+        {
+          "name": "players pact-ana, pact-ben, pact-carla are members and pact-gus has no membership"
+        }
+      ],
+      "request": {
+        "body": {
+          "bookingId": "c1a1b2c3-0000-4000-8000-000000000002",
+          "playerIds": [
+            "pact-ana",
+            "pact-ben",
+            "pact-carla",
+            "pact-gus"
+          ],
+          "sagaType": "phone-tag",
+          "shares": [
+            {
+              "amountCents": 600,
+              "playerId": "pact-ana"
+            },
+            {
+              "amountCents": 600,
+              "playerId": "pact-ben"
+            },
+            {
+              "amountCents": 600,
+              "playerId": "pact-carla"
+            },
+            {
+              "amountCents": 600,
+              "playerId": "pact-gus"
+            }
+          ],
+          "slotEndsAt": "2030-06-03T09:00:00Z"
+        },
+        "headers": {
+          "Content-Type": "application/json"
+        },
+        "matchingRules": {
+          "body": {
+            "$.bookingId": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "regex",
+                  "regex": "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}"
+                }
+              ]
+            },
+            "$.shares[0].amountCents": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "integer"
+                }
+              ]
+            },
+            "$.shares[1].amountCents": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "integer"
+                }
+              ]
+            },
+            "$.shares[2].amountCents": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "integer"
+                }
+              ]
+            },
+            "$.shares[3].amountCents": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "integer"
+                }
+              ]
+            }
+          }
+        },
+        "method": "POST",
+        "path": "/doubles-booking-chain"
+      },
+      "response": {
+        "body": {
+          "bookingId": "c1a1b2c3-0000-4000-8000-000000000002",
+          "failureReason": "QUOTA_REJECTED",
+          "status": "FAILED"
+        },
+        "headers": {
+          "Content-Type": "application/json; charset=UTF-8"
+        },
+        "matchingRules": {
+          "body": {
+            "$.bookingId": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "regex",
+                  "regex": "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}"
+                }
+              ]
+            }
+          },
+          "header": {
+            "Content-Type": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "regex",
+                  "regex": "application/json(;\\s?charset=[\\w\\-]+)?"
+                }
+              ]
+            }
+          }
+        },
+        "status": 200
+      }
+    }
+  ],
+  "metadata": {
+    "pact-jvm": {
+      "version": "4.7.7"
+    },
+    "pactSpecification": {
+      "version": "3.0.0"
+    }
+  },
+  "provider": {
+    "name": "player-service"
+  }
+}

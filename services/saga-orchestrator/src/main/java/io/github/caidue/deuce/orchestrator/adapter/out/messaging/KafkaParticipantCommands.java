@@ -50,27 +50,40 @@ class KafkaParticipantCommands implements ParticipantCommands {
 
     @Override
     public void send(ParticipantCommand command, AsyncSagaRequest request, String reason) {
-        Instant now = clock.instant();
-        switch (command) {
-            case RESERVE_QUOTA -> send(player, "ReserveQuota.v1", request, new ReserveQuotaV1()
+        Outgoing outgoing = outgoing(command, request, reason, clock.instant());
+        MutinyEmitter<String> emitter = switch (outgoing.participant()) {
+            case "player" -> player;
+            case "payment" -> payment;
+            default -> booking;
+        };
+        send(emitter, outgoing.type(), request, outgoing.payload());
+    }
+
+    /** A command as it goes on the wire: its participant, its type ({@code eventType} header) and its contract body. */
+    record Outgoing(String participant, String type, Object payload) {}
+
+    /** The mapping from a saga's command to its contract; also replayed by the Pact provider verification. */
+    static Outgoing outgoing(ParticipantCommand command, AsyncSagaRequest request, String reason, Instant now) {
+        return switch (command) {
+            case RESERVE_QUOTA -> new Outgoing("player", "ReserveQuota.v1", new ReserveQuotaV1()
                     .withBookingId(request.bookingId()).withSagaType(request.sagaType())
                     .withPlayerIds(request.playerIds()).withSlotEndsAt(request.slotEndsAt()).withOccurredAt(now));
-            case RELEASE_QUOTA -> send(player, "ReleaseQuota.v1", request, new ReleaseQuotaV1()
+            case RELEASE_QUOTA -> new Outgoing("player", "ReleaseQuota.v1", new ReleaseQuotaV1()
                     .withBookingId(request.bookingId()).withSagaType(request.sagaType()).withOccurredAt(now));
-            case CHARGE_SHARES -> send(payment, "ChargeShares.v1", request, new ChargeSharesV1()
+            case CHARGE_SHARES -> new Outgoing("payment", "ChargeShares.v1", new ChargeSharesV1()
                     .withBookingId(request.bookingId()).withSagaType(request.sagaType())
                     .withShares(request.shares().stream()
                             .map(s -> new Share().withPlayerId(s.playerId()).withAmountCents(s.amountCents())).toList())
                     .withOccurredAt(now));
-            case REFUND_BOOKING -> send(payment, "RefundBooking.v1", request, new RefundBookingV1()
+            case REFUND_BOOKING -> new Outgoing("payment", "RefundBooking.v1", new RefundBookingV1()
                     .withBookingId(request.bookingId()).withSagaType(request.sagaType()).withReason(reason)
                     .withOccurredAt(now));
-            case CONFIRM_BOOKING -> send(booking, "ConfirmBooking.v1", request, new ConfirmBookingV1()
+            case CONFIRM_BOOKING -> new Outgoing("booking", "ConfirmBooking.v1", new ConfirmBookingV1()
                     .withBookingId(request.bookingId()).withSagaType(request.sagaType()).withOccurredAt(now));
-            case FAIL_BOOKING -> send(booking, "FailBooking.v1", request, new FailBookingV1()
+            case FAIL_BOOKING -> new Outgoing("booking", "FailBooking.v1", new FailBookingV1()
                     .withBookingId(request.bookingId()).withSagaType(request.sagaType()).withReason(reason)
                     .withOccurredAt(now));
-        }
+        };
     }
 
     private void send(MutinyEmitter<String> emitter, String type, AsyncSagaRequest request, Object command) {

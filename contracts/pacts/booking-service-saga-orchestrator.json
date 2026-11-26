@@ -1,0 +1,52 @@
+{
+  "consumer": {
+    "name": "booking-service"
+  },
+  "messages": [
+    {
+      "contents": {
+        "bookingId": "f4d4e5f6-0000-4000-8000-000000000003",
+        "occurredAt": "2026-11-26T10:00:00.123Z",
+        "sagaType": "fantasy-fiction"
+      },
+      "description": "a ConfirmBooking command",
+      "matchingRules": {
+        "body": {
+          "$.bookingId": {
+            "combine": "AND",
+            "matchers": [
+              {
+                "match": "regex",
+                "regex": "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}"
+              }
+            ]
+          },
+          "$.occurredAt": {
+            "combine": "AND",
+            "matchers": [
+              {
+                "match": "regex",
+                "regex": "\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?Z"
+              }
+            ]
+          }
+        }
+      },
+      "metaData": {
+        "contentType": "application/json",
+        "eventType": "ConfirmBooking.v1"
+      }
+    }
+  ],
+  "metadata": {
+    "pact-jvm": {
+      "version": "4.7.7"
+    },
+    "pactSpecification": {
+      "version": "3.0.0"
+    }
+  },
+  "provider": {
+    "name": "saga-orchestrator"
+  }
+}

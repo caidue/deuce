@@ -1,0 +1,203 @@
+{
+  "consumer": {
+    "name": "player-service"
+  },
+  "interactions": [
+    {
+      "description": "the payment link of a chain",
+      "providerStates": [
+        {
+          "name": "the payment provider accepts every charge"
+        }
+      ],
+      "request": {
+        "body": {
+          "bookingId": "d2b2c3d4-0000-4000-8000-000000000001",
+          "sagaType": "phone-tag",
+          "shares": [
+            {
+              "amountCents": 600,
+              "playerId": "ana"
+            },
+            {
+              "amountCents": 600,
+              "playerId": "ben"
+            }
+          ]
+        },
+        "headers": {
+          "Content-Type": "application/json"
+        },
+        "matchingRules": {
+          "body": {
+            "$.bookingId": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "regex",
+                  "regex": "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}"
+                }
+              ]
+            },
+            "$.shares[0].amountCents": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "integer"
+                }
+              ]
+            },
+            "$.shares[1].amountCents": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "integer"
+                }
+              ]
+            }
+          }
+        },
+        "method": "POST",
+        "path": "/doubles-booking-chain"
+      },
+      "response": {
+        "body": {
+          "bookingId": "d2b2c3d4-0000-4000-8000-000000000001",
+          "status": "CONFIRMED"
+        },
+        "headers": {
+          "Content-Type": "application/json; charset=UTF-8"
+        },
+        "matchingRules": {
+          "body": {
+            "$.bookingId": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "regex",
+                  "regex": "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}"
+                }
+              ]
+            }
+          },
+          "header": {
+            "Content-Type": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "regex",
+                  "regex": "application/json(;\\s?charset=[\\w\\-]+)?"
+                }
+              ]
+            }
+          }
+        },
+        "status": 200
+      }
+    },
+    {
+      "description": "the payment link of a chain with a declined share",
+      "providerStates": [
+        {
+          "name": "the payment provider declines player broke"
+        }
+      ],
+      "request": {
+        "body": {
+          "bookingId": "d2b2c3d4-0000-4000-8000-000000000002",
+          "sagaType": "phone-tag",
+          "shares": [
+            {
+              "amountCents": 600,
+              "playerId": "ana"
+            },
+            {
+              "amountCents": 600,
+              "playerId": "broke"
+            }
+          ]
+        },
+        "headers": {
+          "Content-Type": "application/json"
+        },
+        "matchingRules": {
+          "body": {
+            "$.bookingId": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "regex",
+                  "regex": "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}"
+                }
+              ]
+            },
+            "$.shares[0].amountCents": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "integer"
+                }
+              ]
+            },
+            "$.shares[1].amountCents": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "integer"
+                }
+              ]
+            }
+          }
+        },
+        "method": "POST",
+        "path": "/doubles-booking-chain"
+      },
+      "response": {
+        "body": {
+          "bookingId": "d2b2c3d4-0000-4000-8000-000000000002",
+          "failureReason": "PAYMENT_DECLINED",
+          "status": "FAILED"
+        },
+        "headers": {
+          "Content-Type": "application/json; charset=UTF-8"
+        },
+        "matchingRules": {
+          "body": {
+            "$.bookingId": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "regex",
+                  "regex": "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}"
+                }
+              ]
+            }
+          },
+          "header": {
+            "Content-Type": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "regex",
+                  "regex": "application/json(;\\s?charset=[\\w\\-]+)?"
+                }
+              ]
+            }
+          }
+        },
+        "status": 200
+      }
+    }
+  ],
+  "metadata": {
+    "pact-jvm": {
+      "version": "4.7.7"
+    },
+    "pactSpecification": {
+      "version": "3.0.0"
+    }
+  },
+  "provider": {
+    "name": "payment-service"
+  }
+}

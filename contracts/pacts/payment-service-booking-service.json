@@ -1,0 +1,85 @@
+{
+  "consumer": {
+    "name": "payment-service"
+  },
+  "interactions": [
+    {
+      "description": "the confirmation of a booking that already failed",
+      "providerStates": [
+        {
+          "name": "doubles booking 3c0d9e7b-6a5f-4b21-9c8d-7e6f5a4b3c21 failed with PAYMENT_DECLINED"
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "path": "/internal/doubles-bookings/3c0d9e7b-6a5f-4b21-9c8d-7e6f5a4b3c21/confirmation"
+      },
+      "response": {
+        "body": {
+          "type": "PAYMENT_DECLINED"
+        },
+        "headers": {
+          "Content-Type": "application/problem+json"
+        },
+        "status": 409
+      }
+    },
+    {
+      "description": "the confirmation at the end of a chain",
+      "providerStates": [
+        {
+          "name": "doubles booking e3c3d4e5-0000-4000-8000-000000000001 is held"
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "path": "/internal/doubles-bookings/e3c3d4e5-0000-4000-8000-000000000001/confirmation"
+      },
+      "response": {
+        "body": {
+          "bookingId": "e3c3d4e5-0000-4000-8000-000000000001",
+          "status": "CONFIRMED"
+        },
+        "headers": {
+          "Content-Type": "application/json; charset=UTF-8"
+        },
+        "matchingRules": {
+          "body": {
+            "$.bookingId": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "regex",
+                  "regex": "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}"
+                }
+              ]
+            }
+          },
+          "header": {
+            "Content-Type": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "regex",
+                  "regex": "application/json(;\\s?charset=[\\w\\-]+)?"
+                }
+              ]
+            }
+          }
+        },
+        "status": 200
+      }
+    }
+  ],
+  "metadata": {
+    "pact-jvm": {
+      "version": "4.7.7"
+    },
+    "pactSpecification": {
+      "version": "3.0.0"
+    }
+  },
+  "provider": {
+    "name": "booking-service"
+  }
+}

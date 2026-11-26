@@ -67,6 +67,11 @@ class BookingServicePactVerificationTest {
                 .post("/internal/doubles-bookings/%s/failure".formatted(booking)).then().statusCode(200);
     }
 
+    @State("doubles booking e3c3d4e5-0000-4000-8000-000000000001 is held")
+    void heldBooking() {
+        hold(UUID.fromString("e3c3d4e5-0000-4000-8000-000000000001"), "indoor-1", "2030-06-06T08:00:00Z");
+    }
+
     /** The participant API is idempotent per booking id, so a state can be set up again. */
     private static void hold(UUID booking, String court, String startsAt) {
         given().contentType(ContentType.JSON)
