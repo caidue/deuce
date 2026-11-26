@@ -1,6 +1,6 @@
 # Directory Update Log
 
-## 2026-11-27
+## 2026-11-26
 
 **Updated** service boundaries: Pact for every contract, message provider names (ADR 0015).
 
@@ -13,8 +13,6 @@
 **Updated** service landscape: notification-service also tells players about cancellations and rain.
 
 **Updated** service landscape: weather-service (rain, ADR 0013).
-
-## 2026-11-26
 
 **Updated** saga variants: Fairy Tale and Horror Story (ADR 0012), first measurements.
 

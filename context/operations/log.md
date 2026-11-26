@@ -1,14 +1,12 @@
 # Directory Update Log
 
-## 2026-11-27
+## 2026-11-26
 
 **Updated** testing: Pact for every contract (ADR 0015).
 
 **Updated** testing: the lab's `RUSH_HOUR` run in `LabRunSystemTest`.
 
 **Updated** testing (`RushHourSystemTest`) and ports (gateway routes, ADR 0014).
-
-## 2026-11-26
 
 **Updated** testing: Gatling load benchmark (`load/`); Pact for the call chain and the saga commands.
 

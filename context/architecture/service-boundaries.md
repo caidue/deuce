@@ -7,7 +7,7 @@ status: stable
 resource: ../../docs/adr/0008-service-boundaries-and-reuse.md
 generated:
   by: claude-code/claude-opus-5-5
-  at: "2026-11-27T11:00:00Z"
+  at: "2026-11-26T11:00:00Z"
 ---
 
 # What is shared

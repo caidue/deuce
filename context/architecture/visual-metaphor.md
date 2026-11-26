@@ -6,7 +6,7 @@ tags: [architecture, frontend, visualization]
 status: stable
 generated:
   by: claude-code/claude-opus-5-5
-  at: "2026-11-27T09:00:00Z"
+  at: "2026-11-26T09:00:00Z"
 ---
 
 # Mapping

@@ -7,7 +7,7 @@ status: stable
 resource: ../../infra/compose/compose.yaml
 generated:
   by: claude-code/claude-opus-5-5
-  at: "2026-11-27T07:00:00Z"
+  at: "2026-11-26T07:00:00Z"
 ---
 
 # Setup

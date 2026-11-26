@@ -1,7 +1,7 @@
 # 0015: Pact for every contract
 
 - Status: accepted
-- Date: 2026-11-27
+- Date: 2026-11-26
 
 ## Context
 

@@ -1,12 +1,10 @@
 # Directory Update Log
 
-## 2026-11-27
+## 2026-11-26
 
 **Updated** Redis: the gateway's Bucket4j buckets (ADR 0014) and pool sizing for a rush.
 
 **Updated** Kafka: `weather.events`.
-
-## 2026-11-26
 
 **Updated** frontend: saga cube, comparison view, chronological steps list.
 

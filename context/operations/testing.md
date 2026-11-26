@@ -6,7 +6,7 @@ tags: [operations, testing, testcontainers, pact, archunit]
 status: stable
 generated:
   by: claude-code/claude-opus-5-5
-  at: "2026-11-27T11:00:00Z"
+  at: "2026-11-26T11:00:00Z"
 ---
 
 # Layers

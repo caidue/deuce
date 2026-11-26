@@ -1,7 +1,7 @@
 # 0013: Rain cancellation and the indoor waitlist
 
 - Status: accepted
-- Date: 2026-11-27
+- Date: 2026-11-26
 
 ## Context
 

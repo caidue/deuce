@@ -6,7 +6,7 @@ tags: [domain, booking, hold, redis]
 status: stable
 generated:
   by: claude-code/claude-opus-5-5
-  at: "2026-11-27T04:00:00Z"
+  at: "2026-11-26T04:00:00Z"
 ---
 
 # States

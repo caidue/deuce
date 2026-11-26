@@ -1,7 +1,7 @@
 # 0014: Rush hour, the gateway and rate limiting
 
 - Status: accepted
-- Date: 2026-11-27
+- Date: 2026-11-26
 
 ## Context
 
@@ -29,7 +29,7 @@ Routing option 2 and rate-limiting option 2.
 - **Contention** stays where it was: the Redis hold (`SET NX PX`) decides who gets a court, before any saga starts (except Epic, see below).
 - **Capacity.** A burst grows every connection pool to its maximum, so the maximums are now explicit: each service's Postgres pool is capped at 30 (6 services with a database × 30, plus Debezium, fits `max_connections=300`), and booking-service's Redis pool has 32 connections and 512 waiting requests.
 
-**Measured (2026-11-27, `RushHourSimulation`).** 50 groups (200 players) at once through the gateway for one Sunday 10:00 slot. Each group tries the four courts twice round until a hold works.
+**Measured (2026-11-26, `RushHourSimulation`).** 50 groups (200 players) at once through the gateway for one Sunday 10:00 slot. Each group tries the four courts twice round until a hold works.
 
 - **Before the capacity fix**, the rush broke things outside the sagas. Redis' default pool (6 connections, 24 waiting) turned the burst into 500s. Postgres ran out of connections, because the pools grew to 50 each against `max_connections=100`. Phone Tag then confirmed none of its winners, and Time Travel only 1 of 4.
 - **After the fix**, all eight variants have exactly 4 winners and all 4 are confirmed, with 0 errors. 230 attempts found the court taken (409). 138 were turned back by the gateway (429), because groups that lost every court kept clicking.
