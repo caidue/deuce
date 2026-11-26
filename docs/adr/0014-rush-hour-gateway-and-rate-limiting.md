@@ -42,4 +42,4 @@ Routing option 2 and rate-limiting option 2.
 - The player id in a header can be forged until there is a login. Then the bucket key becomes the authenticated player.
 - Pool sizes are now part of the design: a new service must fit its pool into Postgres' `max_connections`.
 - Epic's orchestrator-side hold makes contention expensive. A variant that wants to survive a rush should hold before it starts the saga.
-- Still open: the gate in the pixel UI (docs/VISUAL_DESIGN.md, players turned back with a red "!"), and a lab scenario for many bookings at once (the lab follows one booking per run).
+- The lab plays it as scenario `RUSH_HOUR`: twelve groups rush one Sunday 10:00 slot through the gateway (`deuce.lab.gateway-url`). The run follows the first winner's saga like any run and adds two checks: "each court goes to one group" (with the counts of 409s and 429s) and "every winner is confirmed". Every answer of the gate goes to the live stream (`type: gate`), and the UI shows it at the club's gate: a gatekeeper, ✓, ✗ and a red ! per answer, and a running tally. Replays do not show the gate, because gate answers are not recorded.

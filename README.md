@@ -84,6 +84,8 @@ Sunday 10:00, 200 players (50 groups) want the four courts at once, through the 
 
 Run it yourself: `./mvnw -pl load gatling:test -Dsimulation=RushHourSimulation -Dsaga=epic` (needs the gateway on 8080).
 
+In the lab, scenario *Rush hour* plays twelve groups through the gateway and shows every answer at the club's gate (✓ got a court, ✗ taken, ! turned back). A live run with Anthology had 4 winners, 40 "taken" and 24 "turned back", and every invariant held.
+
 ## Stack
 
 | Area | Technology |

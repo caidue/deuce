@@ -2,6 +2,8 @@
 
 ## 2026-11-27
 
+**Updated** testing: the lab's `RUSH_HOUR` run in `LabRunSystemTest`.
+
 **Updated** testing (`RushHourSystemTest`) and ports (gateway routes, ADR 0014).
 
 ## 2026-11-26
