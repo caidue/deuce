@@ -3,6 +3,7 @@ package io.github.caidue.deuce.lab.application.command;
 import io.github.caidue.deuce.lab.application.command.port.BookingDesk;
 import io.github.caidue.deuce.lab.application.command.port.BookingDesk.Attempt;
 import io.github.caidue.deuce.lab.application.command.port.BookingDesk.Booking;
+import io.github.caidue.deuce.lab.application.command.port.ClubGate;
 import io.github.caidue.deuce.lab.application.command.port.LiveUpdates;
 import io.github.caidue.deuce.lab.application.command.port.NetworkFaults;
 import io.github.caidue.deuce.lab.application.command.port.PaymentDesk;
@@ -15,22 +16,33 @@ import io.github.caidue.deuce.lab.domain.Fault;
 import io.github.caidue.deuce.lab.domain.FaultWindow;
 import io.github.caidue.deuce.lab.domain.InvariantCheck;
 import io.github.caidue.deuce.lab.domain.Run;
+import io.github.caidue.deuce.lab.domain.Rush;
 import io.github.caidue.deuce.lab.domain.RunMetrics;
 import io.github.caidue.deuce.lab.domain.SagaStep;
 import io.github.caidue.deuce.lab.domain.ServiceStates;
 import jakarta.enterprise.context.ApplicationScoped;
 import java.nio.charset.StandardCharsets;
 import java.time.Clock;
+import java.time.DayOfWeek;
 import java.time.Duration;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.LocalTime;
 import java.time.ZoneId;
+import java.time.temporal.TemporalAdjusters;
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
+import java.util.concurrent.CopyOnWriteArrayList;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.ExecutionException;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
 import java.util.concurrent.ThreadLocalRandom;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.Supplier;
@@ -45,6 +57,9 @@ import org.jboss.logging.Logger;
  *   <li>RAIN only: make it rain on the confirmed booking and wait until booking-service moved it indoors or
  *       cancelled it (ADR 0013). Another booking, made just before on another outdoor court, is first in line for
  *       the indoor court, so the run's booking is the one that waits and is cancelled;</li>
+ *   <li>RUSH_HOUR instead books through the gateway (ADR 0014): twelve groups rush one Sunday 10:00 slot at once,
+ *       each trying the courts in turn until it gets one or gives up; the run follows the first winner's saga and
+ *       also checks that every court went to one group and every winner was confirmed;</li>
  *   <li>wait until all invariants hold (or the settle timeout passes) and measure the run from the saga steps.</li>
  * </ol>
  *
@@ -67,13 +82,14 @@ public class ExecuteNextRunUseCase {
     private final PaymentDesk payments;
     private final NetworkFaults network;
     private final Weather weather;
+    private final ClubGate gate;
     private final LiveUpdates live;
     private final RunTimings timings;
     private final Clock clock;
 
     ExecuteNextRunUseCase(RunRepository runs, SagaStepRepository steps, PlayerRegistry players, BookingDesk bookings,
-                          PaymentDesk payments, NetworkFaults network, Weather weather, LiveUpdates live,
-                          RunTimings timings, Clock clock) {
+                          PaymentDesk payments, NetworkFaults network, Weather weather, ClubGate gate,
+                          LiveUpdates live, RunTimings timings, Clock clock) {
         this.runs = runs;
         this.steps = steps;
         this.players = players;
@@ -81,6 +97,7 @@ public class ExecuteNextRunUseCase {
         this.payments = payments;
         this.network = network;
         this.weather = weather;
+        this.gate = gate;
         this.live = live;
         this.timings = timings;
         this.clock = clock;
@@ -108,7 +125,18 @@ public class ExecuteNextRunUseCase {
                 live.fault(fault, true);
             });
 
-            Booked booked = run.scenario().rains() ? bookBesideANeighbour(run, playerIds) : bookFreeSlot(run, playerIds);
+            Rush rush = null;
+            Booked booked;
+            if (run.scenario().rushGroups() > 0) {
+                Map<String, List<String>> groups = registerGroups(run, playerIds);
+                rush = rushTheClub(run, groups);
+                Rush.Attempt first = rush.firstWinner()
+                        .orElseThrow(() -> new IllegalStateException("Nobody got a court in the rush"));
+                playerIds = groups.get(first.player());
+                booked = new Booked(first.bookingId(), first.sentAt());
+            } else {
+                booked = run.scenario().rains() ? bookBesideANeighbour(run, playerIds) : bookFreeSlot(run, playerIds);
+            }
             run.start(booked.bookingId(), booked.requestedAt());
             runs.save(run);
             live.run(run, playerIds);
@@ -130,6 +158,10 @@ public class ExecuteNextRunUseCase {
             checks.add(AnswerCheck.of(sagaAnswer, sagaSteps));
             if (checks.stream().allMatch(InvariantCheck::holds)) {
                 checks = settleAgain(outcome, checks);   // late work may have changed the services' state too
+            }
+            if (rush != null) {
+                checks.add(rush.oneGroupPerCourt(COURTS));
+                checks.add(everyWinnerConfirmed(rush));
             }
             run.finish(outcome.status(), outcome.failureReason(), checks,
                     RunMetrics.of(booked.requestedAt(), finalSeen, settled, sagaSteps), clock.instant());
@@ -182,6 +214,75 @@ public class ExecuteNextRunUseCase {
             lastRejection = booked.rejection();
         }
         throw new IllegalStateException("No slot could be held: " + lastRejection);
+    }
+
+    /** RUSH_HOUR: the run's own players are the first group; the others are registered like them. */
+    private Map<String, List<String>> registerGroups(Run run, List<String> firstGroup) {
+        Map<String, List<String>> groups = new LinkedHashMap<>();
+        groups.put(firstGroup.getFirst(), firstGroup);
+        for (int g = 1; g < run.scenario().rushGroups(); g++) {
+            List<String> group = players.registerFresh(
+                    UUID.nameUUIDFromBytes(("rush-" + g + "-" + run.id()).getBytes(StandardCharsets.UTF_8)),
+                    run.scenario().memberships());
+            groups.put(group.getFirst(), group);
+        }
+        return groups;
+    }
+
+    /**
+     * Every group clicks at the same moment. A group tries the courts one after the other, twice round, until a hold
+     * works; the gateway counts each attempt against its first player, so a group that keeps losing is turned back.
+     */
+    private Rush rushTheClub(Run run, Map<String, List<String>> groups) {
+        Instant sunday = LocalDate.now(clock.withZone(CLUB)).plusWeeks(ThreadLocalRandom.current().nextInt(150, 400))
+                .with(TemporalAdjusters.nextOrSame(DayOfWeek.SUNDAY)).atTime(LocalTime.of(10, 0)).atZone(CLUB)
+                .toInstant();
+        List<Rush.Attempt> attempts = new CopyOnWriteArrayList<>();
+        CountDownLatch go = new CountDownLatch(1);
+        List<List<String>> all = List.copyOf(groups.values());
+        try (ExecutorService rush = Executors.newVirtualThreadPerTaskExecutor()) {
+            List<Future<?>> clicks = new ArrayList<>();
+            for (int g = 0; g < all.size(); g++) {
+                List<String> group = all.get(g);
+                int firstCourt = g % COURTS.size();
+                clicks.add(rush.submit(() -> {
+                    go.await();
+                    for (int attempt = 0; attempt < 2 * COURTS.size(); attempt++) {
+                        String court = COURTS.get((firstCourt + attempt) % COURTS.size());
+                        Instant sentAt = clock.instant();
+                        ClubGate.Answer answer = gate.attempt(run.sagaType(), court, sunday, group);
+                        attempts.add(new Rush.Attempt(group.getFirst(), court, answer.status(),
+                                answer.bookingId().orElse(null), sentAt, clock.instant()));
+                        live.gate(group.getFirst(), court, answer.status());
+                        if (answer.won()) {
+                            return null;
+                        }
+                    }
+                    return null;
+                }));
+            }
+            go.countDown();
+            for (Future<?> click : clicks) {
+                click.get();
+            }
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            throw new IllegalStateException("Interrupted", e);
+        } catch (ExecutionException e) {
+            throw new IllegalStateException("A group could not reach the gate: " + e.getCause().getMessage(), e);
+        }
+        return new Rush(attempts);
+    }
+
+    /** Every group that got a court ends with a confirmed booking. */
+    private InvariantCheck everyWinnerConfirmed(Rush rush) {
+        List<String> statuses = rush.winners().stream()
+                .map(w -> await("a winner's final status", timings.sagaTimeout(),
+                        () -> bookings.booking(w.bookingId()).filter(b -> !b.pending())).status())
+                .toList();
+        long confirmed = statuses.stream().filter("CONFIRMED"::equals).count();
+        return new InvariantCheck("every winner is confirmed", confirmed == statuses.size(),
+                "%d of %d winners confirmed".formatted(confirmed, statuses.size()));
     }
 
     /**

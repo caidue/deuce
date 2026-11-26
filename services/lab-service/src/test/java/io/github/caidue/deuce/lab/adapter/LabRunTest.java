@@ -50,7 +50,8 @@ class LabRunTest {
             "PAYMENT_DECLINED,  anthology, FAILED,    4",
             "NO_MEMBERSHIP,     epic,      FAILED,    1",
             "BANK_UNREACHABLE,  epic,      CONFIRMED, 0",
-            "RAIN,              anthology, CANCELLED, 6"})
+            "RAIN,              anthology, CANCELLED, 6",
+            "RUSH_HOUR,         parallel,  CONFIRMED, 0"})
     void playsTheScenarioAndRecordsTheSaga(String scenario, String sagaType, String outcome, int compensations) {
         String run = start(scenario, sagaType);
 
@@ -72,6 +73,10 @@ class LabRunTest {
                     case "CANCELLED" -> "CANCEL_BOOKING";   // rain: confirmed first, cancelled after (ADR 0013)
                     default -> "FAIL_BOOKING";
                 });
+        if (scenario.equals("RUSH_HOUR")) {
+            assertThat(recording.getList("run.invariants.name", String.class))
+                    .contains("each court goes to one group", "every winner is confirmed");
+        }
         given().get("/lab/sagas/" + recording.getString("run.bookingId") + "/steps").then()
                 .body("size()", equalTo(recording.getList("steps").size()));
     }

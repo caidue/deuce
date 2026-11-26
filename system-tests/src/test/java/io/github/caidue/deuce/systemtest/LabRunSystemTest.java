@@ -99,6 +99,23 @@ class LabRunSystemTest {
         assertThat(steps.stream().filter("REFUND_SHARE"::equals)).hasSize(4);
     }
 
+    /**
+     * Rush hour through the gateway (ADR 0014): twelve groups, four courts. The run follows the first winner's saga
+     * and checks that each court went to one group and every winner was confirmed. Whether a losing group is turned
+     * back at the gate depends on how fast its attempts come back (Epic's are slow enough for the bucket to refill).
+     */
+    @ParameterizedTest(name = "{0}")
+    @ValueSource(strings = {"epic", "anthology"})
+    void rushHourGivesEachCourtToOneGroup(String sagaType) {
+        JsonPath recording = play("RUSH_HOUR", sagaType);
+
+        assertThat(recording.getString("run.status")).as(recording.getString("run.error")).isEqualTo("FINISHED");
+        assertThat(recording.getString("run.outcome")).isEqualTo("CONFIRMED");
+        assertThat(recording.getList("run.invariants.holds", Boolean.class)).hasSize(7).containsOnly(true);
+        assertThat(recording.getString("run.invariants.find { it.name == 'each court goes to one group' }.detail"))
+                .startsWith("4 groups won [clay-1, clay-2, indoor-1, padel-1]");
+    }
+
     private JsonPath play(String scenario, String sagaType) {
         String run = given().baseUri(lab).contentType(ContentType.JSON)
                 .body(Map.of("scenario", scenario, "sagaType", sagaType))

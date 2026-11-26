@@ -14,4 +14,7 @@ public interface LiveUpdates {
 
     /** A network fault started or ended. */
     void fault(Fault fault, boolean active);
+
+    /** The gateway answered a booking attempt of the player (rush hour, ADR 0014). */
+    void gate(String playerId, String courtId, int status);
 }

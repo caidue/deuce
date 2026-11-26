@@ -2,6 +2,7 @@ package io.github.caidue.deuce.lab.adapter.out.live;
 
 import io.github.caidue.deuce.lab.application.command.port.LiveUpdates;
 import io.github.caidue.deuce.lab.application.live.FaultUpdate;
+import io.github.caidue.deuce.lab.application.live.GateUpdate;
 import io.github.caidue.deuce.lab.application.live.LiveEvent;
 import io.github.caidue.deuce.lab.application.live.RunUpdate;
 import io.github.caidue.deuce.lab.application.live.StepUpdate;
@@ -48,6 +49,11 @@ class InMemoryLiveFeed implements LiveUpdates, LiveFeed {
     public void fault(Fault fault, boolean active) {
         publish(LiveEvent.fault(new FaultUpdate(fault.link(), fault.kind().name(), fault.millis(), active),
                 clock.instant()));
+    }
+
+    @Override
+    public void gate(String playerId, String courtId, int status) {
+        publish(LiveEvent.gate(new GateUpdate(playerId, courtId, status), clock.instant()));
     }
 
     @Override

@@ -23,7 +23,10 @@ public enum Scenario {
     RAIN("After the booking is confirmed it rains on the outdoor courts. A booking made just before on another court "
             + "gets the indoor court; this one waits, is cancelled, and every player is refunded",
             List.of("MEMBER", "MEMBER", "MEMBER", "MEMBER"), Optional.empty(), 0,
-            Optional.of(new Fault(Fault.Kind.RAIN, Fault.OUTDOOR_COURTS, 60 * 60 * 1000)));
+            Optional.of(new Fault(Fault.Kind.RAIN, Fault.OUTDOOR_COURTS, 60 * 60 * 1000))),
+    RUSH_HOUR("Sunday 10:00: twelve groups want the four courts at once, through the gateway. Each court goes to one "
+            + "group; the others find it taken, and those who keep trying are turned back at the gate",
+            List.of("MEMBER", "MEMBER", "MEMBER", "MEMBER"), Optional.empty(), 0, Optional.empty());
 
     private final String description;
     private final List<String> memberships;
@@ -69,5 +72,10 @@ public enum Scenario {
 
     public boolean rains() {
         return fault.filter(f -> f.kind() == Fault.Kind.RAIN).isPresent();
+    }
+
+    /** How many groups rush the club at once (ADR 0014); 0 for a scenario with one booking. */
+    public int rushGroups() {
+        return this == RUSH_HOUR ? 12 : 0;
     }
 }

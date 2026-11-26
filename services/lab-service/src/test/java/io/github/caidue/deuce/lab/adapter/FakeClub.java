@@ -1,6 +1,7 @@
 package io.github.caidue.deuce.lab.adapter;
 
 import io.github.caidue.deuce.lab.application.command.port.BookingDesk;
+import io.github.caidue.deuce.lab.application.command.port.ClubGate;
 import io.github.caidue.deuce.lab.application.command.port.NetworkFaults;
 import io.github.caidue.deuce.lab.application.command.port.PaymentDesk;
 import io.github.caidue.deuce.lab.application.command.port.PlayerRegistry;
@@ -26,19 +27,21 @@ import org.apache.kafka.common.serialization.StringSerializer;
 import org.eclipse.microprofile.config.ConfigProvider;
 
 /**
- * Stands in for booking-, player-, payment- and weather-service: plays a doubles saga in memory and reports its steps to
+ * Stands in for booking-, player-, payment- and weather-service and the gateway: plays a doubles saga in memory and reports its steps to
  * lab.saga-steps like the real participants would, so the lab's whole path (run, telemetry, metrics, invariants)
  * is tested without the other services.
  */
 @Mock
 @ApplicationScoped
-class FakeClub implements BookingDesk, PlayerRegistry, PaymentDesk, NetworkFaults, Weather {
+class FakeClub implements BookingDesk, PlayerRegistry, PaymentDesk, NetworkFaults, Weather, ClubGate {
 
     private final Map<String, String> memberships = new ConcurrentHashMap<>();
     private final Map<UUID, Booking> bookings = new ConcurrentHashMap<>();
     private final Map<UUID, List<ServiceStates.Charge>> charges = new ConcurrentHashMap<>();
     private final Map<UUID, String> sagaTypes = new ConcurrentHashMap<>();
     private final List<UUID> bookingOrder = new CopyOnWriteArrayList<>();
+    private final Map<String, UUID> holds = new ConcurrentHashMap<>();
+    private final Map<String, java.util.concurrent.atomic.AtomicInteger> attemptsAtTheGate = new ConcurrentHashMap<>();
     private volatile List<String> declined = List.of();
     private KafkaProducer<String, String> producer;
 
@@ -142,6 +145,22 @@ class FakeClub implements BookingDesk, PlayerRegistry, PaymentDesk, NetworkFault
             }).toList());
             report(id, sagaType, "player-service", "RELEASE_QUOTA", true, false, null, null);
         }
+    }
+
+    /** The gateway (ADR 0014): five attempts per player, then 429; one hold per court and time, the rest 409. */
+    @Override
+    public Answer attempt(String sagaType, String courtId, Instant startsAt, List<String> playerIds) {
+        if (attemptsAtTheGate.computeIfAbsent(playerIds.getFirst(), p -> new java.util.concurrent.atomic.AtomicInteger())
+                .incrementAndGet() > 5) {
+            return new Answer(429, Optional.empty());
+        }
+        String slot = courtId + "@" + startsAt;
+        UUID ticket = UUID.randomUUID();
+        if (holds.putIfAbsent(slot, ticket) != null) {
+            return new Answer(409, Optional.empty());
+        }
+        UUID booking = book(sagaType, courtId, startsAt, playerIds).bookingId().orElseThrow();
+        return new Answer(202, Optional.of(booking));
     }
 
     @Override
