@@ -19,7 +19,7 @@ class JpaQuotaReservationRepository implements QuotaReservationRepository {
     @Override
     public Optional<QuotaReservation> find(UUID bookingId) {
         return Optional.ofNullable(entityManager.find(QuotaReservationEntity.class, bookingId))
-                .map(entity -> QuotaReservation.restore(entity.bookingId, entity.playerIds,
+                .map(entity -> QuotaReservation.restore(entity.bookingId, entity.playerIds, entity.slotEndsAt,
                         QuotaReservation.Status.valueOf(entity.status)));
     }
 
@@ -30,6 +30,7 @@ class JpaQuotaReservationRepository implements QuotaReservationRepository {
             entity = new QuotaReservationEntity();
             entity.bookingId = reservation.bookingId();
             entity.playerIds.addAll(reservation.playerIds());
+            entity.slotEndsAt = reservation.slotEndsAt();
             entity.status = reservation.status().name();
             entityManager.persist(entity);
         } else {

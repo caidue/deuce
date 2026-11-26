@@ -5,6 +5,7 @@ import io.github.caidue.deuce.orchestrator.application.saga.SagaRequest;
 import io.github.caidue.deuce.orchestrator.application.saga.ShareDue;
 import io.github.caidue.deuce.orchestrator.application.saga.StepResult;
 import io.temporal.activity.ActivityInterface;
+import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
 
@@ -14,7 +15,7 @@ public interface SagaStepActivities {
 
     Hold holdSlot(SagaRequest request);
 
-    StepResult reserveQuota(UUID bookingId, List<String> playerIds);
+    StepResult reserveQuota(UUID bookingId, List<String> playerIds, Instant slotEndsAt);
 
     StepResult chargeShare(UUID bookingId, ShareDue share);
 

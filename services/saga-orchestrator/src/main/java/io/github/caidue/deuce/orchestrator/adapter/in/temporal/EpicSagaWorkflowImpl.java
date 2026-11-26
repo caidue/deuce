@@ -8,6 +8,7 @@ import io.github.caidue.deuce.orchestrator.application.saga.SagaRequest;
 import io.github.caidue.deuce.orchestrator.application.saga.ShareDue;
 import io.github.caidue.deuce.orchestrator.application.saga.StepResult;
 import io.quarkiverse.temporal.TemporalActivityStub;
+import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
 
@@ -35,8 +36,8 @@ public class EpicSagaWorkflowImpl implements EpicSagaWorkflow {
         }
 
         @Override
-        public StepResult reserveQuota(UUID bookingId, List<String> playerIds) {
-            return activities.reserveQuota(bookingId, playerIds);
+        public StepResult reserveQuota(UUID bookingId, List<String> playerIds, Instant slotEndsAt) {
+            return activities.reserveQuota(bookingId, playerIds, slotEndsAt);
         }
 
         @Override

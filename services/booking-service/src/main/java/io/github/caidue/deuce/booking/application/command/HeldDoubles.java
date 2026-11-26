@@ -7,9 +7,10 @@ import java.time.Instant;
 import java.util.List;
 
 /** Result of {@link HoldDoublesUseCase}: what the orchestrator needs for the next steps. */
-public record HeldDoubles(BookingId bookingId, Instant holdExpiresAt, long priceCents, List<Share> shares) {
+public record HeldDoubles(BookingId bookingId, Instant slotEndsAt, Instant holdExpiresAt, long priceCents,
+                          List<Share> shares) {
 
     static HeldDoubles of(Booking booking) {
-        return new HeldDoubles(booking.id(), booking.holdExpiresAt(), booking.priceCents(), booking.shares());
+        return new HeldDoubles(booking.id(), booking.slot().endsAt(), booking.holdExpiresAt(), booking.priceCents(), booking.shares());
     }
 }

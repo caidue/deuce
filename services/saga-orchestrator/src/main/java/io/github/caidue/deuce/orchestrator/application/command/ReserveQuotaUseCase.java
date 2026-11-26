@@ -17,6 +17,6 @@ public class ReserveQuotaUseCase {
     }
 
     public StepResult handle(ReserveQuotaCommand command) {
-        return players.reserveQuota(command.bookingId(), command.playerIds(), SAGA_TYPE);
+        return players.reserveQuota(command.bookingId(), command.playerIds(), command.slotEndsAt(), SAGA_TYPE);
     }
 }

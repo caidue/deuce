@@ -20,6 +20,7 @@ import io.github.caidue.deuce.orchestrator.application.saga.ShareDue;
 import io.github.caidue.deuce.orchestrator.application.saga.StepResult;
 import io.quarkiverse.temporal.TemporalActivity;
 import jakarta.enterprise.context.ApplicationScoped;
+import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
 
@@ -54,8 +55,8 @@ public class SagaStepActivitiesImpl implements SagaStepActivities {
     }
 
     @Override
-    public StepResult reserveQuota(UUID bookingId, List<String> playerIds) {
-        return reserveQuota.handle(new ReserveQuotaCommand(bookingId, playerIds));
+    public StepResult reserveQuota(UUID bookingId, List<String> playerIds, Instant slotEndsAt) {
+        return reserveQuota.handle(new ReserveQuotaCommand(bookingId, playerIds, slotEndsAt));
     }
 
     @Override

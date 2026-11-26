@@ -6,6 +6,8 @@ import io.github.caidue.deuce.orchestrator.application.command.port.PlayerPartic
 import io.github.caidue.deuce.orchestrator.application.saga.StepResult;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.ws.rs.WebApplicationException;
+import java.time.Instant;
+import java.time.ZoneOffset;
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
@@ -21,9 +23,10 @@ class RestPlayerParticipant implements PlayerParticipant {
     }
 
     @Override
-    public StepResult reserveQuota(UUID bookingId, List<String> playerIds, String sagaType) {
+    public StepResult reserveQuota(UUID bookingId, List<String> playerIds, Instant slotEndsAt, String sagaType) {
         try {
-            quota.reserveQuota(new QuotaReservationRequest().bookingId(bookingId).playerIds(playerIds).sagaType(sagaType));
+            quota.reserveQuota(new QuotaReservationRequest().bookingId(bookingId).playerIds(playerIds)
+                    .slotEndsAt(slotEndsAt.atOffset(ZoneOffset.UTC)).sagaType(sagaType));
             return StepResult.ok();
         } catch (WebApplicationException e) {
             if (Problems.isBusinessAnswer(e, Set.of(409))) {

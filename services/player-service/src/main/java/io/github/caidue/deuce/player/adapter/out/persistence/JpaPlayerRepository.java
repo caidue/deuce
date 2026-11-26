@@ -6,6 +6,7 @@ import io.github.caidue.deuce.player.domain.Player;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.LockModeType;
+import java.time.Instant;
 import java.util.Collection;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -21,7 +22,7 @@ class JpaPlayerRepository implements PlayerRepository {
     }
 
     @Override
-    public Map<String, Player> lockForQuota(Collection<String> playerIds) {
+    public Map<String, Player> lockForQuota(Collection<String> playerIds, Instant now) {
         // Locked in id order, so two bookings with overlapping players cannot deadlock.
         List<PlayerEntity> locked = entityManager
                 .createQuery("select p from PlayerEntity p where p.id in :ids order by p.id", PlayerEntity.class)
@@ -32,9 +33,10 @@ class JpaPlayerRepository implements PlayerRepository {
         for (PlayerEntity player : locked) {
             long open = entityManager.createQuery("""
                             select count(r) from QuotaReservationEntity r join r.playerIds p
-                            where p = :player and r.status = 'ACTIVE'
-                            """, Long.class)
+                            where p = :player and r.status = 'ACTIVE' and r.slotEndsAt > :now
+                            """, Long.class)   // same rule as QuotaReservation.counts
                     .setParameter("player", player.id)
+                    .setParameter("now", now)
                     .getSingleResult();
             players.put(player.id, new Player(player.id, player.name, Membership.valueOf(player.membership), (int) open));
         }

@@ -41,6 +41,7 @@ public class InternalDoublesApi implements DoublesBookingsResource {
                 new CourtId(request.getCourtId()), request.getStartsAt().toInstant(),
                 request.getPlayerIds().stream().map(PlayerId::new).toList(), request.getSagaType()));
         return new DoublesHold().bookingId(held.bookingId().value())
+                .slotEndsAt(held.slotEndsAt().atOffset(java.time.ZoneOffset.UTC))
                 .holdExpiresAt(held.holdExpiresAt().atOffset(java.time.ZoneOffset.UTC))
                 .priceCents(held.priceCents())
                 .shares(held.shares().stream()

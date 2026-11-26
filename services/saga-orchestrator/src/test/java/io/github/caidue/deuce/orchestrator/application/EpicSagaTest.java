@@ -21,10 +21,12 @@ class EpicSagaTest {
     private static final SagaRequest REQUEST =
             new SagaRequest(UUID.randomUUID(), "clay-1", Instant.parse("2026-12-24T09:00:00Z"), PLAYERS);
 
+    private static final Instant SLOT_ENDS_AT = Instant.parse("2026-12-24T10:00:00Z");
+
     /** Records every step; answers can be changed per test. */
     static final class Steps implements EpicSteps {
         final List<String> calls = new ArrayList<>();
-        Hold hold = Hold.held(PLAYERS.stream().map(p -> new ShareDue(p, 600)).toList());
+        Hold hold = Hold.held(SLOT_ENDS_AT, PLAYERS.stream().map(p -> new ShareDue(p, 600)).toList());
         StepResult quota = StepResult.ok();
         String declinedPlayer;
         StepResult confirmation = StepResult.ok();
@@ -36,8 +38,8 @@ class EpicSagaTest {
         }
 
         @Override
-        public StepResult reserveQuota(UUID bookingId, List<String> playerIds) {
-            calls.add("reserve quota");
+        public StepResult reserveQuota(UUID bookingId, List<String> playerIds, Instant slotEndsAt) {
+            calls.add(slotEndsAt.equals(SLOT_ENDS_AT) ? "reserve quota" : "reserve quota until " + slotEndsAt);
             return quota;
         }
 

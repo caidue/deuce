@@ -94,9 +94,10 @@ components:
         membership: {type: string, description: 'MEMBER, GUEST or NONE'}
     QuotaReservationRequest:
       type: object
-      required: [bookingId, playerIds, sagaType]
+      required: [bookingId, playerIds, sagaType, slotEndsAt]
       properties:
         bookingId: {type: string, format: uuid}
+        slotEndsAt: {type: string, format: date-time, description: "End of the booked slot. After it the booking is played and no longer counts against the players' quota"}
         sagaType: {type: string, description: "Saga variant that asks; carried into the QuotaReserved and QuotaRejected events"}
         playerIds:
           type: array

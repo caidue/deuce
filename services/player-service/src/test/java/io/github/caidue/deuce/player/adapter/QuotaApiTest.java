@@ -1,6 +1,7 @@
 package io.github.caidue.deuce.player.adapter;
 
 import static io.restassured.RestAssured.given;
+import static org.awaitility.Awaitility.await;
 import static org.hamcrest.Matchers.contains;
 import static org.hamcrest.Matchers.equalTo;
 import static org.hamcrest.Matchers.hasItem;
@@ -8,6 +9,8 @@ import static org.hamcrest.Matchers.hasItem;
 import io.quarkus.test.junit.QuarkusTest;
 import io.restassured.http.ContentType;
 import io.restassured.response.ValidatableResponse;
+import java.time.Duration;
+import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -18,8 +21,13 @@ import org.junit.jupiter.api.Test;
 class QuotaApiTest {
 
     static ValidatableResponse reserve(UUID booking, List<String> players) {
+        return reserve(booking, players, Instant.now().plus(Duration.ofDays(1)));
+    }
+
+    static ValidatableResponse reserve(UUID booking, List<String> players, Instant slotEndsAt) {
         return given().contentType(ContentType.JSON)
-                .body(Map.of("bookingId", booking.toString(), "playerIds", players, "sagaType", "epic"))
+                .body(Map.of("bookingId", booking.toString(), "playerIds", players, "sagaType", "epic",
+                        "slotEndsAt", slotEndsAt.toString()))
                 .post("/quota-reservations").then();
     }
 
@@ -61,6 +69,17 @@ class QuotaApiTest {
             reserve(UUID.randomUUID(), List.of(member)).statusCode(200);
         }
         reserve(UUID.randomUUID(), List.of(member)).statusCode(409).body("type", equalTo("QUOTA_EXCEEDED"));
+    }
+
+    @Test
+    void aPlayedBookingFreesTheQuota() {
+        String guest = TestPlayers.register("GUEST");
+        reserve(UUID.randomUUID(), List.of(guest), Instant.now().plusSeconds(2)).statusCode(200);
+        reserve(UUID.randomUUID(), List.of(guest)).statusCode(409).body("type", equalTo("QUOTA_EXCEEDED"));
+
+        await().atMost(Duration.ofSeconds(10)).untilAsserted(() ->
+                given().get("/players").then().body("find { it.id == '%s' }.openBookings".formatted(guest), equalTo(0)));
+        reserve(UUID.randomUUID(), List.of(guest)).statusCode(200);
     }
 
     @Test

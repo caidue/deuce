@@ -32,7 +32,8 @@ public class QuotaReservationsApi implements QuotaReservationsResource {
     @Override
     public QuotaReservation reserveQuota(QuotaReservationRequest request) {
         QuotaOutcome outcome = reserveQuota.handle(
-                new ReserveQuotaCommand(request.getBookingId(), request.getPlayerIds(), request.getSagaType()));
+                new ReserveQuotaCommand(request.getBookingId(), request.getPlayerIds(),
+                        request.getSlotEndsAt().toInstant(), request.getSagaType()));
         if (!outcome.reserved()) {
             throw new QuotaRejectedException(outcome.rejection().orElseThrow());
         }

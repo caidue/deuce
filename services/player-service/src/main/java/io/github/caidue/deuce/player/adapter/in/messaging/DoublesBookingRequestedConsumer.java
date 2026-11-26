@@ -41,6 +41,7 @@ public class DoublesBookingRequestedConsumer {
             return;   // other saga variants call the REST API; duplicates are dropped
         }
         reserveQuota.handle(new ReserveQuotaCommand(event.getBookingId(),
-                event.getParticipants().stream().map(Participant::getPlayerId).toList(), event.getSagaType()));
+                event.getParticipants().stream().map(Participant::getPlayerId).toList(), event.getEndsAt(),
+                event.getSagaType()));
     }
 }

@@ -34,7 +34,7 @@ class RestBookingParticipant implements BookingParticipant {
                     .courtId(request.courtId())
                     .startsAt(request.startsAt().atOffset(ZoneOffset.UTC))
                     .playerIds(request.playerIds()));
-            return Hold.held(hold.getShares().stream()
+            return Hold.held(hold.getSlotEndsAt().toInstant(), hold.getShares().stream()
                     .map(share -> new ShareDue(share.getPlayerId(), share.getAmountCents()))
                     .toList());
         } catch (WebApplicationException e) {

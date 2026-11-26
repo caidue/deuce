@@ -8,6 +8,7 @@ import io.github.caidue.deuce.player.domain.QuotaReservation.Decision;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.transaction.Transactional;
 import java.time.Clock;
+import java.time.Instant;
 import java.util.Optional;
 
 /**
@@ -36,8 +37,9 @@ public class ReserveQuotaUseCase {
         if (existing.isPresent()) {
             return new QuotaOutcome(command.bookingId(), existing.get().playerIds(), Optional.empty());
         }
-        Decision decision = QuotaReservation.decide(command.bookingId(), command.playerIds(),
-                players.lockForQuota(command.playerIds()), command.sagaType(), clock.instant());
+        Instant now = clock.instant();
+        Decision decision = QuotaReservation.decide(command.bookingId(), command.playerIds(), command.slotEndsAt(),
+                players.lockForQuota(command.playerIds(), now), command.sagaType(), now);
         decision.reservation().ifPresent(reservations::save);
         events.publish(decision.events());
         return new QuotaOutcome(command.bookingId(), command.playerIds(), decision.rejection());

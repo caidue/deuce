@@ -9,6 +9,7 @@ import jakarta.persistence.Id;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.OrderColumn;
 import jakarta.persistence.Table;
+import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
@@ -20,6 +21,9 @@ class QuotaReservationEntity {
     @Id
     @Column(name = "booking_id")
     UUID bookingId;
+
+    @Column(name = "slot_ends_at", nullable = false)
+    Instant slotEndsAt;
 
     @Column(nullable = false)
     String status;

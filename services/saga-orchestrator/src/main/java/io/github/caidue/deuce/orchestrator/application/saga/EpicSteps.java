@@ -1,5 +1,6 @@
 package io.github.caidue.deuce.orchestrator.application.saga;
 
+import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
 
@@ -12,7 +13,7 @@ public interface EpicSteps {
 
     Hold holdSlot(SagaRequest request);
 
-    StepResult reserveQuota(UUID bookingId, List<String> playerIds);
+    StepResult reserveQuota(UUID bookingId, List<String> playerIds, Instant slotEndsAt);
 
     StepResult chargeShare(UUID bookingId, ShareDue share);
 

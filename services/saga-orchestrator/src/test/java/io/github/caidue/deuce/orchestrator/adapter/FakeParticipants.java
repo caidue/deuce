@@ -9,6 +9,7 @@ import io.github.caidue.deuce.orchestrator.application.saga.ShareDue;
 import io.github.caidue.deuce.orchestrator.application.saga.StepResult;
 import io.quarkus.test.Mock;
 import jakarta.enterprise.context.ApplicationScoped;
+import java.time.Instant;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -38,7 +39,7 @@ public class FakeParticipants implements BookingParticipant, PlayerParticipant, 
     @Override
     public Hold hold(SagaRequest request, String sagaType) {
         record(request.bookingId(), "hold " + sagaType);
-        return Hold.held(request.playerIds().stream().map(p -> new ShareDue(p, 600)).toList());
+        return Hold.held(request.startsAt().plusSeconds(3600), request.playerIds().stream().map(p -> new ShareDue(p, 600)).toList());
     }
 
     @Override
@@ -53,7 +54,7 @@ public class FakeParticipants implements BookingParticipant, PlayerParticipant, 
     }
 
     @Override
-    public StepResult reserveQuota(UUID bookingId, List<String> playerIds, String sagaType) {
+    public StepResult reserveQuota(UUID bookingId, List<String> playerIds, Instant slotEndsAt, String sagaType) {
         if (FAIL_NEXT_QUOTA_CALL.compareAndSet(true, false)) {
             record(bookingId, "reserve quota: connection refused");
             throw new IllegalStateException("player-service unreachable");

@@ -40,5 +40,5 @@ Every step and compensation is idempotent, because orchestrators retry and Kafka
 - Anthology is eventually consistent for real: booking-service reports FAILED before player-service has released the quota. The system tests wait for the invariants and log the inconsistency window; in the live trace the saga took about 5 s, mostly three Debezium hops.
 - Epic's atomic answer is bounded: under faults the client can get 504 while Temporal finishes the saga in the background.
 - Choreography spreads the saga over three services and needs state (PaymentIntent) and ordering care that the orchestrator never needed; that is the lesson Anthology is meant to show.
-- Quota is released only on failure; confirmed bookings keep it (no "booking played" step yet), so seeded players run out after three bookings.
+- A quota reservation counts until the booking fails or its slot ends, so a played booking frees the quota without a saga step. The reservation stores the slot end: booking-service returns it with the hold (Epic) and in `DoublesBookingRequested` (Anthology). Added 2026-11-26.
 - Pact needs a two-step workflow when a consumer changes its expectations: regenerate, commit, then the provider verifies.

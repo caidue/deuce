@@ -29,7 +29,7 @@ public final class EpicSaga {
             return SagaOutcome.failed(booking, hold.rejection());
         }
 
-        StepResult quota = steps.reserveQuota(booking, request.playerIds());
+        StepResult quota = steps.reserveQuota(booking, request.playerIds(), hold.slotEndsAt());
         if (!quota.succeeded()) {
             steps.failBooking(booking, "QUOTA_REJECTED");
             return SagaOutcome.failed(booking, "QUOTA_REJECTED");

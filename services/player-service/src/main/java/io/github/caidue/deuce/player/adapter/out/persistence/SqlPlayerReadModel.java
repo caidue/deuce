@@ -9,13 +9,18 @@ import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
+import java.time.Instant;
+import java.time.ZoneOffset;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 import javax.sql.DataSource;
 
-/** Read side: plain SQL into views. The membership limits mirror the Membership enum of the domain. */
+/**
+ * Read side: plain SQL into views. The membership limits mirror the Membership enum of the domain, open bookings
+ * mirror QuotaReservation.counts.
+ */
 @ApplicationScoped
 class SqlPlayerReadModel implements PlayerReadModel {
 
@@ -24,7 +29,7 @@ class SqlPlayerReadModel implements PlayerReadModel {
                    CASE p.membership WHEN 'MEMBER' THEN 3 WHEN 'GUEST' THEN 1 ELSE 0 END AS max_open,
                    (SELECT count(*) FROM quota_reservation r
                     JOIN quota_reservation_player rp ON rp.booking_id = r.booking_id
-                    WHERE rp.player_id = p.id AND r.status = 'ACTIVE') AS open
+                    WHERE rp.player_id = p.id AND r.status = 'ACTIVE' AND r.slot_ends_at > ?) AS open
             FROM player p
             ORDER BY p.id
             """;
@@ -43,16 +48,18 @@ class SqlPlayerReadModel implements PlayerReadModel {
     }
 
     @Override
-    public List<PlayerView> players() {
+    public List<PlayerView> players(Instant now) {
         try (Connection connection = dataSource.getConnection();
-                PreparedStatement statement = connection.prepareStatement(PLAYERS);
-                ResultSet rows = statement.executeQuery()) {
-            List<PlayerView> players = new ArrayList<>();
-            while (rows.next()) {
-                players.add(new PlayerView(rows.getString("id"), rows.getString("name"), rows.getString("membership"),
-                        rows.getInt("max_open"), rows.getInt("open")));
+                PreparedStatement statement = connection.prepareStatement(PLAYERS)) {
+            statement.setObject(1, now.atOffset(ZoneOffset.UTC));
+            try (ResultSet rows = statement.executeQuery()) {
+                List<PlayerView> players = new ArrayList<>();
+                while (rows.next()) {
+                    players.add(new PlayerView(rows.getString("id"), rows.getString("name"),
+                            rows.getString("membership"), rows.getInt("max_open"), rows.getInt("open")));
+                }
+                return players;
             }
-            return players;
         } catch (SQLException e) {
             throw new IllegalStateException("Read model query failed", e);
         }
