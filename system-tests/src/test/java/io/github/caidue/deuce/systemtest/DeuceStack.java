@@ -109,6 +109,11 @@ final class DeuceStack {
             "_PROD_QUARKUS_DATASOURCE_JDBC_URL", "jdbc:postgresql://postgres:5432/tournament",
             "_PROD_QUARKUS_REDIS_HOSTS", "redis://redis:6379",
             "QUARKUS_REST_CLIENT_PLAYER_SERVICE_URL", "http://player-service:8102"));
+    final GenericContainer<?> coaching = service("coaching-service", 8109, Map.of(
+            "_PROD_QUARKUS_DATASOURCE_JDBC_URL", "jdbc:postgresql://postgres:5432/coaching",
+            "_PROD_QUARKUS_TEMPORAL_CONNECTION_TARGET", "temporal:7233",
+            "QUARKUS_REST_CLIENT_BOOKING_SERVICE_URL", "http://booking-service:8101",
+            "QUARKUS_REST_CLIENT_PAYMENT_SERVICE_URL", "http://payment-service:8103"));
     final GenericContainer<?> lab = service("lab-service", 8107, Map.of(
             "_PROD_QUARKUS_DATASOURCE_JDBC_URL", "jdbc:postgresql://postgres:5432/lab",
             "QUARKUS_REST_CLIENT_BOOKING_SERVICE_URL", "http://booking-service:8101",
@@ -126,6 +131,7 @@ final class DeuceStack {
             "DEUCE_GATEWAY_BACKENDS_WEATHER_URL", "http://weather-service:8106",
             "DEUCE_GATEWAY_BACKENDS_LAB_URL", "http://lab-service:8107",
             "DEUCE_GATEWAY_BACKENDS_TOURNAMENT_URL", "http://tournament-service:8108",
+            "DEUCE_GATEWAY_BACKENDS_COACHING_URL", "http://coaching-service:8109",
             "DEUCE_GATEWAY_RATE_LIMIT_REDIS_URL", "redis://redis:6379"));
 
     private GenericContainer<?> service(String name, int port, Map<String, String> env) {
@@ -150,13 +156,13 @@ final class DeuceStack {
     void start() {
         Startables.deepStart(postgres, kafka, redis, temporal, toxiproxy).join();
         createTelemetryTopic();
-        Startables.deepStart(connect, booking, player, payment, orchestrator, weather, tournament, lab, gateway).join();
+        Startables.deepStart(connect, booking, player, payment, orchestrator, weather, tournament, coaching, lab, gateway).join();
         // The services have created their outbox tables and publications; now Debezium can stream them.
         CONNECTORS.forEach(this::registerConnector);
     }
 
     void stop() {
-        List.of(gateway, lab, tournament, weather, orchestrator, payment, player, booking, connect, toxiproxy, temporal, redis, kafka, postgres)
+        List.of(gateway, lab, coaching, tournament, weather, orchestrator, payment, player, booking, connect, toxiproxy, temporal, redis, kafka, postgres)
                 .forEach(GenericContainer::stop);
         network.close();
     }
