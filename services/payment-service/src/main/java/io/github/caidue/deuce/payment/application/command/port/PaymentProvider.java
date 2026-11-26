@@ -10,4 +10,10 @@ public interface PaymentProvider {
 
     /** Refunds a capture. Refunding twice is fine. */
     void refund(String reference);
+
+    /**
+     * Pays money out to a payee and returns the provider's reference. A payout is never declined; if the payee
+     * cannot be reached it throws {@link io.github.caidue.deuce.payment.domain.PayeeUnreachable}, and the same key may be tried again.
+     */
+    String payOut(String idempotencyKey, String payee, long amountCents);
 }

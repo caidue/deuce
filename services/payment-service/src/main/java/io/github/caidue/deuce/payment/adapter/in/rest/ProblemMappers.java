@@ -1,5 +1,6 @@
 package io.github.caidue.deuce.payment.adapter.in.rest;
 
+import io.github.caidue.deuce.payment.domain.PayeeUnreachable;
 import io.github.caidue.deuce.payment.adapter.in.rest.contract.model.Problem;
 import jakarta.ws.rs.core.Response.Status;
 import org.jboss.resteasy.reactive.RestResponse;
@@ -12,5 +13,13 @@ class ProblemMappers {
         Problem problem = new Problem().type("PAYMENT_DECLINED").title(Status.PAYMENT_REQUIRED.getReasonPhrase())
                 .status(Status.PAYMENT_REQUIRED.getStatusCode()).detail(e.getMessage());
         return RestResponse.ResponseBuilder.create(Status.PAYMENT_REQUIRED, problem).type("application/problem+json").build();
+    }
+
+    @ServerExceptionMapper
+    RestResponse<Problem> unreachable(PayeeUnreachable e) {
+        Problem problem = new Problem().type("PAYEE_UNREACHABLE").title(Status.SERVICE_UNAVAILABLE.getReasonPhrase())
+                .status(Status.SERVICE_UNAVAILABLE.getStatusCode()).detail(e.getMessage());
+        return RestResponse.ResponseBuilder.create(Status.SERVICE_UNAVAILABLE, problem).type("application/problem+json")
+                .build();
     }
 }

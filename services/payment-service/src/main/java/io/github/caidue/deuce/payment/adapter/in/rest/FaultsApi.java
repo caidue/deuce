@@ -24,12 +24,14 @@ public class FaultsApi implements FaultsResource {
     @Override
     public Faults getFaults() {
         FaultsView view = getFaults.handle(new GetProviderFaultsQuery());
-        return new Faults().declinedPlayers(new ArrayList<>(view.declinedPlayers())).delayMillis((int) view.delayMillis());
+        return new Faults().declinedPlayers(new ArrayList<>(view.declinedPlayers())).delayMillis((int) view.delayMillis())
+                .unreachablePayees(new ArrayList<>(view.unreachablePayees()));
     }
 
     @Override
     public Response setFaults(Faults faults) {
-        setFaults.handle(new SetProviderFaultsCommand(Set.copyOf(faults.getDeclinedPlayers()), faults.getDelayMillis()));
+        setFaults.handle(new SetProviderFaultsCommand(Set.copyOf(faults.getDeclinedPlayers()), faults.getDelayMillis(),
+                faults.getUnreachablePayees() == null ? Set.of() : Set.copyOf(faults.getUnreachablePayees())));
         return Response.noContent().build();
     }
 }

@@ -1,8 +1,8 @@
 openapi: 3.0.3
 info:
   title: payment-service
-  version: 1.1.0
-  description: Charges and refunds against a simulated payment provider. Consumers - saga-orchestrator (Epic), lab. Charges are idempotent per Idempotency-Key, refunds per booking.
+  version: 1.2.0
+  description: Charges, refunds and payouts against a simulated payment provider. Consumers - saga-orchestrator (Epic), coaching-service (lessons, ADR 0018), lab. Charges and payouts are idempotent per Idempotency-Key, refunds per booking.
 servers:
   - url: http://localhost:8103
 paths:
@@ -57,6 +57,42 @@ paths:
           content:
             application/json:
               schema: {$ref: '#/components/schemas/Refund'}
+  /payouts:
+    post:
+      operationId: payOut
+      tags: [Payouts]
+      description: Pays money the club collected out to a payee (ADR 0018), e.g. a coach's share of a lesson. A payout cannot be declined; if the provider cannot reach the payee the call fails with 503 and the caller retries with the same key until it is paid.
+      parameters:
+        - {name: Idempotency-Key, in: header, required: true, schema: {type: string, minLength: 1}, description: 'Same key, same payout: a retried payout is never paid twice'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/PayoutRequest'}
+      responses:
+        '200':
+          description: Paid
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Payout'}
+        '503':
+          description: The provider cannot reach the payee right now (type PAYEE_UNREACHABLE); retry
+          content:
+            application/problem+json:
+              schema: {$ref: '#/components/schemas/Problem'}
+    get:
+      operationId: listPayouts
+      tags: [Payouts]
+      parameters:
+        - {name: reference, in: query, required: true, schema: {type: string, format: uuid}}
+      responses:
+        '200':
+          description: Payouts made for the reference, e.g. a lesson
+          content:
+            application/json:
+              schema:
+                type: array
+                items: {$ref: '#/components/schemas/Payout'}
   /psp/faults:
     get:
       operationId: getFaults
@@ -159,6 +195,26 @@ components:
           description: The provider declines every charge for these players
           items: {type: string}
         delayMillis: {type: integer, minimum: 0, description: Added to every provider call}
+        unreachablePayees:
+          type: array
+          description: The provider fails every payout to these payees (503) until they are removed. Absent means none
+          items: {type: string}
+    PayoutRequest:
+      type: object
+      required: [reference, payee, amountCents]
+      properties:
+        reference: {type: string, format: uuid, description: 'What the payout is for, e.g. a lesson id'}
+        payee: {type: string, minLength: 1, description: 'Who is paid, e.g. coach:<id> or club'}
+        amountCents: {type: integer, format: int64, minimum: 1}
+    Payout:
+      type: object
+      required: [id, reference, payee, amountCents, status]
+      properties:
+        id: {type: string, format: uuid}
+        reference: {type: string, format: uuid}
+        payee: {type: string}
+        amountCents: {type: integer, format: int64}
+        status: {type: string, description: PAID}
     Problem:
       type: object
       description: RFC 9457 problem details. type is a stable machine-readable code.

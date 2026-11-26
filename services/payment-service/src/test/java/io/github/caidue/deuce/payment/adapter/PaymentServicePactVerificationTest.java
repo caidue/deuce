@@ -1,6 +1,7 @@
 package io.github.caidue.deuce.payment.adapter;
 
 import static io.github.caidue.deuce.payment.adapter.ChargesApiTest.faults;
+import static io.restassured.RestAssured.given;
 
 import au.com.dius.pact.provider.junit5.HttpTestTarget;
 import au.com.dius.pact.provider.junit5.PactVerificationContext;
@@ -10,7 +11,9 @@ import au.com.dius.pact.provider.junitsupport.State;
 import au.com.dius.pact.provider.junitsupport.loader.PactFolder;
 import io.quarkus.test.junit.QuarkusTest;
 import io.restassured.RestAssured;
+import io.restassured.http.ContentType;
 import java.util.List;
+import java.util.Map;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.TestTemplate;
@@ -52,6 +55,13 @@ class PaymentServicePactVerificationTest {
         faults(List.of(), 0);
         ChargesApiTest.charge(java.util.UUID.fromString("9e8d7c6b-5a49-4382-9172-6e5d4c3b2a10"), "ana",
                 "9e8d7c6b-5a49-4382-9172-6e5d4c3b2a10:ana").statusCode(200);
+    }
+
+    @State("the payment provider cannot reach coach:away")
+    void cannotReachAway() {
+        given().contentType(ContentType.JSON)
+                .body(Map.of("declinedPlayers", List.of(), "delayMillis", 0, "unreachablePayees", List.of("coach:away")))
+                .put("/psp/faults").then().statusCode(204);
     }
 
     @State("the payment provider declines player broke")

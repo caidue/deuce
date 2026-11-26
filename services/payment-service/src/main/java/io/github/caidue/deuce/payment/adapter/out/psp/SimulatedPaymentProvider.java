@@ -1,5 +1,6 @@
 package io.github.caidue.deuce.payment.adapter.out.psp;
 
+import io.github.caidue.deuce.payment.domain.PayeeUnreachable;
 import io.github.caidue.deuce.payment.application.command.port.PaymentProvider;
 import io.github.caidue.deuce.payment.application.command.port.ProviderControls;
 import io.github.caidue.deuce.payment.application.command.port.ProviderFaults;
@@ -68,6 +69,32 @@ class SimulatedPaymentProvider implements PaymentProvider, ProviderControls, Fau
     }
 
     @Override
+    @Transactional(TxType.REQUIRES_NEW)
+    public String payOut(String idempotencyKey, String payee, long amountCents) {
+        ProviderFaults current = faults.get();
+        pause(current.delayMillis());
+        List<PspTransactionEntity> earlier = entityManager
+                .createQuery("select t from PspTransactionEntity t where t.idempotencyKey = :key", PspTransactionEntity.class)
+                .setParameter("key", idempotencyKey)
+                .getResultList();
+        if (!earlier.isEmpty()) {
+            return earlier.getFirst().reference.toString();
+        }
+        if (current.unreachablePayees().contains(payee)) {
+            throw new PayeeUnreachable(payee);
+        }
+        PspTransactionEntity transaction = new PspTransactionEntity();
+        transaction.reference = UUID.randomUUID();
+        transaction.idempotencyKey = idempotencyKey;
+        transaction.playerId = payee;
+        transaction.amountCents = amountCents;
+        transaction.status = "PAID_OUT";
+        transaction.createdAt = clock.instant();
+        entityManager.persist(transaction);
+        return transaction.reference.toString();
+    }
+
+    @Override
     public void set(ProviderFaults newFaults) {
         faults.set(newFaults);
     }
@@ -75,7 +102,7 @@ class SimulatedPaymentProvider implements PaymentProvider, ProviderControls, Fau
     @Override
     public FaultsView current() {
         ProviderFaults current = faults.get();
-        return new FaultsView(current.declinedPlayers(), current.delayMillis());
+        return new FaultsView(current.declinedPlayers(), current.delayMillis(), current.unreachablePayees());
     }
 
     private static void pause(long millis) {

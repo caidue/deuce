@@ -4,7 +4,7 @@ import io.github.caidue.deuce.payment.application.command.port.ProviderControls;
 import io.github.caidue.deuce.payment.application.command.port.ProviderFaults;
 import jakarta.enterprise.context.ApplicationScoped;
 
-/** Lab control: make the simulated provider decline players or answer slowly. */
+/** Lab control: make the simulated provider decline players, answer slowly, or fail payouts to some payees. */
 @ApplicationScoped
 public class SetProviderFaultsUseCase {
 
@@ -15,6 +15,6 @@ public class SetProviderFaultsUseCase {
     }
 
     public void handle(SetProviderFaultsCommand command) {
-        controls.set(new ProviderFaults(command.declinedPlayers(), command.delayMillis()));
+        controls.set(new ProviderFaults(command.declinedPlayers(), command.delayMillis(), command.unreachablePayees()));
     }
 }
