@@ -147,6 +147,8 @@
                                 <sourcePath>${project.basedir}/../../contracts/events/player/quota-rejected.v1.json</sourcePath>
                                 <sourcePath>${project.basedir}/../../contracts/events/payment/payments-completed.v1.json</sourcePath>
                                 <sourcePath>${project.basedir}/../../contracts/events/payment/payments-failed.v1.json</sourcePath>
+                                <sourcePath>${project.basedir}/../../contracts/commands/booking/confirm-booking.v1.json</sourcePath>
+                                <sourcePath>${project.basedir}/../../contracts/commands/booking/fail-booking.v1.json</sourcePath>
                             </sourcePaths>
                             <targetPackage>io.github.caidue.deuce.booking.adapter.in.messaging.contract</targetPackage>
                             <outputDirectory>${project.build.directory}/generated-sources/jsonschema2pojo-in</outputDirectory>

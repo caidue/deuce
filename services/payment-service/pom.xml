@@ -121,6 +121,8 @@
                                 <sourcePath>${project.basedir}/../../contracts/events/booking/doubles-booking-requested.v1.json</sourcePath>
                                 <sourcePath>${project.basedir}/../../contracts/events/booking/doubles-booking-failed.v1.json</sourcePath>
                                 <sourcePath>${project.basedir}/../../contracts/events/player/quota-reserved.v1.json</sourcePath>
+                                <sourcePath>${project.basedir}/../../contracts/commands/payment/charge-shares.v1.json</sourcePath>
+                                <sourcePath>${project.basedir}/../../contracts/commands/payment/refund-booking.v1.json</sourcePath>
                             </sourcePaths>
                             <targetPackage>io.github.caidue.deuce.payment.adapter.in.messaging.contract</targetPackage>
                             <outputDirectory>${project.build.directory}/generated-sources/jsonschema2pojo-in</outputDirectory>
