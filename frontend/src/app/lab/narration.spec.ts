@@ -86,4 +86,11 @@ describe('narration', () => {
     );
     expect(stepLabel({ ...cancel, step: 'REVERSE_PAYOUT', playerId: 'club' })).toBe('TAKE BACK CLUB');
   });
+
+  it('tells a late cancellation, where the club keeps its court fee', () => {
+    const late = { ...base, sagaType: 'lesson', service: 'coaching-service', rejected: false, step: 'CANCEL_LESSON' as const };
+    expect(narrate({ ...late, reason: 'LATE_CANCELLATION', amountCents: 4500 })).toBe(
+      'Carla cancels late: the club keeps its court fee. PIVOT of the cancellation: the rest goes back.',
+    );
+  });
 });

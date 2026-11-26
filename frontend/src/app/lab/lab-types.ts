@@ -41,6 +41,7 @@ export const SCENARIOS = [
   { id: 'LESSON_COACH_UNREACHABLE', label: 'Lesson: coach unreachable', kind: 'lesson' },
   { id: 'LESSON_DECLINED', label: 'Lesson: card declined', kind: 'lesson' },
   { id: 'LESSON_CANCELLED', label: 'Lesson: cancelled in time', kind: 'lesson' },
+  { id: 'LESSON_CANCELLED_LATE', label: 'Lesson: cancelled late (fee)', kind: 'lesson' },
   { id: 'TOURNAMENT_ENTRIES', label: 'Cup: 16 enter a draw of 8', kind: 'tournament' },
 ] as const;
 export type Scenario = (typeof SCENARIOS)[number]['id'];

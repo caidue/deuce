@@ -54,7 +54,9 @@ function narrateLesson(step: SagaStep): string {
     case 'RELEASE_COACH':
       return `UNDO: the coach's hour is free again${why}.`;
     case 'CANCEL_LESSON':
-      return `${who} cancels in time. PIVOT of the cancellation: from here, all money goes back.`;
+      return step.reason === 'LATE_CANCELLATION'
+        ? `${who} cancels late: the club keeps its court fee. PIVOT of the cancellation: the rest goes back.`
+        : `${who} cancels in time. PIVOT of the cancellation: from here, all money goes back.`;
     case 'REFUND_LESSON':
       return `UNDO: the bank refunds ${who}${euros(step.amountCents)} at once.`;
     case 'REVERSE_PAYOUT':
