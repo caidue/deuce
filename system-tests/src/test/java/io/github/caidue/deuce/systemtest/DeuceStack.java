@@ -46,7 +46,8 @@ final class DeuceStack {
             .withEnv(Map.of("BOOTSTRAP_SERVERS", "kafka:19092", "GROUP_ID", "deuce-connect",
                     "CONFIG_STORAGE_TOPIC", "connect_configs", "OFFSET_STORAGE_TOPIC", "connect_offsets",
                     "STATUS_STORAGE_TOPIC", "connect_statuses", "CONNECT_CONFIG_STORAGE_REPLICATION_FACTOR", "1",
-                    "CONNECT_OFFSET_STORAGE_REPLICATION_FACTOR", "1", "CONNECT_STATUS_STORAGE_REPLICATION_FACTOR", "1"))
+                    "CONNECT_OFFSET_STORAGE_REPLICATION_FACTOR", "1", "CONNECT_STATUS_STORAGE_REPLICATION_FACTOR", "1",
+                    "CONNECT_EXACTLY_ONCE_SOURCE_SUPPORT", "enabled"))
             .withExposedPorts(8083)
             .waitingFor(Wait.forHttp("/").forStatusCode(200));
 
@@ -59,9 +60,13 @@ final class DeuceStack {
             .withExposedPorts(7233)
             .waitingFor(Wait.forListeningPort());
 
+    /** Short holds, so a test can let one run out while the saga is still charging (5 minutes in the services). */
+    static final Duration HOLD_TTL = Duration.ofSeconds(12);
+
     final GenericContainer<?> booking = service("booking-service", 8101, Map.of(
             "_PROD_QUARKUS_DATASOURCE_JDBC_URL", "jdbc:postgresql://postgres:5432/booking",
             "_PROD_QUARKUS_REDIS_HOSTS", "redis://redis:6379",
+            "DEUCE_BOOKING_HOLD_TTL", HOLD_TTL.toString(),
             "QUARKUS_REST_CLIENT_SAGA_ORCHESTRATOR_URL", "http://saga-orchestrator:8104"));
     final GenericContainer<?> player = service("player-service", 8102, Map.of(
             "_PROD_QUARKUS_DATASOURCE_JDBC_URL", "jdbc:postgresql://postgres:5432/player"));

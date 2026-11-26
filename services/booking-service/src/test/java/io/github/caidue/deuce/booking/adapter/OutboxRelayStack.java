@@ -40,7 +40,8 @@ public class OutboxRelayStack implements QuarkusTestResourceLifecycleManager {
                     "STATUS_STORAGE_TOPIC", "connect_statuses",
                     "CONNECT_CONFIG_STORAGE_REPLICATION_FACTOR", "1",
                     "CONNECT_OFFSET_STORAGE_REPLICATION_FACTOR", "1",
-                    "CONNECT_STATUS_STORAGE_REPLICATION_FACTOR", "1"))
+                    "CONNECT_STATUS_STORAGE_REPLICATION_FACTOR", "1",
+                    "CONNECT_EXACTLY_ONCE_SOURCE_SUPPORT", "enabled"))
             .withExposedPorts(8083)
             .waitingFor(Wait.forHttp("/").forStatusCode(200));
 

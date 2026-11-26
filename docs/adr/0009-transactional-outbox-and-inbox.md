@@ -31,6 +31,8 @@ Option 3, with an inbox on the consumer side.
 
 **Delivery guarantees, measured** (`OutboxRelayTest`): every event reaches Kafka, also when Kafka Connect is down while bookings are made. After a clean restart each event arrives exactly once. After a crash (`docker kill`) events since Connect's last offset commit arrive again with the same `id`, which the inbox drops. Exactly-once processing = at-least-once delivery + idempotent consumer.
 
+**Update 2026-11-26: exactly-once source.** Kafka Connect runs with `exactly.once.source.support=enabled` (KIP-618), every connector with `exactly.once.support=required`, and consumers read with `isolation.level=read_committed`. Connect then writes the records and its source offsets in one Kafka transaction. Measured with the same test: without it, the two bookings made around the crash arrived twice; with it, every event arrived once, also after the crash, and the test now asserts that. The inbox stays: it covers redeliveries on the consumer side (crash between the database commit and the offset commit), and Debezium documents that edge cases of the Kafka implementation may remain. This is not option 4: the producing service still writes no Kafka transaction itself.
+
 ## Consequences
 
 - No dual writes: an event exists if and only if its transaction committed.

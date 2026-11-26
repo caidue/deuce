@@ -36,8 +36,10 @@ import org.testcontainers.DockerClientFactory;
 
 /**
  * Phase 1 "done when": every booking event reaches Kafka through the outbox and Debezium, also when Debezium
- * restarts or crashes. A clean restart delivers each event exactly once. A crash loses nothing but may
- * deliver events again (Kafka Connect commits offsets periodically); the consumers' inbox absorbs that.
+ * restarts or crashes. Connect runs with exactly-once source support (KIP-618): it writes the records and its
+ * source offsets in one Kafka transaction, so even a crash delivers each event once to a {@code read_committed}
+ * consumer. Without it, a crash redelivered the events since the last offset commit (measured 2026-11-26: the
+ * two bookings around the crash arrived twice). The consumers' inbox stays, for redeliveries on their side.
  */
 @QuarkusTest
 @WithTestResource(OutboxRelayStack.class)
@@ -75,7 +77,8 @@ class OutboxRelayTest {
         consumer = new KafkaConsumer<>(Map.of(
                 ConsumerConfig.BOOTSTRAP_SERVERS_CONFIG, kafkaBootstrap,
                 ConsumerConfig.GROUP_ID_CONFIG, "outbox-relay-test-" + UUID.randomUUID(),
-                ConsumerConfig.AUTO_OFFSET_RESET_CONFIG, "earliest"),
+                ConsumerConfig.AUTO_OFFSET_RESET_CONFIG, "earliest",
+                ConsumerConfig.ISOLATION_LEVEL_CONFIG, "read_committed"),
                 new StringDeserializer(), new StringDeserializer());
         consumer.subscribe(List.of("booking.events"));
     }
@@ -101,7 +104,7 @@ class OutboxRelayTest {
         assertThat(deliveries(beforeRestart, whileStopped)).as("exactly once after a clean restart")
                 .containsEntry(beforeRestart, 1L).containsEntry(whileStopped, 1L);
 
-        // Crash: no shutdown hook, offsets since the last periodic commit are lost, so events may come again.
+        // Crash: no shutdown hook. The open transaction is aborted; committed records and offsets match.
         String beforeCrash = hold("clay-1", TestSlots.at(day, 11), "carla");
         awaitDeliveredAtLeastOnce(beforeCrash);
         docker.killContainerCmd(connectContainer).exec();
@@ -111,7 +114,7 @@ class OutboxRelayTest {
 
         Map<String, Long> deliveries = deliveries(beforeRestart, whileStopped, beforeCrash, whileCrashed);
         LOG.infof("Deliveries per booking after a clean restart and a crash: %s", deliveries);
-        assertThat(deliveries).as("no event is lost").allSatisfy((booking, count) -> assertThat(count).isPositive());
+        assertThat(deliveries).as("exactly once, also after a crash").allSatisfy((booking, count) -> assertThat(count).isOne());
         assertThat(received).as("a redelivered event keeps its id, so the consumer's inbox can drop it")
                 .allSatisfy(record -> assertThat(header(record, "id")).isNotBlank())
                 .allSatisfy(record -> assertThat(header(record, "eventType")).isEqualTo("BookingHeld.v1"));

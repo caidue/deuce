@@ -78,6 +78,8 @@ services:
       CONNECT_CONFIG_STORAGE_REPLICATION_FACTOR: 1
       CONNECT_OFFSET_STORAGE_REPLICATION_FACTOR: 1
       CONNECT_STATUS_STORAGE_REPLICATION_FACTOR: 1
+      # Records and source offsets in one Kafka transaction (KIP-618); the connectors require it (ADR 0009).
+      CONNECT_EXACTLY_ONCE_SOURCE_SUPPORT: enabled
     depends_on:
       kafka:
         condition: service_healthy

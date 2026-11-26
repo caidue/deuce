@@ -256,7 +256,7 @@ Each phase ends with something working, an updated README and at least one ADR.
 - `libs/inbox`; `notification-service` consumes idempotently through it
 - Tracing visible end to end in Grafana (request → outbox → Kafka → consumer, via the `traceparent` header)
 - **Done when:** every booking event reaches Kafka through Debezium restarts and crashes, exactly once after a clean restart, and is processed exactly once by the consumer (Testcontainers tests `OutboxRelayTest`, `BookingEventsConsumerTest`).
-- **Status:** done. Open: a Debezium span in the trace (OpenTelemetry agent in the Connect image).
+- **Status:** done. Since 2026-11-26 Kafka Connect runs with exactly-once source support, so a crash no longer redelivers. Open: a Debezium span in the trace (OpenTelemetry agent in the Connect image).
 
 ### Phase 2: First two sagas (opposite corners)
 - `player-service`, `payment-service` (simulated PSP with fault flags)

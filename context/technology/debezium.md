@@ -7,7 +7,7 @@ status: stable
 resource: http://localhost:8083
 generated:
   by: claude-code/claude-opus-5-5
-  at: "2026-11-26T00:30:00Z"
+  at: "2026-11-26T12:00:00Z"
 ---
 
 # Why
@@ -19,6 +19,8 @@ The transactional outbox pattern: a service writes its business change and an ou
 Kafka Connect with Debezium 3.7 at `http://localhost:8083`. One Postgres connector per service with an outbox, defined in `infra/compose/debezium/<service>-outbox.json` (`booking-outbox`, `player-outbox`, `payment-outbox`). The `connect-init` compose service registers them and restarts them until each service has created its outbox table and publication; `infra/compose/debezium/register-connectors.sh` does the same from the host (`CONNECT_URL=http://localhost:8083`).
 
 Connector settings that matter: `pgoutput`, publication `booking_outbox` over `outbox_event` only (created by Flyway, `publication.autocreate.mode=disabled`), replication slot `booking_outbox`, `snapshot.mode=no_data`, string converters, `extended.headers.enabled=false`, Outbox Event Router (topic `${routedByValue}.events`, key `aggregateid`, headers `eventType` and `traceparent` from extra columns). The connector creates its topic with 3 partitions. Login `debezium`: `REPLICATION`, may read `outbox_event` and nothing else.
+
+Exactly-once source (KIP-618): the worker sets `CONNECT_EXACTLY_ONCE_SOURCE_SUPPORT=enabled`, each connector `exactly.once.support=required`, consumers `isolation.level=read_committed`. A multi-worker cluster must enable it in two rolling steps (`preparing`, then `enabled`); here there is one worker.
 
 Guarantees and the restart/crash test: [outbox and inbox](../architecture/outbox-and-inbox.md), ADR 0009.
 
