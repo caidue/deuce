@@ -113,11 +113,13 @@ public record Notification(UUID id, String playerId, UUID bookingId, UUID tourna
         return new Notification(UUID.randomUUID(), playerId, null, null, lessonId, Kind.LESSON_FAILED, text, now);
     }
 
-    /** The player cancelled a lesson in time (ADR 0021): the money comes back. */
+    /** The player cancelled a lesson (ADR 0021): the money comes back, less the court fee if late (ADR 0022). */
     public static Notification lessonCancelled(String playerId, UUID lessonId, String coachName, Instant startsAt,
-                                               long refundCents, Instant now) {
-        String text = "Your lesson with %s on %s is cancelled. %s will be refunded.".formatted(coachName,
-                DAY_AND_TIME.format(startsAt.atZone(CLUB_TIME)), euros(refundCents));
+                                               long refundCents, long feeCents, Instant now) {
+        String fee = feeCents > 0
+                ? " Cancelled within 24 hours, so the club keeps its court fee of %s.".formatted(euros(feeCents)) : "";
+        String text = "Your lesson with %s on %s is cancelled. %s will be refunded.%s".formatted(coachName,
+                DAY_AND_TIME.format(startsAt.atZone(CLUB_TIME)), euros(refundCents), fee);
         return new Notification(UUID.randomUUID(), playerId, null, null, lessonId, Kind.LESSON_CANCELLED, text, now);
     }
 

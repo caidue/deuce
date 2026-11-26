@@ -37,6 +37,6 @@ public class LessonCancelledConsumer {
         }
         LessonCancelledV1 event = json.readValue(record.value(), LessonCancelledV1.class);
         useCase.handle(new NotifyLessonCancelledCommand(event.getLessonId(), event.getPlayerId(), event.getCoachName(),
-                event.getStartsAt(), event.getRefundCents()));
+                event.getStartsAt(), event.getRefundCents(), event.getFeeCents() == null ? 0 : event.getFeeCents()));
     }
 }

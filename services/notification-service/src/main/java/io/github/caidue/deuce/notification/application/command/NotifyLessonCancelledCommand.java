@@ -4,4 +4,4 @@ import java.time.Instant;
 import java.util.UUID;
 
 public record NotifyLessonCancelledCommand(UUID lessonId, String playerId, String coachName, Instant startsAt,
-                                           long refundCents) {}
+                                           long refundCents, long feeCents) {}

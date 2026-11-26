@@ -24,7 +24,7 @@ public class NotifyLessonCancelledUseCase {
     @Transactional
     public void handle(NotifyLessonCancelledCommand command) {
         Notification notification = Notification.lessonCancelled(command.playerId(), command.lessonId(),
-                command.coachName(), command.startsAt(), command.refundCents(), clock.instant());
+                command.coachName(), command.startsAt(), command.refundCents(), command.feeCents(), clock.instant());
         notifications.add(notification);
         messenger.send(notification);
     }
