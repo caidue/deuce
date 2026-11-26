@@ -6,7 +6,11 @@ public final class LessonRefused extends RuntimeException {
     public enum Reason {
         COACH_NOT_FOUND,
         COACH_BOOKED,
-        LESSON_NOT_FOUND
+        LESSON_NOT_FOUND,
+        /** Only a settled lesson can be cancelled: its money is where it belongs, so it can go back (ADR 0021). */
+        LESSON_NOT_SETTLED,
+        /** Cancellations close 24 hours before the lesson. */
+        CANCELLATION_TOO_LATE
     }
 
     private final Reason reason;

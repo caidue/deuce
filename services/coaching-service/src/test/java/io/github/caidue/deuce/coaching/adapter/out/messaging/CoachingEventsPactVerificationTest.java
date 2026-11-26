@@ -61,6 +61,13 @@ class CoachingEventsPactVerificationTest {
         return message(new LessonEvent.Failed(lesson, MILA, Instant.now()));
     }
 
+    @PactVerifyProvider("a LessonCancelled event")
+    MessageAndMetadata lessonCancelled() {
+        Lesson lesson = Lesson.restore(UUID.randomUUID(), "mila", "pact-cancelling", "indoor-1", STARTS, 6000, 1500,
+                LessonStatus.CANCELLED, UUID.randomUUID(), null);
+        return message(new LessonEvent.Cancelled(lesson, MILA, Instant.now()));
+    }
+
     private MessageAndMetadata message(LessonEvent event) {
         CoachingOutboxEvent row = publisher.toOutboxEvent(event);
         return new MessageAndMetadata(row.getPayload().toString().getBytes(StandardCharsets.UTF_8),

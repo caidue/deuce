@@ -26,4 +26,12 @@ public interface LessonActivities {
     void cancelCourt(UUID lessonId, UUID bookingId, String reason);
 
     void failLesson(UUID lessonId, String reason);
+
+    // The cancellation saga (ADR 0021)
+
+    void refundPlayer(UUID lessonId, UUID bookingId);
+
+    void reversePayout(UUID lessonId, PayoutDue payout);
+
+    void closeLesson(UUID lessonId);
 }

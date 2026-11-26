@@ -93,4 +93,19 @@ public class FakeParticipants implements CourtDesk, PaymentDesk {
             record(lessonId.toString(), "pay " + payee + " " + amountCents);
         }
     }
+
+    @Override
+    public void refund(UUID bookingId) {
+        record(players.get(bookingId), "refund");
+    }
+
+    @Override
+    public void reversePayout(String idempotencyKey, UUID lessonId, String payee) {
+        if (unreachablePayees.contains(payee)) {
+            throw new IllegalStateException(payee + " unreachable");
+        }
+        if (paidOut.putIfAbsent(idempotencyKey, payee) == null) {
+            record(lessonId.toString(), "reverse " + payee);
+        }
+    }
 }

@@ -14,6 +14,8 @@ import java.util.UUID;
 public final class Lesson {
 
     public static final Duration LENGTH = Duration.ofHours(1);
+    /** A lesson can be cancelled until this long before it starts (ADR 0021). */
+    public static final Duration CANCELLATION_DEADLINE = Duration.ofHours(24);
     public static final String CLUB = "club";
 
     private final UUID id;
@@ -26,6 +28,7 @@ public final class Lesson {
     private LessonStatus status;
     private UUID bookingId;
     private String failureReason;
+    private Instant cancelledAt;
 
     private Lesson(UUID id, String coachId, String playerId, String courtId, Instant startsAt, long priceCents,
                    long courtFeeCents, LessonStatus status, UUID bookingId, String failureReason) {
@@ -56,8 +59,17 @@ public final class Lesson {
     public static Lesson restore(UUID id, String coachId, String playerId, String courtId, Instant startsAt,
                                  long priceCents, long courtFeeCents, LessonStatus status, UUID bookingId,
                                  String failureReason) {
-        return new Lesson(id, coachId, playerId, courtId, startsAt, priceCents, courtFeeCents, status, bookingId,
-                failureReason);
+        return restore(id, coachId, playerId, courtId, startsAt, priceCents, courtFeeCents, status, bookingId,
+                failureReason, null);
+    }
+
+    public static Lesson restore(UUID id, String coachId, String playerId, String courtId, Instant startsAt,
+                                 long priceCents, long courtFeeCents, LessonStatus status, UUID bookingId,
+                                 String failureReason, Instant cancelledAt) {
+        Lesson lesson = new Lesson(id, coachId, playerId, courtId, startsAt, priceCents, courtFeeCents, status,
+                bookingId, failureReason);
+        lesson.cancelledAt = cancelledAt;
+        return lesson;
     }
 
     /**
@@ -106,6 +118,41 @@ public final class Lesson {
         requireStatus(LessonStatus.PENDING);
         status = LessonStatus.FAILED;
         failureReason = Objects.requireNonNull(reason, "reason");
+    }
+
+    /**
+     * The pivot of the cancellation saga (ADR 0021): the only step of it that may say no. A settled lesson, at least 24
+     * hours ahead. Afterwards the court, the refund and the payouts are only retried. Returns whether this call
+     * cancelled it; cancelling a cancelled lesson again is fine.
+     */
+    public boolean cancel(Instant now) {
+        if (status == LessonStatus.CANCELLED || status == LessonStatus.REFUNDED) {
+            return false;
+        }
+        if (status != LessonStatus.SETTLED) {
+            throw new LessonRefused(LessonRefused.Reason.LESSON_NOT_SETTLED,
+                    "Lesson " + id + " is " + status + "; only a settled lesson can be cancelled");
+        }
+        if (now.isAfter(startsAt.minus(CANCELLATION_DEADLINE))) {
+            throw new LessonRefused(LessonRefused.Reason.CANCELLATION_TOO_LATE,
+                    "Lessons can be cancelled until 24 hours before they start");
+        }
+        status = LessonStatus.CANCELLED;
+        cancelledAt = now;
+        return true;
+    }
+
+    /** All money went back: the player is refunded, coach and club gave their payouts back. */
+    public void refunded() {
+        if (status == LessonStatus.REFUNDED) {
+            return;
+        }
+        requireStatus(LessonStatus.CANCELLED);
+        status = LessonStatus.REFUNDED;
+    }
+
+    public Instant cancelledAt() {
+        return cancelledAt;
     }
 
     private void requireStatus(LessonStatus expected) {

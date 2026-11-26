@@ -6,6 +6,8 @@ import io.github.caidue.deuce.coaching.adapter.in.rest.contract.model.PayoutDue;
 import io.github.caidue.deuce.coaching.adapter.in.rest.contract.resources.LessonsResource;
 import io.github.caidue.deuce.coaching.application.command.BookLessonCommand;
 import io.github.caidue.deuce.coaching.application.command.BookLessonUseCase;
+import io.github.caidue.deuce.coaching.application.command.CancelLessonCommand;
+import io.github.caidue.deuce.coaching.application.command.CancelLessonUseCase;
 import io.github.caidue.deuce.coaching.application.query.GetLessonQuery;
 import io.github.caidue.deuce.coaching.application.query.GetLessonQueryHandler;
 import io.github.caidue.deuce.coaching.application.query.view.LessonView;
@@ -15,10 +17,12 @@ import java.util.UUID;
 public class LessonsApi implements LessonsResource {
 
     private final BookLessonUseCase bookLesson;
+    private final CancelLessonUseCase cancelLesson;
     private final GetLessonQueryHandler getLesson;
 
-    LessonsApi(BookLessonUseCase bookLesson, GetLessonQueryHandler getLesson) {
+    LessonsApi(BookLessonUseCase bookLesson, CancelLessonUseCase cancelLesson, GetLessonQueryHandler getLesson) {
         this.bookLesson = bookLesson;
+        this.cancelLesson = cancelLesson;
         this.getLesson = getLesson;
     }
 
@@ -34,6 +38,15 @@ public class LessonsApi implements LessonsResource {
         } catch (IllegalArgumentException e) {
             throw new InvalidRequest("INVALID_LESSON", e.getMessage());
         }
+        return fromDomain(lesson);
+    }
+
+    @Override
+    public Lesson cancelLesson(UUID lessonId) {
+        return fromDomain(cancelLesson.handle(new CancelLessonCommand(lessonId)));
+    }
+
+    private static Lesson fromDomain(io.github.caidue.deuce.coaching.domain.Lesson lesson) {
         Lesson answer = new Lesson().id(lesson.id()).coachId(lesson.coachId()).playerId(lesson.playerId())
                 .courtId(lesson.courtId()).startsAt(lesson.startsAt().atOffset(ZoneOffset.UTC))
                 .priceCents(lesson.priceCents()).status(lesson.status().name()).bookingId(lesson.bookingId())

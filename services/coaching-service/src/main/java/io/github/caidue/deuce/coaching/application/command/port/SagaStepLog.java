@@ -21,7 +21,12 @@ public interface SagaStepLog {
         PAY_OUT,
         SETTLE_LESSON,
         CANCEL_BOOKING,
-        RELEASE_COACH
+        RELEASE_COACH,
+        // The cancellation saga (ADR 0021)
+        CANCEL_LESSON,
+        REFUND_LESSON,
+        REVERSE_PAYOUT,
+        CLOSE_LESSON
     }
 
     void record(Report report);

@@ -50,7 +50,7 @@ class LessonEventsTest {
 
     @Test
     void aBookedLessonIsAnnouncedOnceAndAFailedOneWithItsReason() throws Exception {
-        String booked = book(UUID.randomUUID().toString(), 300);
+        String booked = book(UUID.randomUUID().toString(), 300);   // 300 h ahead: in time to cancel
         String declined = "declined-" + UUID.randomUUID();
         participants.decline(declined);
         String failed = book(declined, 301);
@@ -58,6 +58,8 @@ class LessonEventsTest {
                 given().get("/lessons/" + booked).then().body("status", equalTo("SETTLED")));
 
         assertThat(events(booked)).containsExactly("LessonBooked.v1");
+        given().post("/lessons/" + booked + "/cancellation").then().statusCode(200);
+        assertThat(events(booked)).containsExactly("LessonBooked.v1", "LessonCancelled.v1");
         assertThat(events(failed)).containsExactly("LessonFailed.v1");
     }
 
@@ -79,7 +81,11 @@ class LessonEventsTest {
                 while (rows.next()) {
                     assertThat(rows.getString("aggregatetype")).isEqualTo("coaching");
                     String type = rows.getString("type");
-                    String file = type.startsWith("LessonBooked") ? "lesson-booked.v1.json" : "lesson-failed.v1.json";
+                    String file = switch (type) {
+                        case "LessonBooked.v1" -> "lesson-booked.v1.json";
+                        case "LessonCancelled.v1" -> "lesson-cancelled.v1.json";
+                        default -> "lesson-failed.v1.json";
+                    };
                     Schema schema;
                     try (InputStream in = Files.newInputStream(Path.of("../../contracts/events/coaching/" + file))) {
                         schema = SchemaRegistry.withDefaultDialect(SpecificationVersion.DRAFT_7).getSchema(in, InputFormat.JSON);

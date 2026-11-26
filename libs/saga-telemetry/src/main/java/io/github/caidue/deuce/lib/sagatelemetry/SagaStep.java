@@ -33,7 +33,15 @@ public record SagaStep(UUID sagaId, String sagaType, Step step, Outcome outcome,
         /** Coach and club are paid. */
         SETTLE_LESSON(false),
         /** The lesson failed before the pivot; the coach's hour is free again. */
-        RELEASE_COACH(true);
+        RELEASE_COACH(true),
+        /** The pivot of a lesson's cancellation (ADR 0021): the player cancelled in time. */
+        CANCEL_LESSON(false),
+        /** The player gets the lesson's price back. */
+        REFUND_LESSON(true),
+        /** A payout taken back from its payee (playerId = the payee). */
+        REVERSE_PAYOUT(true),
+        /** All money went back. */
+        CLOSE_LESSON(false);
 
         private final boolean compensation;
 

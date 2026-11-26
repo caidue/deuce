@@ -2,6 +2,7 @@ package io.github.caidue.deuce.coaching.adapter.out.messaging;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import io.github.caidue.deuce.coaching.adapter.out.messaging.contract.LessonBookedV1;
+import io.github.caidue.deuce.coaching.adapter.out.messaging.contract.LessonCancelledV1;
 import io.github.caidue.deuce.coaching.adapter.out.messaging.contract.LessonFailedV1;
 import io.github.caidue.deuce.coaching.application.command.port.LessonEventPublisher;
 import io.github.caidue.deuce.coaching.domain.Lesson;
@@ -34,12 +35,20 @@ class OutboxLessonEventPublisher implements LessonEventPublisher {
                     .withCoachId(lesson.coachId()).withCoachName(booked.coach().name()).withPlayerId(lesson.playerId())
                     .withCourtId(lesson.courtId()).withStartsAt(lesson.startsAt()).withPriceCents(lesson.priceCents())
                     .withOccurredAt(booked.occurredAt());
+            case LessonEvent.Cancelled cancelled -> new LessonCancelledV1().withLessonId(lesson.id())
+                    .withCoachId(lesson.coachId()).withCoachName(cancelled.coach().name()).withPlayerId(lesson.playerId())
+                    .withCourtId(lesson.courtId()).withStartsAt(lesson.startsAt()).withRefundCents(lesson.priceCents())
+                    .withOccurredAt(cancelled.occurredAt());
             case LessonEvent.Failed failed -> new LessonFailedV1().withLessonId(lesson.id())
                     .withCoachId(lesson.coachId()).withCoachName(failed.coach().name()).withPlayerId(lesson.playerId())
                     .withCourtId(lesson.courtId()).withStartsAt(lesson.startsAt()).withReason(lesson.failureReason())
                     .withOccurredAt(failed.occurredAt());
         };
-        String type = event instanceof LessonEvent.Booked ? "LessonBooked.v1" : "LessonFailed.v1";
+        String type = switch (event) {
+            case LessonEvent.Booked ignored -> "LessonBooked.v1";
+            case LessonEvent.Cancelled ignored -> "LessonCancelled.v1";
+            case LessonEvent.Failed ignored -> "LessonFailed.v1";
+        };
         return new CoachingOutboxEvent(lesson.id().toString(), type, event.occurredAt(), json.valueToTree(payload));
     }
 }

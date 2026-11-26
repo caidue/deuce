@@ -3,6 +3,7 @@ package io.github.caidue.deuce.coaching.domain;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import java.time.Duration;
 import java.time.Instant;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
@@ -60,5 +61,36 @@ class LessonTest {
         assertThat(lesson.courtBookingId()).isEqualTo(Lesson.restore(lesson.id(), "tomas", "ben", "clay-2",
                 lesson.startsAt(), 4800, 1500, LessonStatus.PENDING, null, null).courtBookingId());
         assertThat(lesson.courtBookingId()).isNotEqualTo(lesson().courtBookingId()).isNotEqualTo(lesson.id());
+    }
+
+    @Test
+    void aSettledLessonCanBeCancelledUntil24HoursBeforeItStarts() {
+        Lesson lesson = settled(NOW.plus(Duration.ofHours(25)));
+
+        assertThat(lesson.cancel(NOW)).isTrue();
+        assertThat(lesson.cancel(NOW)).as("cancelling again").isFalse();
+        assertThat(lesson.status()).isEqualTo(LessonStatus.CANCELLED);
+        assertThat(lesson.cancelledAt()).isEqualTo(NOW);
+        lesson.refunded();
+        lesson.refunded();
+        assertThat(lesson.status()).isEqualTo(LessonStatus.REFUNDED);
+    }
+
+    @Test
+    void aCancellationIsRefusedTooLateOrBeforeTheMoneyIsWhereItBelongs() {
+        assertThatThrownBy(() -> settled(NOW.plus(Duration.ofHours(23))).cancel(NOW))
+                .isInstanceOfSatisfying(LessonRefused.class,
+                        r -> assertThat(r.reason()).isEqualTo(LessonRefused.Reason.CANCELLATION_TOO_LATE));
+        Lesson booked = lesson();
+        booked.booked();
+        assertThatThrownBy(() -> booked.cancel(NOW)).isInstanceOfSatisfying(LessonRefused.class,
+                r -> assertThat(r.reason()).isEqualTo(LessonRefused.Reason.LESSON_NOT_SETTLED));
+    }
+
+    private static Lesson settled(Instant startsAt) {
+        Lesson lesson = Lesson.request(UUID.randomUUID(), MILA, "ana", "clay-1", startsAt, NOW);
+        lesson.booked();
+        lesson.settled();
+        return lesson;
     }
 }

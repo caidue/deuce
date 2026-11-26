@@ -95,6 +95,44 @@ class PaymentsPactTest {
                 .toPact();
     }
 
+    @Pact(consumer = "coaching-service")
+    RequestResponsePact refundsTheLesson(PactDslWithProvider builder) {
+        return builder
+                .given("booking 5d6e7f80-91a2-4b3c-8d4e-5f6071829304 has a captured charge for pact-learner")
+                .uponReceiving("the refund of a cancelled lesson")
+                .method("POST").path("/refunds").headers(Map.of("Content-Type", "application/json"))
+                .body(new PactDslJsonBody().uuid("bookingId", BOOKING))
+                .willRespondWith().status(200)
+                .body(new PactDslJsonBody().uuid("bookingId", BOOKING).integerType("refundedCharges", 1))
+                .toPact();
+    }
+
+    @Pact(consumer = "coaching-service")
+    RequestResponsePact takesThePayoutBack(PactDslWithProvider builder) {
+        return builder
+                .given("lesson 4c5d6e7f-8091-4a2b-9c3d-4e5f60718293 was paid out 4500 to coach:mila")
+                .uponReceiving("a payout of a cancelled lesson taken back from the coach")
+                .method("POST").path("/payout-reversals")
+                .headers(Map.of("Content-Type", "application/json",
+                        "Idempotency-Key", "lesson:" + LESSON + ":coach:mila:reversal"))
+                .body(new PactDslJsonBody().uuid("reference", LESSON).stringValue("payee", "coach:mila"))
+                .willRespondWith().status(200)
+                .body(new PactDslJsonBody().stringValue("status", "REVERSED"))
+                .toPact();
+    }
+
+    @Test
+    @PactTestFor(pactMethod = "refundsTheLesson")
+    void refundsTheLesson() {
+        payments.refund(BOOKING);
+    }
+
+    @Test
+    @PactTestFor(pactMethod = "takesThePayoutBack")
+    void takesThePayoutBack() {
+        payments.reversePayout("lesson:" + LESSON + ":coach:mila:reversal", LESSON, "coach:mila");
+    }
+
     @Test
     @PactTestFor(pactMethod = "chargesTheLesson")
     void chargesTheLesson() {

@@ -47,6 +47,11 @@
             <groupId>io.quarkiverse.temporal</groupId>
             <artifactId>quarkus-temporal</artifactId>
         </dependency>
+        <!-- Resumes cancellations whose workflow did not start (ADR 0021) -->
+        <dependency>
+            <groupId>io.quarkus</groupId>
+            <artifactId>quarkus-scheduler</artifactId>
+        </dependency>
         <!-- Lesson events through the transactional outbox (ADR 0009, ADR 0020) -->
         <dependency>
             <groupId>io.debezium</groupId>

@@ -113,6 +113,62 @@ class LessonApiTest {
     }
 
     @Test
+    void aCancelledLessonGivesEveryoneTheirMoneyBackAndFreesTheCoach() {
+        String player = player();
+        Instant hour = freshHour().plus(Duration.ofDays(2));
+        String lesson = book("mila", player, "indoor-1", hour).statusCode(200).extract().path("id");
+        awaitStatus(lesson, "SETTLED");
+
+        given().post("/lessons/" + lesson + "/cancellation").then().statusCode(200).body("status", equalTo("REFUNDED"));
+
+        assertThat(participants.calls(player)).endsWith("cancel", "refund");
+        assertThat(participants.calls(lesson)).contains("reverse coach:mila", "reverse club");
+        given().post("/lessons/" + lesson + "/cancellation").then().statusCode(200).body("status", equalTo("REFUNDED"));
+        book("mila", player(), "clay-2", hour).statusCode(200);   // the coach's hour is free again
+        try (SagaStepsProbe steps = new SagaStepsProbe()) {
+            steps.awaitExactly(lesson, "RESERVE_COACH", "HOLD_SLOT", "CONFIRM_BOOKING", "CHARGE_LESSON", "PAY_OUT",
+                    "PAY_OUT", "SETTLE_LESSON", "CANCEL_LESSON", "CANCEL_BOOKING", "REFUND_LESSON", "REVERSE_PAYOUT",
+                    "REVERSE_PAYOUT", "CLOSE_LESSON");
+        }
+    }
+
+    @Test
+    void thePlayerIsRefundedAtOnceWhileTheBankCannotReachTheCoach() {
+        given().contentType(ContentType.JSON).body(Map.of("name", "Far", "lessonPriceCents", 5000, "courtFeeCents", 1500))
+                .put("/coaches/far").then().statusCode(204);
+        String player = player();
+        String lesson = book("far", player, "clay-1", freshHour().plus(Duration.ofDays(2))).statusCode(200)
+                .extract().path("id");
+        awaitStatus(lesson, "SETTLED");
+        participants.unreachable("coach:far", true);
+
+        given().post("/lessons/" + lesson + "/cancellation").then().statusCode(200).body("status", equalTo("CANCELLED"));
+
+        assertThat(participants.calls(player)).endsWith("refund");
+        assertThat(participants.calls(lesson)).contains("reverse club").doesNotContain("reverse coach:far");
+        participants.unreachable("coach:far", false);
+        awaitStatus(lesson, "REFUNDED");
+        assertThat(participants.calls(lesson)).contains("reverse coach:far");
+    }
+
+    @Test
+    void aCancellationIsRefusedWithin24HoursOrBeforeTheLessonIsSettled() {
+        String soon = book("mila", player(), "padel-1", Instant.now().truncatedTo(ChronoUnit.HOURS).plus(Duration.ofHours(5)))
+                .statusCode(200).extract().path("id");
+        awaitStatus(soon, "SETTLED");
+        given().post("/lessons/" + soon + "/cancellation").then().statusCode(409)
+                .body("type", equalTo("CANCELLATION_TOO_LATE"));
+
+        participants.unreachable("coach:tomas", true);
+        String unsettled = book("tomas", player(), "clay-1", freshHour().plus(Duration.ofDays(2))).statusCode(200)
+                .body("status", equalTo("BOOKED")).extract().path("id");
+        given().post("/lessons/" + unsettled + "/cancellation").then().statusCode(409)
+                .body("type", equalTo("LESSON_NOT_SETTLED"));
+        participants.unreachable("coach:tomas", false);
+        given().post("/lessons/" + UUID.randomUUID() + "/cancellation").then().statusCode(404);
+    }
+
+    @Test
     void answersWithProblemTypes() {
         book("nobody", player(), "clay-1", freshHour()).statusCode(404).body("type", equalTo("COACH_NOT_FOUND"));
         book("mila", player(), "clay-1", Instant.now().minus(Duration.ofHours(1)).truncatedTo(ChronoUnit.HOURS))

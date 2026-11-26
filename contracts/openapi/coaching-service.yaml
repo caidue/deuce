@@ -1,7 +1,7 @@
 openapi: 3.0.3
 info:
   title: coaching-service
-  version: 1.0.0
+  version: 1.1.0
   description: Coaches and lessons (ADR 0018). Booking a lesson runs a saga - reserve the coach, hold and confirm the court, charge the player (the pivot), then pay the coach and the club. Consumers - clients through the gateway, tests.
 servers:
   - url: http://localhost:8109
@@ -86,6 +86,29 @@ paths:
           content:
             application/problem+json:
               schema: {$ref: '#/components/schemas/Problem'}
+  /lessons/{lessonId}/cancellation:
+    parameters:
+      - {name: lessonId, in: path, required: true, schema: {type: string, format: uuid}}
+    post:
+      operationId: cancelLesson
+      tags: [Lessons]
+      description: The player cancels a settled lesson, at least 24 hours before it starts (ADR 0021). The answer comes once all money went back (REFUNDED), or CANCELLED if that takes longer than the wait; the cancellation goes on. Cancelling again answers the lesson as it is.
+      responses:
+        '200':
+          description: The lesson, CANCELLED or REFUNDED
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Lesson'}
+        '404':
+          description: No such lesson (type LESSON_NOT_FOUND)
+          content:
+            application/problem+json:
+              schema: {$ref: '#/components/schemas/Problem'}
+        '409':
+          description: The lesson is not settled, or starts within 24 hours (type LESSON_NOT_SETTLED or CANCELLATION_TOO_LATE)
+          content:
+            application/problem+json:
+              schema: {$ref: '#/components/schemas/Problem'}
 components:
   schemas:
     Coach:
@@ -121,7 +144,7 @@ components:
         courtId: {type: string}
         startsAt: {type: string, format: date-time}
         priceCents: {type: integer, format: int64}
-        status: {type: string, description: 'PENDING (saga running), BOOKED (paid, payouts running), SETTLED (coach and club paid) or FAILED'}
+        status: {type: string, description: 'PENDING (saga running), BOOKED (paid, payouts running), SETTLED (coach and club paid), FAILED, CANCELLED (money going back) or REFUNDED (ADR 0021)'}
         bookingId: {type: string, format: uuid, description: The court booking at booking-service}
         failureReason: {type: string, description: 'COURT_TAKEN, HOLD_EXPIRED, PAYMENT_DECLINED, RAINING or another booking-service problem type'}
         payouts:

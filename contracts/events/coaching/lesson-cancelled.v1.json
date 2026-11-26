@@ -1,0 +1,19 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "urn:deuce:events:coaching:LessonCancelled:v1",
+  "title": "LessonCancelled v1",
+  "description": "The player cancelled a settled lesson in time (ADR 0021). This is the pivot of the cancellation saga: from here the court is given back, the player refunded and the payouts taken back from coach and club, all retried until done.",
+  "type": "object",
+  "additionalProperties": true,
+  "required": ["lessonId", "coachId", "coachName", "playerId", "courtId", "startsAt", "refundCents", "occurredAt"],
+  "properties": {
+    "lessonId": { "type": "string", "format": "uuid" },
+    "coachId": { "type": "string" },
+    "coachName": { "type": "string" },
+    "playerId": { "type": "string" },
+    "courtId": { "type": "string" },
+    "startsAt": { "type": "string", "format": "date-time" },
+    "refundCents": { "type": "integer", "minimum": 1, "description": "What the player gets back" },
+    "occurredAt": { "type": "string", "format": "date-time" }
+  }
+}

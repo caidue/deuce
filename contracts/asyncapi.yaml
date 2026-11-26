@@ -102,6 +102,8 @@ channels:
         $ref: '#/components/messages/LessonBooked'
       LessonFailed:
         $ref: '#/components/messages/LessonFailed'
+      LessonCancelled:
+        $ref: '#/components/messages/LessonCancelled'
   labSagaSteps:
     address: lab.saga-steps
     description: Saga steps reported by the participants, for the lab and the UI. Key = saga id. Owned by lab-service, written by booking-, player- and payment-service.
@@ -279,6 +281,13 @@ operations:
       $ref: '#/channels/coachingEvents'
     messages:
       - $ref: '#/channels/coachingEvents/messages/LessonFailed'
+  notifyLessonCancelled:
+    action: receive
+    summary: notification-service (group notification-service.lesson-cancelled) tells the player the lesson is cancelled and refunded
+    channel:
+      $ref: '#/channels/coachingEvents'
+    messages:
+      - $ref: '#/channels/coachingEvents/messages/LessonCancelled'
   notifyTournamentEntry:
     action: receive
     summary: notification-service (group notification-service.tournament-entry) tells the player where they stand on the entry list
@@ -480,6 +489,12 @@ components:
         $ref: '#/components/schemas/OutboxHeaders'
       payload:
         $ref: './events/coaching/lesson-failed.v1.json'
+    LessonCancelled:
+      name: LessonCancelled.v1
+      headers:
+        $ref: '#/components/schemas/OutboxHeaders'
+      payload:
+        $ref: './events/coaching/lesson-cancelled.v1.json'
     TournamentEntryChanged:
       name: TournamentEntryChanged.v1
       headers:

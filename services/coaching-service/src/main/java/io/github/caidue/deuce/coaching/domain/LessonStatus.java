@@ -8,5 +8,9 @@ public enum LessonStatus {
     /** Coach and club are paid. */
     SETTLED,
     /** A step before the pivot said no; everything before it was undone. */
-    FAILED
+    FAILED,
+    /** The player cancelled a settled lesson in time (ADR 0021): the coach's hour is free, the money goes back. */
+    CANCELLED,
+    /** After a cancellation: the player is refunded and coach and club have given their payouts back. */
+    REFUNDED
 }

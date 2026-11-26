@@ -43,4 +43,7 @@ class LessonEntity {
 
     @Column(name = "created_at", nullable = false)
     Instant createdAt;
+
+    @Column(name = "cancelled_at")
+    Instant cancelledAt;
 }

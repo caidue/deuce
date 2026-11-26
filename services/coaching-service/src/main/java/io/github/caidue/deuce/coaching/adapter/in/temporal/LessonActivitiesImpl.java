@@ -1,6 +1,12 @@
 package io.github.caidue.deuce.coaching.adapter.in.temporal;
 
 import io.github.caidue.deuce.coaching.application.command.CancelLessonCourtCommand;
+import io.github.caidue.deuce.coaching.application.command.CloseLessonUseCase;
+import io.github.caidue.deuce.coaching.application.command.CloseLessonCommand;
+import io.github.caidue.deuce.coaching.application.command.ReverseLessonPayoutUseCase;
+import io.github.caidue.deuce.coaching.application.command.ReverseLessonPayoutCommand;
+import io.github.caidue.deuce.coaching.application.command.RefundLessonUseCase;
+import io.github.caidue.deuce.coaching.application.command.RefundLessonCommand;
 import io.github.caidue.deuce.coaching.application.command.CancelLessonCourtUseCase;
 import io.github.caidue.deuce.coaching.application.command.ChargeLessonCommand;
 import io.github.caidue.deuce.coaching.application.command.ChargeLessonUseCase;
@@ -37,10 +43,14 @@ public class LessonActivitiesImpl implements LessonActivities {
     private final SettleLessonUseCase settle;
     private final CancelLessonCourtUseCase cancelCourt;
     private final FailLessonUseCase fail;
+    private final RefundLessonUseCase refund;
+    private final ReverseLessonPayoutUseCase reversePayout;
+    private final CloseLessonUseCase close;
 
     LessonActivitiesImpl(HoldLessonCourtUseCase holdCourt, ConfirmLessonCourtUseCase confirmCourt,
                          ChargeLessonUseCase charge, MarkLessonBookedUseCase markBooked, PayOutLessonUseCase payOut,
-                         SettleLessonUseCase settle, CancelLessonCourtUseCase cancelCourt, FailLessonUseCase fail) {
+                         SettleLessonUseCase settle, CancelLessonCourtUseCase cancelCourt, FailLessonUseCase fail,
+                         RefundLessonUseCase refund, ReverseLessonPayoutUseCase reversePayout, CloseLessonUseCase close) {
         this.holdCourt = holdCourt;
         this.confirmCourt = confirmCourt;
         this.charge = charge;
@@ -49,6 +59,9 @@ public class LessonActivitiesImpl implements LessonActivities {
         this.settle = settle;
         this.cancelCourt = cancelCourt;
         this.fail = fail;
+        this.refund = refund;
+        this.reversePayout = reversePayout;
+        this.close = close;
     }
 
     @Override
@@ -89,5 +102,20 @@ public class LessonActivitiesImpl implements LessonActivities {
     @Override
     public void failLesson(UUID lessonId, String reason) {
         fail.handle(new FailLessonCommand(lessonId, reason));
+    }
+
+    @Override
+    public void refundPlayer(UUID lessonId, UUID bookingId) {
+        refund.handle(new RefundLessonCommand(lessonId, bookingId));
+    }
+
+    @Override
+    public void reversePayout(UUID lessonId, PayoutDue payout) {
+        reversePayout.handle(new ReverseLessonPayoutCommand(lessonId, payout));
+    }
+
+    @Override
+    public void closeLesson(UUID lessonId) {
+        close.handle(new CloseLessonCommand(lessonId));
     }
 }

@@ -4,6 +4,134 @@
   },
   "interactions": [
     {
+      "description": "the refund of a cancelled lesson",
+      "providerStates": [
+        {
+          "name": "booking 5d6e7f80-91a2-4b3c-8d4e-5f6071829304 has a captured charge for pact-learner"
+        }
+      ],
+      "request": {
+        "body": {
+          "bookingId": "5d6e7f80-91a2-4b3c-8d4e-5f6071829304"
+        },
+        "headers": {
+          "Content-Type": "application/json"
+        },
+        "matchingRules": {
+          "body": {
+            "$.bookingId": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "regex",
+                  "regex": "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}"
+                }
+              ]
+            }
+          }
+        },
+        "method": "POST",
+        "path": "/refunds"
+      },
+      "response": {
+        "body": {
+          "bookingId": "5d6e7f80-91a2-4b3c-8d4e-5f6071829304",
+          "refundedCharges": 1
+        },
+        "headers": {
+          "Content-Type": "application/json; charset=UTF-8"
+        },
+        "matchingRules": {
+          "body": {
+            "$.bookingId": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "regex",
+                  "regex": "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}"
+                }
+              ]
+            },
+            "$.refundedCharges": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "integer"
+                }
+              ]
+            }
+          },
+          "header": {
+            "Content-Type": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "regex",
+                  "regex": "application/json(;\\s?charset=[\\w\\-]+)?"
+                }
+              ]
+            }
+          }
+        },
+        "status": 200
+      }
+    },
+    {
+      "description": "a payout of a cancelled lesson taken back from the coach",
+      "providerStates": [
+        {
+          "name": "lesson 4c5d6e7f-8091-4a2b-9c3d-4e5f60718293 was paid out 4500 to coach:mila"
+        }
+      ],
+      "request": {
+        "body": {
+          "payee": "coach:mila",
+          "reference": "4c5d6e7f-8091-4a2b-9c3d-4e5f60718293"
+        },
+        "headers": {
+          "Content-Type": "application/json",
+          "Idempotency-Key": "lesson:4c5d6e7f-8091-4a2b-9c3d-4e5f60718293:coach:mila:reversal"
+        },
+        "matchingRules": {
+          "body": {
+            "$.reference": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "regex",
+                  "regex": "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}"
+                }
+              ]
+            }
+          }
+        },
+        "method": "POST",
+        "path": "/payout-reversals"
+      },
+      "response": {
+        "body": {
+          "status": "REVERSED"
+        },
+        "headers": {
+          "Content-Type": "application/json; charset=UTF-8"
+        },
+        "matchingRules": {
+          "header": {
+            "Content-Type": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "regex",
+                  "regex": "application/json(;\\s?charset=[\\w\\-]+)?"
+                }
+              ]
+            }
+          }
+        },
+        "status": 200
+      }
+    },
+    {
       "description": "a payout of a lesson to the coach",
       "providerStates": [
         {

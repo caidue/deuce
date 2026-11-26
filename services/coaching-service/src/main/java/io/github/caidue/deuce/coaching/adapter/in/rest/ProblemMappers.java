@@ -13,7 +13,7 @@ class ProblemMappers {
     RestResponse<Problem> refused(LessonRefused e) {
         Status status = switch (e.reason()) {
             case COACH_NOT_FOUND, LESSON_NOT_FOUND -> Status.NOT_FOUND;
-            case COACH_BOOKED -> Status.CONFLICT;
+            case COACH_BOOKED, LESSON_NOT_SETTLED, CANCELLATION_TOO_LATE -> Status.CONFLICT;
         };
         return problem(status, e.reason().name(), e.getMessage());
     }
