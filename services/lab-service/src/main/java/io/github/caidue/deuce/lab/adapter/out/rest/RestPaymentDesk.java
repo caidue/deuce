@@ -36,8 +36,12 @@ class RestPaymentDesk implements PaymentDesk {
 
     @Override
     public long capturedCents(UUID bookingId) {
-        return charges.listCharges(bookingId).stream().filter(charge -> "CAPTURED".equals(charge.getStatus()))
-                .mapToLong(charge -> charge.getAmountCents()).sum();
+        // What the club still holds: captured, less what went back of a partly refunded charge (ADR 0022).
+        return charges.listCharges(bookingId).stream()
+                .filter(charge -> "CAPTURED".equals(charge.getStatus()) || "PARTIALLY_REFUNDED".equals(charge.getStatus()))
+                .mapToLong(charge -> charge.getAmountCents()
+                        - (charge.getRefundedCents() == null ? 0 : charge.getRefundedCents()))
+                .sum();
     }
 
     @Override

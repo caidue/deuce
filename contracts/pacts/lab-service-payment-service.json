@@ -58,6 +58,7 @@
           {
             "amountCents": 600,
             "playerId": "ana",
+            "refundedCents": 0,
             "status": "CAPTURED"
           }
         ],
@@ -76,6 +77,14 @@
               ]
             },
             "$[*].amountCents": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "integer"
+                }
+              ]
+            },
+            "$[*].refundedCents": {
               "combine": "AND",
               "matchers": [
                 {

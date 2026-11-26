@@ -57,6 +57,7 @@ class PaymentDeskPactTest {
                 .willRespondWith().status(200)
                 .body(PactDslJsonArray.arrayMinLike(1)
                         .stringValue("playerId", "ana").stringValue("status", "CAPTURED").integerType("amountCents", 600)
+                        .integerType("refundedCents", 0)
                         .closeObject())
                 .toPact();
     }

@@ -78,7 +78,8 @@ class CoachingDeskPactTest {
                 .method("POST").pathFromProviderState("/lessons/${lessonId}/cancellation", "/lessons/" + LESSON + "/cancellation")
                 .willRespondWith().status(200)
                 .body(new PactDslJsonBody().valueFromProviderState("id", "lessonId", LESSON.toString())
-                        .stringMatcher("status", "CANCELLED|REFUNDED", "REFUNDED").integerType("priceCents", 6000))
+                        .stringMatcher("status", "CANCELLED|REFUNDED", "REFUNDED").integerType("priceCents", 6000)
+                        .integerType("cancellationFeeCents", 0))
                 .toPact();
     }
 

@@ -22,6 +22,7 @@ import java.time.Instant;
 import java.time.LocalDate;
 import java.time.LocalTime;
 import java.time.ZoneId;
+import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
@@ -82,7 +83,7 @@ public class LessonRun {
                 live.fault(fault.get(), true);
             }
 
-            Booked booked = book(player);
+            Booked booked = book(player, run.scenario().booksSoon());
             run.start(booked.lesson().id(), booked.requestedAt());
             runs.save(run);
             live.run(run, playerIds);
@@ -145,14 +146,16 @@ public class LessonRun {
     }
 
     /** Picks a random future hour; tries another one if the coach or the court is taken then. */
-    private Booked book(String player) {
+    private Booked book(String player, boolean booksSoon) {
         String last = null;
         for (int attempt = 0; attempt < SLOT_ATTEMPTS; attempt++) {
             ThreadLocalRandom random = ThreadLocalRandom.current();
             String court = COURTS.get(random.nextInt(COURTS.size()));
-            // Lessons stay away from the days the doubles runs and the system tests book.
-            Instant startsAt = LocalDate.now(clock.withZone(CLUB)).plusDays(random.nextInt(950, 1040))
-                    .atTime(LocalTime.of(random.nextInt(9, 20), 0)).atZone(CLUB).toInstant();
+            // Lessons stay away from the days the doubles runs and the system tests book; a late cancellation needs one
+            // within the next 24 hours.
+            Instant startsAt = booksSoon ? soonHour(random)
+                    : LocalDate.now(clock.withZone(CLUB)).plusDays(random.nextInt(950, 1040))
+                            .atTime(LocalTime.of(random.nextInt(9, 20), 0)).atZone(CLUB).toInstant();
             Instant requestedAt = clock.instant();
             Optional<Lesson> lesson = coaching.book(Scenario.Lesson.COACH, player, court, startsAt);
             if (lesson.isEmpty()) {
@@ -169,6 +172,20 @@ public class LessonRun {
         throw new IllegalStateException("No hour for a lesson could be booked: " + last);
     }
 
+    /** A full hour between 2 and 23 hours from now, during the day: a cancellation then is late (ADR 0022). */
+    private Instant soonHour(ThreadLocalRandom random) {
+        Instant first = clock.instant().plus(Duration.ofHours(2)).truncatedTo(ChronoUnit.HOURS)
+                .plus(Duration.ofHours(1));
+        List<Instant> hours = new ArrayList<>();
+        for (Instant hour = first; hour.isBefore(clock.instant().plus(Duration.ofHours(23))); hour = hour.plus(Duration.ofHours(1))) {
+            int clubHour = hour.atZone(CLUB).getHour();
+            if (clubHour >= 9 && clubHour < 20) {
+                hours.add(hour);
+            }
+        }
+        return hours.get(random.nextInt(hours.size()));
+    }
+
     /** Asks the services until the lesson's invariants hold; after the settle timeout the failed checks are the result. */
     private List<InvariantCheck> settle(Run run, Lesson lesson, Booked booked, List<SagaStep> sagaSteps) {
         Instant deadline = clock.instant().plus(timings.settleTimeout());
@@ -176,10 +193,13 @@ public class LessonRun {
         while (true) {
             long captured = lesson.bookingId() == null ? 0 : payments.capturedCents(lesson.bookingId());
             List<InvariantCheck> checks = new ArrayList<>(List.of(
-                    LessonCheck.moneyAddsUp(lesson.status(), lesson.priceCents(), captured, payments.paidOutCents(lesson.id())),
+                    LessonCheck.moneyAddsUp(lesson.status(), lesson.priceCents(), captured, payments.paidOutCents(lesson.id()),
+                            lesson.cancellationFeeCents()),
                     LessonCheck.courtMatches(lesson.status(), bookings.slotStatus(booked.courtId(), clubDate, booked.startsAt())),
                     LessonCheck.nothingUndoneAfterThePivot(sagaSteps)));
-            if (run.scenario().cancelsTheLesson()) {
+            if (run.scenario().booksSoon()) {
+                checks.add(LessonCheck.onlyTheCoachGivesBack(sagaSteps, Scenario.Lesson.COACH_PAYEE));
+            } else if (run.scenario().cancelsTheLesson()) {
                 checks.add(LessonCheck.playerRefundedFirst(sagaSteps, Scenario.Lesson.COACH_PAYEE));
             } else if (run.scenario().fault().isPresent()) {
                 checks.add(LessonCheck.clubNotHeldUp(sagaSteps, Scenario.Lesson.COACH_PAYEE));

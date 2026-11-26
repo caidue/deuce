@@ -50,6 +50,7 @@ class FakeClub implements BookingDesk, PlayerRegistry, PaymentDesk, NetworkFault
     private volatile List<String> unreachablePayees = List.of();
     private final Map<String, Integer> ratings = new ConcurrentHashMap<>();
     private final Map<UUID, Lesson> lessons = new ConcurrentHashMap<>();
+    private final Map<UUID, Instant> lessonStarts = new ConcurrentHashMap<>();
     private final Map<UUID, Long> captured = new ConcurrentHashMap<>();
     private final Map<UUID, Long> paidOut = new ConcurrentHashMap<>();
     private final java.util.Set<String> lessonCourts = ConcurrentHashMap.newKeySet();
@@ -101,6 +102,7 @@ class FakeClub implements BookingDesk, PlayerRegistry, PaymentDesk, NetworkFault
     public Optional<Lesson> book(String coachId, String playerId, String courtId, Instant startsAt) {
         UUID lesson = UUID.randomUUID();
         UUID booking = UUID.randomUUID();
+        lessonStarts.put(lesson, startsAt);
         report(lesson, "lesson", "coaching-service", "RESERVE_COACH", false, false, null, playerId, 6000L);
         report(lesson, "lesson", "coaching-service", "HOLD_SLOT", false, false, null, playerId, null);
         report(lesson, "lesson", "coaching-service", "CONFIRM_BOOKING", false, false, null, null, null);
@@ -143,20 +145,24 @@ class FakeClub implements BookingDesk, PlayerRegistry, PaymentDesk, NetworkFault
     @Override
     public Lesson cancel(UUID lessonId) {
         Lesson lesson = lessons.get(lessonId);
-        report(lessonId, "lesson", "coaching-service", "CANCEL_LESSON", false, false, null, null, 6000L);
+        long fee = lessonStarts.get(lessonId).isBefore(Instant.now().plusSeconds(24 * 3600)) ? 1500 : 0;
+        report(lessonId, "lesson", "coaching-service", "CANCEL_LESSON", false, false, fee > 0 ? "LATE_CANCELLATION" : null,
+                null, 6000L - fee);
         report(lessonId, "lesson", "coaching-service", "CANCEL_BOOKING", true, false, "CANCELLED_BY_PLAYER", null, null);
         lessonCourts.clear();
-        captured.put(lesson.bookingId(), 0L);
-        report(lessonId, "lesson", "coaching-service", "REFUND_LESSON", true, false, "CANCELLED_BY_PLAYER", null, 6000L);
-        reverse(lessonId, "club", 1500);
-        lessons.put(lessonId, new Lesson(lessonId, "CANCELLED", null, lesson.bookingId(), 6000));
+        captured.put(lesson.bookingId(), fee);
+        report(lessonId, "lesson", "coaching-service", "REFUND_LESSON", true, false, "CANCELLED_BY_PLAYER", null, 6000L - fee);
+        if (fee == 0) {
+            reverse(lessonId, "club", 1500);
+        }
+        lessons.put(lessonId, new Lesson(lessonId, "CANCELLED", null, lesson.bookingId(), 6000, fee));
         Thread.ofVirtual().start(() -> {
             while (unreachablePayees.contains("coach:mila")) {
                 pauseBriefly();
             }
             reverse(lessonId, "coach:mila", 4500);
             report(lessonId, "lesson", "coaching-service", "CLOSE_LESSON", false, false, null, null, null);
-            lessons.put(lessonId, new Lesson(lessonId, "REFUNDED", null, lesson.bookingId(), 6000));
+            lessons.put(lessonId, new Lesson(lessonId, "REFUNDED", null, lesson.bookingId(), 6000, fee));
         });
         return lessons.get(lessonId);
     }

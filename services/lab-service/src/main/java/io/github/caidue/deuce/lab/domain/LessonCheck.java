@@ -11,6 +11,17 @@ public final class LessonCheck {
 
     /** SETTLED: the player paid the price, and the payouts add up to it. FAILED: nobody paid, nobody was paid out. */
     public static InvariantCheck moneyAddsUp(String outcome, long priceCents, long capturedCents, long paidOutCents) {
+        return moneyAddsUp(outcome, priceCents, capturedCents, paidOutCents, 0);
+    }
+
+    /** As above; a late cancellation (ADR 0022) leaves the court fee charged and paid out to the club. */
+    public static InvariantCheck moneyAddsUp(String outcome, long priceCents, long capturedCents, long paidOutCents,
+                                             long feeCents) {
+        if ("REFUNDED".equals(outcome) && feeCents > 0) {
+            return new InvariantCheck("the club keeps its court fee, the rest went back",
+                    capturedCents == feeCents && paidOutCents == feeCents,
+                    "still charged %d, still paid out %d, fee %d".formatted(capturedCents, paidOutCents, feeCents));
+        }
         if ("SETTLED".equals(outcome)) {
             return new InvariantCheck("the payouts add up to the charge",
                     capturedCents == priceCents && paidOutCents == capturedCents,
@@ -56,6 +67,13 @@ public final class LessonCheck {
         return new InvariantCheck("the player is refunded before the coach pays back", holds,
                 refund.isEmpty() || coach.isEmpty() ? "a step is missing" : "refunded %d ms before the coach paid back"
                         .formatted(Duration.between(refund.get().occurredAt(), coach.get().occurredAt()).toMillis()));
+    }
+
+    /** A late cancellation takes back only the coach's payout: the club keeps its court fee (ADR 0022). */
+    public static InvariantCheck onlyTheCoachGivesBack(List<SagaStep> steps, String coachPayee) {
+        List<String> payees = steps.stream().filter(s -> "REVERSE_PAYOUT".equals(s.step())).map(SagaStep::playerId).toList();
+        return new InvariantCheck("only the coach gives the payout back", payees.equals(List.of(coachPayee)),
+                "taken back from " + payees);
     }
 
     /** SETTLED: the court is booked for the lesson. FAILED: it is free again. */

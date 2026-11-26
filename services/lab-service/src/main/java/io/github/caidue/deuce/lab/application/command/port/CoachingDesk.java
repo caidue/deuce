@@ -16,7 +16,13 @@ public interface CoachingDesk {
     Lesson cancel(UUID lessonId);
 
     /** status PENDING, BOOKED, SETTLED or FAILED. */
-    record Lesson(UUID id, String status, String failureReason, UUID bookingId, long priceCents) {
+    /** {@code cancellationFeeCents}: what the club keeps of a late cancellation (ADR 0022). */
+    record Lesson(UUID id, String status, String failureReason, UUID bookingId, long priceCents, long cancellationFeeCents) {
+
+        public Lesson(UUID id, String status, String failureReason, UUID bookingId, long priceCents) {
+            this(id, status, failureReason, bookingId, priceCents, 0);
+        }
+
 
         public boolean finished() {
             return "SETTLED".equals(status) || "FAILED".equals(status);

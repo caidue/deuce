@@ -85,7 +85,8 @@ class LabRunTest {
     @CsvSource({
             "LESSON_COACH_UNREACHABLE, SETTLED,  0",
             "LESSON_DECLINED,          FAILED,   2",
-            "LESSON_CANCELLED,         REFUNDED, 4"})
+            "LESSON_CANCELLED,         REFUNDED, 4",
+            "LESSON_CANCELLED_LATE,    REFUNDED, 3"})
     void playsALessonAndChecksTheMoneyTheCourtAndThePivot(String scenario, String outcome, int compensations) {
         String run = start(scenario, "lesson");
 
@@ -103,6 +104,10 @@ class LabRunTest {
                     case "REFUNDED" -> "CLOSE_LESSON";
                     default -> "RELEASE_COACH";
                 });
+        if (scenario.equals("LESSON_CANCELLED_LATE")) {
+            assertThat(recording.getList("run.invariants.name", String.class))
+                    .contains("the club keeps its court fee, the rest went back", "only the coach gives the payout back");
+        }
         if (scenario.equals("LESSON_CANCELLED")) {
             assertThat(recording.getList("run.invariants.name", String.class))
                     .contains("everyone got their money back", "the player is refunded before the coach pays back");

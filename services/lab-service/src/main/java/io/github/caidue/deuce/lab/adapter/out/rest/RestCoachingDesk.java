@@ -53,6 +53,6 @@ class RestCoachingDesk implements CoachingDesk {
 
     private static Lesson toPort(io.github.caidue.deuce.lab.adapter.out.rest.coaching.contract.model.Lesson lesson) {
         return new Lesson(lesson.getId(), lesson.getStatus(), lesson.getFailureReason(), lesson.getBookingId(),
-                lesson.getPriceCents());
+                lesson.getPriceCents(), lesson.getCancellationFeeCents() == null ? 0 : lesson.getCancellationFeeCents());
     }
 }

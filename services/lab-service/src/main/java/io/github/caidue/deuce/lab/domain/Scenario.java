@@ -41,6 +41,9 @@ public enum Scenario {
     LESSON_CANCELLED(Kind.LESSON, "A settled lesson with Mila is cancelled in time (ADR 0021). The player is refunded at "
             + "once; the bank cannot reach the coach for 6 s, so the coach gives the payout back later, never not",
             List.of("MEMBER"), Optional.empty(), Optional.of(new Fault(Fault.Kind.UNREACHABLE, Lesson.COACH_PAYEE, 6000))),
+    LESSON_CANCELLED_LATE(Kind.LESSON, "A lesson with Mila a few hours from now is cancelled late (ADR 0022). The club keeps "
+            + "its court fee, the player gets the rest back, and only the coach gives the payout back",
+            List.of("MEMBER"), Optional.empty(), Optional.empty()),
     TOURNAMENT_ENTRIES(Kind.TOURNAMENT, "Entries open for a club cup with a draw of eight (ADR 0017): sixteen members enter "
             + "at once. The eight best ratings get in, whatever order they arrive in; then the top seed withdraws and the "
             + "first on the waitlist moves up",
@@ -136,9 +139,14 @@ public enum Scenario {
     }
 
     /** How many groups rush the club at once (ADR 0014); 0 for a scenario with one booking. */
-    /** LESSON_CANCELLED: the lesson is booked, settled, then cancelled; its fault hits the cancellation. */
+    /** LESSON_CANCELLED(_LATE): the lesson is booked, settled, then cancelled; a fault hits the cancellation. */
     public boolean cancelsTheLesson() {
-        return this == LESSON_CANCELLED;
+        return this == LESSON_CANCELLED || this == LESSON_CANCELLED_LATE;
+    }
+
+    /** LESSON_CANCELLED_LATE books a lesson within the next 24 hours, so its cancellation costs the court fee. */
+    public boolean booksSoon() {
+        return this == LESSON_CANCELLED_LATE;
     }
 
     public int rushGroups() {
