@@ -11,7 +11,7 @@ generated:
 
 | Port | Component |
 |---|---|
-| 8080 | gateway |
+| 8080 | gateway (public paths of booking, player, notification, weather, lab; ADR 0014) |
 | 8101 | booking-service |
 | 8102 | player-service |
 | 8103 | payment-service |

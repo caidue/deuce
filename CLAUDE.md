@@ -11,6 +11,7 @@ docker compose -f infra/compose/compose.yaml up -d   # infrastructure; connect-i
 ./mvnw verify                                         # backend (JDK 25, Docker): unit, Quarkus, Pact and system tests
 ./mvnw verify -DskipSystemTests                       # without the full-landscape saga suite (system-tests)
 ./mvnw -pl load gatling:test -Dsaga=parallel -Drate=10 -Dseconds=20   # load benchmark, against the running stack
+./mvnw -pl load gatling:test -Dsimulation=RushHourSimulation -Dsaga=epic   # 200 players, one slot, through the gateway
 ./mvnw -pl services/booking-service -am quarkus:dev   # one service in dev mode, against the compose stack
 cd frontend && nvm use && npm ci && npm start         # frontend on :4200 (Node 24)
 cd frontend && npx ng test --watch=false              # frontend tests (Vitest)
@@ -39,7 +40,7 @@ cd frontend && npx ng test --watch=false              # frontend tests (Vitest)
 - CQRS on one database (ADR 0007): the write side uses aggregates + Hibernate entities, the read side plain SQL into views and never touches the domain.
 - Ports: `application.command.port` (write), `application.query.port` (read). No package cycles.
 - Service boundaries (ADR 0008): no shared kernel, no shared DTO jar, no shared service. Shared libs only if technical and allowlisted in `services/pom.xml` (`test-support` in test scope; `inbox`, `saga-telemetry`).
-- Each service uses only its own Postgres login (`<service>_app`) and database.
+- Each service uses only its own Postgres login (`<service>_app`) and database, with a pool of at most 30 (`quarkus.datasource.jdbc.max-size`); all pools must fit Postgres' `max_connections` (300, ADR 0014).
 - Contracts first: change the schema in `contracts/` (JSON Schema for events, OpenAPI for HTTP), then regenerate. Generated contract classes live in `adapter..contract` packages and are only used by adapters. Consumers ignore unknown fields; breaking changes get a new versioned schema.
 - Events (ADR 0009): use case → publisher port → messaging adapter maps the domain event to the contract class and fires a `debezium-quarkus-outbox` `ExportedEvent` (type `<Event>.v<n>`, aggregate type = owning service). Never write to Kafka directly from a producer.
 - Consumers: `isolation.level=read_committed` (Debezium writes in Kafka transactions), one `@Incoming` method per channel, `@Transactional`, skip unknown `eventType`s, then `if (inbox.firstDelivery(id header, "<service>.<handler>")) useCase.handle(command);`. Add `db/inbox` to `quarkus.flyway.locations`.
@@ -60,7 +61,7 @@ cd frontend && npx ng test --watch=false              # frontend tests (Vitest)
 
 | Port | What |
 |---|---|
-| 8080 | gateway |
+| 8080 | gateway: routes `/courts`, `/bookings`, `/doubles-bookings`, `/players`, `/notifications`, `/weather`, `/lab`; booking attempts limited per `X-Player-Id` (429, ADR 0014) |
 | 8101–8107 | booking, player, payment, saga-orchestrator, notification, weather, lab |
 | | booking API: `GET /courts`, `GET /courts/{id}/availability?date=`, `POST /bookings`, `GET /bookings/{id}`, `POST /bookings/{id}/confirmation`, `POST /bookings/{id}/cancellation`, `POST /doubles-bookings` (`X-Saga-Type`), `GET /doubles-bookings/{id}` |
 | | lab controls: `PUT /psp/faults` on payment-service (decline players, add delay); `PUT /players/{id}` on player-service |

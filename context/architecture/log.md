@@ -2,6 +2,8 @@
 
 ## 2026-11-27
 
+**Updated** service landscape: the gateway routes and rate-limits (ADR 0014).
+
 **Updated** saga telemetry (booking-service's rain steps) and visual metaphor (rain over the club): the lab's `RAIN` scenario.
 
 **Updated** service landscape: notification-service also tells players about cancellations and rain.

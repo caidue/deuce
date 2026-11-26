@@ -6,7 +6,7 @@ Deuce is a tennis and padel club booking platform, built to learn and show how d
 
 ![Phase 0 club scene](docs/images/phase0-club.png)
 
-> Status: **Phase 4** (all eight sagas). Four players book a court together and split the price; `X-Saga-Type` picks one of the eight saga variants from *Software Architecture: The Hard Parts*. One failure suite (declined payments, rejected quota, a hold that runs out while charging) runs against all eight and checks that no hold, charge or quota is left behind. The lab plays scenarios against the real services and records each saga from the steps the participants report; the UI follows it live or replays a recorded run (`frontend/public/replays`). The UI picks the variant on a saga cube and compares all eight from the lab's runs. Load benchmarks (Gatling) for all eight are below.
+> Status: **Phase 5** (more of the domain: rain, rush hour). Four players book a court together and split the price; `X-Saga-Type` picks one of the eight saga variants from *Software Architecture: The Hard Parts*. One failure suite (declined payments, rejected quota, a hold that runs out while charging) runs against all eight and checks that no hold, charge or quota is left behind. The lab plays scenarios against the real services and records each saga from the steps the participants report; the UI follows it live or replays a recorded run (`frontend/public/replays`). The UI picks the variant on a saga cube and compares all eight from the lab's runs. Load benchmarks (Gatling) for all eight are below, including a rush hour of 200 players through the gateway.
 
 | Anthology, a payment is declined: every undo step, in the order it happened | Epic, the link to the bank is cut: the umpire waits at the fence |
 |---|---|
@@ -62,6 +62,27 @@ The Gatling simulation in `load/` books doubles at a steady rate with one varian
 - Load alone did not break Horror Story here (its 5 s wait was never reached). It breaks on slow participants, as the lab shows above.
 
 Run it yourself: `./mvnw -pl load gatling:test -Dsaga=parallel -Drate=10 -Dseconds=20` (`load/README.md`).
+
+### Rush hour
+
+Sunday 10:00, 200 players (50 groups) want the four courts at once, through the gateway (ADR 0014). Each group tries the courts twice round until a hold works. One run per variant on the same machine:
+
+| Saga | Winners confirmed | Sagas started | 409 (court taken) | 429 (gateway) | Everyone answered after |
+|---|---|---|---|---|---|
+| Epic | 4 / 4 | 372 | 368 | 0 | 6.6 s |
+| Phone Tag | 4 / 4 | 4 | 230 | 138 | 762 ms |
+| Fairy Tale | 4 / 4 | 4 | 230 | 138 | 1.0 s |
+| Time Travel | 4 / 4 | 4 | 230 | 138 | 552 ms |
+| Fantasy Fiction | 4 / 4 | 4 | 230 | 138 | 7.6 s |
+| Horror Story | 4 / 4 | 4 | 230 | 138 | 2.3 s |
+| Parallel | 4 / 4 | 4 | 230 | 138 | 731 ms |
+| Anthology | 4 / 4 | 4 | 230 | 138 | 383 ms |
+
+- **Exactly one winner per court.** The Redis hold decides who gets a court, and the losers cost nothing: no charge, no quota.
+- **Epic pays for contention inside the saga.** Its orchestrator makes the hold, so every attempt starts a Temporal workflow first. It took 372 workflows to hand out 4 courts. Its groups got no 429s because the bucket refilled while they waited.
+- **The first rush broke the infrastructure, not the sagas.** Booking-service's default Redis pool (6 connections, 24 waiting) answered the burst with 500s. The connection pools grew to 50 each against Postgres' 100 connections, so Phone Tag confirmed none of its winners and Time Travel only 1 of 4. The pools are now sized: Postgres pools at most 30 each with `max_connections=300`, and Redis 32 connections with 512 waiting.
+
+Run it yourself: `./mvnw -pl load gatling:test -Dsimulation=RushHourSimulation -Dsaga=epic` (needs the gateway on 8080).
 
 ## Stack
 

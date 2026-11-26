@@ -2,6 +2,8 @@
 
 ## 2026-11-27
 
+**Updated** Redis: the gateway's Bucket4j buckets (ADR 0014) and pool sizing for a rush.
+
 **Updated** Kafka: `weather.events`.
 
 ## 2026-11-26

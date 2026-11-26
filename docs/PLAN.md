@@ -281,7 +281,7 @@ Each phase ends with something working, an updated README and at least one ADR.
 
 ### Phase 5: More of the domain
 - Rain cancellation (weather → Kafka fan-out → mass compensation → Redis waitlist for indoor courts). **Done** (ADR 0013): `RainSystemTest` books three outdoor doubles, makes it rain, and checks that the first-booked moves indoors and the others are refunded and released (consistent again about 10 s after the rain, 5 s of it the waitlist wait). Outdoor courts cannot be held while it rains, notification-service tells the players, a lost Redis waitlist is rebuilt from the bookings, and the lab and UI play it as scenario `RAIN`.
-- Rush-hour scenario (gateway rate limiting, contention on holds)
+- Rush-hour scenario (gateway rate limiting, contention on holds). **Done** (ADR 0014): the gateway routes the public paths and limits booking attempts per player in Redis (Bucket4j, 429); `RushHourSystemTest` and `RushHourSimulation` (200 players, one slot, all eight variants: exactly one winner per court, every winner confirmed). The rush exposed the Redis and Postgres pool limits, now sized. Open: the gate in the UI, a multi-booking lab scenario.
 - Optional: tournament registration (Redis sorted-set waitlist) and coach lessons (multi-party payout)
 - Schema registry (Apicurio); Pact for all remaining contracts
 

@@ -6,14 +6,14 @@ tags: [architecture, services]
 status: stable
 generated:
   by: claude-code/claude-opus-5-5
-  at: "2026-11-27T04:00:00Z"
+  at: "2026-11-27T07:00:00Z"
 ---
 
 # Services
 
 | Service | Port | Owns | Status |
 |---|---|---|---|
-| gateway | 8080 | Routing, rate limiting, lab admin token | skeleton |
+| gateway | 8080 | Routing of the public paths (Vert.x HTTP Proxy), a token bucket per player for booking attempts in Redis (Bucket4j), 429 with Retry-After (ADR 0014) | routes and limits |
 | booking-service | 8101 | Courts, slots, bookings; saga entry point | single and doubles bookings, saga switch, participant API; outbox to `booking.events` |
 | player-service | 8102 | Players, memberships, quotas, ratings | quota reservations (REST and Anthology events) |
 | payment-service | 8103 | Simulated PSP: charges, split payments, refunds | charges and refunds with idempotency keys, fault flags, Anthology payment intents |
