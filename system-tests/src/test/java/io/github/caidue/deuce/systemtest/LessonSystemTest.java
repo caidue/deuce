@@ -67,6 +67,7 @@ class LessonSystemTest {
         JsonPath payouts = given().baseUri(payment).queryParam("reference", id).get("/payouts").jsonPath();
         assertThat(payouts.getList("payee")).containsExactlyInAnyOrder("coach:mila", "club");
         assertThat(payouts.getList("amountCents", Long.class).stream().mapToLong(Long::longValue).sum()).isEqualTo(6000);
+        awaitEvent(id, "\"priceCents\":6000");   // LessonBooked through the outbox (ADR 0020)
     }
 
     @Test
@@ -82,6 +83,8 @@ class LessonSystemTest {
         given().baseUri(booking).get("/bookings/" + failed.getString("bookingId")).then().body("status", equalTo("CANCELLED"));
         assertThat(given().baseUri(payment).queryParam("bookingId", failed.getString("bookingId")).get("/charges")
                 .jsonPath().getList("status")).containsExactly("DECLINED");
+
+        awaitEvent(failed.getString("id"), "\"reason\":\"PAYMENT_DECLINED\"");   // LessonFailed (ADR 0020)
 
         // Same coach, same court, same hour: free again for the next player.
         assertThat(book("mila", member(), "clay-2", hour).getString("status")).isIn("BOOKED", "SETTLED");
@@ -104,6 +107,13 @@ class LessonSystemTest {
         awaitStatus(id, "SETTLED");
         assertThat(given().baseUri(payment).queryParam("reference", id).get("/payouts").jsonPath().getList("payee"))
                 .containsExactlyInAnyOrder("coach:tomas", "club");
+    }
+
+    /** The lesson's event reached coaching.events through the outbox and Debezium. */
+    private static void awaitEvent(String lesson, String expected) {
+        Awaitility.await().atMost(Duration.ofSeconds(60)).pollInterval(Duration.ofSeconds(2)).untilAsserted(() ->
+                assertThat(stack.topic("coaching.events").lines().filter(line -> line.contains(lesson)))
+                        .anySatisfy(line -> assertThat(line).contains(expected)));
     }
 
     private static JsonPath book(String coach, String player, String court, Instant startsAt) {

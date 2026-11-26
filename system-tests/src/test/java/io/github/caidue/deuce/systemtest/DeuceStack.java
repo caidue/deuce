@@ -41,7 +41,7 @@ final class DeuceStack {
         return shared;
     }
     private static final List<String> CONNECTORS = List.of("booking-outbox", "player-outbox", "payment-outbox", "weather-outbox",
-            "tournament-outbox");
+            "tournament-outbox", "coaching-outbox");
 
     private final Network network = Network.newNetwork();
 
