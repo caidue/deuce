@@ -17,8 +17,11 @@ class NotificationEntity {
     @Column(name = "player_id", nullable = false)
     String playerId;
 
-    @Column(name = "booking_id", nullable = false)
+    @Column(name = "booking_id")
     UUID bookingId;
+
+    @Column(name = "tournament_id")
+    UUID tournamentId;
 
     @Column(nullable = false)
     String kind;

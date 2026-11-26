@@ -1,0 +1,97 @@
+{
+  "consumer": {
+    "name": "notification-service"
+  },
+  "messages": [
+    {
+      "contents": {
+        "playerId": "pact-bumped",
+        "position": 1,
+        "reason": "MOVED_TO_WAITLIST",
+        "status": "WAITLISTED",
+        "tournamentId": "5a6b7c8d-9e0f-4a1b-8c2d-3e4f5a6b7c8d",
+        "tournamentName": "Club Cup"
+      },
+      "description": "a TournamentEntryChanged event for a player moved to the waitlist",
+      "matchingRules": {
+        "body": {
+          "$.position": {
+            "combine": "AND",
+            "matchers": [
+              {
+                "match": "integer"
+              }
+            ]
+          },
+          "$.tournamentId": {
+            "combine": "AND",
+            "matchers": [
+              {
+                "match": "regex",
+                "regex": "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}"
+              }
+            ]
+          },
+          "$.tournamentName": {
+            "combine": "AND",
+            "matchers": [
+              {
+                "match": "type"
+              }
+            ]
+          }
+        }
+      },
+      "metaData": {
+        "contentType": "application/json",
+        "eventType": "TournamentEntryChanged.v1"
+      }
+    },
+    {
+      "contents": {
+        "playerId": "pact-withdrawn",
+        "reason": "WITHDRAWN",
+        "status": "WITHDRAWN",
+        "tournamentId": "5a6b7c8d-9e0f-4a1b-8c2d-3e4f5a6b7c8d",
+        "tournamentName": "Club Cup"
+      },
+      "description": "a TournamentEntryChanged event for a withdrawal",
+      "matchingRules": {
+        "body": {
+          "$.tournamentId": {
+            "combine": "AND",
+            "matchers": [
+              {
+                "match": "regex",
+                "regex": "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}"
+              }
+            ]
+          },
+          "$.tournamentName": {
+            "combine": "AND",
+            "matchers": [
+              {
+                "match": "type"
+              }
+            ]
+          }
+        }
+      },
+      "metaData": {
+        "contentType": "application/json",
+        "eventType": "TournamentEntryChanged.v1"
+      }
+    }
+  ],
+  "metadata": {
+    "pact-jvm": {
+      "version": "4.7.7"
+    },
+    "pactSpecification": {
+      "version": "3.0.0"
+    }
+  },
+  "provider": {
+    "name": "tournament-service-events"
+  }
+}

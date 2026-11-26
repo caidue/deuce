@@ -77,12 +77,25 @@
                 <artifactId>jsonschema2pojo-maven-plugin</artifactId>
                 <executions>
                     <execution>
+                        <id>booking-events</id>
                         <goals>
                             <goal>generate</goal>
                         </goals>
                         <configuration>
                             <sourceDirectory>${project.basedir}/../../contracts/events/booking</sourceDirectory>
                             <targetPackage>io.github.caidue.deuce.notification.adapter.in.messaging.contract</targetPackage>
+                            <outputDirectory>${project.build.directory}/generated-sources/jsonschema2pojo-booking</outputDirectory>
+                        </configuration>
+                    </execution>
+                    <execution>
+                        <id>tournament-events</id>
+                        <goals>
+                            <goal>generate</goal>
+                        </goals>
+                        <configuration>
+                            <sourceDirectory>${project.basedir}/../../contracts/events/tournament</sourceDirectory>
+                            <targetPackage>io.github.caidue.deuce.notification.adapter.in.messaging.contract.tournament</targetPackage>
+                            <outputDirectory>${project.build.directory}/generated-sources/jsonschema2pojo-tournament</outputDirectory>
                         </configuration>
                     </execution>
                 </executions>
