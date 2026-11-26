@@ -5,6 +5,9 @@ import io.github.caidue.deuce.booking.application.command.port.BookingRepository
 import io.github.caidue.deuce.booking.application.command.port.CourtHolds;
 import io.github.caidue.deuce.booking.application.command.port.CourtRepository;
 import io.github.caidue.deuce.booking.application.command.port.IndoorWaitlist;
+import io.github.caidue.deuce.booking.application.command.port.SagaStepLog;
+import io.github.caidue.deuce.booking.application.command.port.SagaStepLog.Report;
+import io.github.caidue.deuce.booking.application.command.port.SagaStepLog.Step;
 import io.github.caidue.deuce.booking.domain.Booking;
 import io.github.caidue.deuce.booking.domain.BookingId;
 import io.github.caidue.deuce.booking.domain.BookingStatus;
@@ -35,16 +38,19 @@ public class ServeWaitlistUseCase {
     private final CourtHolds holds;
     private final IndoorWaitlist waitlist;
     private final BookingEventPublisher events;
+    private final SagaStepLog steps;
     private final WaitlistTimings timings;
     private final Clock clock;
 
     ServeWaitlistUseCase(BookingRepository bookings, CourtRepository courts, CourtHolds holds, IndoorWaitlist waitlist,
-                         BookingEventPublisher events, WaitlistTimings timings, Clock clock) {
+                         BookingEventPublisher events, SagaStepLog steps, WaitlistTimings timings,
+                         Clock clock) {
         this.bookings = bookings;
         this.courts = courts;
         this.holds = holds;
         this.waitlist = waitlist;
         this.events = events;
+        this.steps = steps;
         this.timings = timings;
         this.clock = clock;
     }
@@ -68,6 +74,7 @@ public class ServeWaitlistUseCase {
             booking.cancelRainedOut(now);
             bookings.update(booking);
             events.publish(booking.pullEvents());
+            report(booking, Step.CANCEL_BOOKING, now);
             waitlist.leave(booking.slot().startsAt(), booking.id());
         }
     }
@@ -88,12 +95,21 @@ public class ServeWaitlistUseCase {
                 return;   // this court is taken at that time
             }
             Booking booking = waiting.get();
-            booking.moveTo(court, clock.instant());
+            Instant now = clock.instant();
+            booking.moveTo(court, now);
             bookings.update(booking);
             events.publish(booking.pullEvents());
+            report(booking, Step.MOVE_INDOORS, now);
             holds.release(indoor, booking.id());
             waitlist.leave(startsAt, booking.id());
             return;
+        }
+    }
+
+    /** Only doubles bookings belong to a saga the lab follows. */
+    private void report(Booking booking, Step step, Instant at) {
+        if (booking.sagaType() != null) {
+            steps.record(Report.done(booking.id().value(), step, at).sagaType(booking.sagaType()).because("RAINED_OUT"));
         }
     }
 }

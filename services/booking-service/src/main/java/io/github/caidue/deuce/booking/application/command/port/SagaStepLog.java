@@ -13,7 +13,10 @@ public interface SagaStepLog {
     enum Step {
         HOLD_SLOT,
         CONFIRM_BOOKING,
-        FAIL_BOOKING
+        FAIL_BOOKING,
+        RAIN_OUT,
+        MOVE_INDOORS,
+        CANCEL_BOOKING
     }
 
     void record(Report report);

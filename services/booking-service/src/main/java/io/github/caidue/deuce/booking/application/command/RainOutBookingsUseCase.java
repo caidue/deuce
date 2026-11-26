@@ -4,6 +4,9 @@ import io.github.caidue.deuce.booking.application.command.port.BookingEventPubli
 import io.github.caidue.deuce.booking.application.command.port.BookingRepository;
 import io.github.caidue.deuce.booking.application.command.port.IndoorWaitlist;
 import io.github.caidue.deuce.booking.application.command.port.RainForecast;
+import io.github.caidue.deuce.booking.application.command.port.SagaStepLog;
+import io.github.caidue.deuce.booking.application.command.port.SagaStepLog.Report;
+import io.github.caidue.deuce.booking.application.command.port.SagaStepLog.Step;
 import io.github.caidue.deuce.booking.domain.Booking;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.transaction.Transactional;
@@ -22,14 +25,16 @@ public class RainOutBookingsUseCase {
     private final IndoorWaitlist waitlist;
     private final RainForecast forecast;
     private final BookingEventPublisher events;
+    private final SagaStepLog steps;
     private final Clock clock;
 
     RainOutBookingsUseCase(BookingRepository bookings, IndoorWaitlist waitlist, RainForecast forecast,
-                           BookingEventPublisher events, Clock clock) {
+                           BookingEventPublisher events, SagaStepLog steps, Clock clock) {
         this.bookings = bookings;
         this.waitlist = waitlist;
         this.forecast = forecast;
         this.events = events;
+        this.steps = steps;
         this.clock = clock;
     }
 
@@ -42,9 +47,17 @@ public class RainOutBookingsUseCase {
             booking.rainOut(now);
             bookings.update(booking);
             events.publish(booking.pullEvents());
+            report(booking, Step.RAIN_OUT, now);
             // The hold expiry is set when the booking was made, so it orders the waitlist by booking time.
             waitlist.join(booking.slot().startsAt(), booking.id(), booking.holdExpiresAt());
         }
         return hit.size();
+    }
+
+    /** Only doubles bookings belong to a saga the lab follows. */
+    private void report(Booking booking, Step step, Instant at) {
+        if (booking.sagaType() != null) {
+            steps.record(Report.done(booking.id().value(), step, at).sagaType(booking.sagaType()).because("RAINED_OUT"));
+        }
     }
 }

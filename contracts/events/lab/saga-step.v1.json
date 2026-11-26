@@ -36,11 +36,11 @@
     },
     "step": {
       "type": "string",
-      "enum": ["HOLD_SLOT", "RESERVE_QUOTA", "CHARGE_SHARE", "CONFIRM_BOOKING", "FAIL_BOOKING", "RELEASE_QUOTA", "REFUND_SHARE"]
+      "enum": ["HOLD_SLOT", "RESERVE_QUOTA", "CHARGE_SHARE", "CONFIRM_BOOKING", "FAIL_BOOKING", "RELEASE_QUOTA", "REFUND_SHARE", "RAIN_OUT", "MOVE_INDOORS", "CANCEL_BOOKING"]
     },
     "compensation": {
       "type": "boolean",
-      "description": "True for steps that undo an earlier one: FAIL_BOOKING, RELEASE_QUOTA, REFUND_SHARE."
+      "description": "True for steps that undo an earlier one: FAIL_BOOKING, RELEASE_QUOTA, REFUND_SHARE, CANCEL_BOOKING. RAIN_OUT, MOVE_INDOORS and CANCEL_BOOKING come after a confirmed booking was hit by rain (ADR 0013)."
     },
     "outcome": {
       "type": "string",

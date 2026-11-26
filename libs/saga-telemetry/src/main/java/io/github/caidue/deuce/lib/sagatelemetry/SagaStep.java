@@ -18,7 +18,12 @@ public record SagaStep(UUID sagaId, String sagaType, Step step, Outcome outcome,
         CONFIRM_BOOKING(false),
         FAIL_BOOKING(true),
         RELEASE_QUOTA(true),
-        REFUND_SHARE(true);
+        REFUND_SHARE(true),
+        /** Rain hit the confirmed booking; it waits for an indoor court (ADR 0013). */
+        RAIN_OUT(false),
+        MOVE_INDOORS(false),
+        /** Undoes a confirmed booking after rain; the participants then refund and release. */
+        CANCEL_BOOKING(true);
 
         private final boolean compensation;
 
