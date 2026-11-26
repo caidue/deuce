@@ -6,6 +6,7 @@ import static org.hamcrest.Matchers.equalTo;
 
 import io.github.caidue.deuce.booking.TestSlots;
 import io.quarkus.test.junit.QuarkusTest;
+import io.quarkus.test.junit.QuarkusTestProfile;
 import io.quarkus.test.junit.TestProfile;
 import io.restassured.http.ContentType;
 import io.smallrye.reactive.messaging.kafka.companion.KafkaCompanion;
@@ -32,8 +33,17 @@ import org.junit.jupiter.api.Test;
  * first moves indoors; the other two wait, then are cancelled (waitlist wait 3 s in tests) and announce it.
  */
 @QuarkusTest
-@TestProfile(DoublesBookingTest.KeepOutboxRows.class)
+@TestProfile(RainTest.WithWaitlistWorker.class)
 class RainTest {
+
+    /** Keeps outbox rows to look at, and runs the waitlist worker, which is off in the other tests. */
+    public static class WithWaitlistWorker implements QuarkusTestProfile {
+        @Override
+        public Map<String, String> getConfigOverrides() {
+            return Map.of("quarkus.debezium-outbox.remove-after-insert", "false",
+                    "deuce.booking.waitlist-interval", "0.5s");
+        }
+    }
 
     private static final List<String> PLAYERS = List.of("ana", "ben", "carla", "dan");
 
