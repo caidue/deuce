@@ -1,0 +1,62 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+
+    <parent>
+        <groupId>io.github.caidue.deuce</groupId>
+        <artifactId>deuce-parent</artifactId>
+        <version>0.1.0-SNAPSHOT</version>
+    </parent>
+
+    <artifactId>load</artifactId>
+    <name>Deuce load benchmark</name>
+    <description>
+        Gatling simulation that books doubles at a steady rate against the running services, per saga variant
+        (docs/PLAN.md phase 4). Not part of the build's tests: it needs the compose stack and the services. Run with
+        ./mvnw -pl load gatling:test -Dsaga=epic (see the README in this folder).
+    </description>
+
+    <properties>
+        <gatling.version>3.16.1</gatling.version>
+        <gatling-maven-plugin.version>4.22.3</gatling-maven-plugin.version>
+        <!-- Gatling's Netty; the Quarkus BOM in the parent pins an older one (NoClassDefFoundError: IoOps). -->
+        <netty.version>4.2.20.Final</netty.version>
+    </properties>
+
+    <dependencyManagement>
+        <dependencies>
+            <dependency>
+                <groupId>io.netty</groupId>
+                <artifactId>netty-bom</artifactId>
+                <version>${netty.version}</version>
+                <type>pom</type>
+                <scope>import</scope>
+            </dependency>
+        </dependencies>
+    </dependencyManagement>
+
+    <dependencies>
+        <dependency>
+            <groupId>io.gatling.highcharts</groupId>
+            <artifactId>gatling-charts-highcharts</artifactId>
+            <version>${gatling.version}</version>
+            <scope>test</scope>
+        </dependency>
+    </dependencies>
+
+    <build>
+        <plugins>
+            <plugin>
+                <groupId>io.gatling</groupId>
+                <artifactId>gatling-maven-plugin</artifactId>
+                <version>${gatling-maven-plugin.version}</version>
+                <configuration>
+                    <simulationClass>io.github.caidue.deuce.load.DoublesBookingSimulation</simulationClass>
+                    <runDescription>${saga}</runDescription>
+                </configuration>
+            </plugin>
+        </plugins>
+    </build>
+</project>

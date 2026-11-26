@@ -16,6 +16,7 @@
         <module>services</module>
         <!-- After the services: starts them from their target/quarkus-app folders. -->
         <module>system-tests</module>
+        <module>load</module>
     </modules>
 
     <properties>
