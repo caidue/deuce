@@ -8,6 +8,12 @@ Deuce is a tennis and padel club booking platform, built to learn and show how d
 
 > Status: **Phase 2** (first two sagas). Four players can book a court together and split the price, as an **Epic** saga (REST, orchestrated by Temporal) or an **Anthology** saga (Kafka choreography), chosen per request. One failure suite (declined payments, rejected quota, a hold that runs out while charging) runs against both and checks that no hold, charge or quota is left behind. Phase 3 has started: the lab plays scenarios against the real services, records each saga from the steps the participants report, and the UI follows it live or replays a recorded run (`frontend/public/replays`).
 
+| Anthology, a payment is declined: every undo step, in the order it happened | Epic, the link to the bank is cut: the umpire waits at the fence |
+|---|---|
+| ![Anthology run in the lab UI](docs/screenshots/lab-anthology-payment-declined.png) | ![Epic run with a cut network link](docs/screenshots/lab-epic-bank-cut-off.png) |
+
+Screenshots of live runs against the compose stack (placeholder CC0 art).
+
 ## Stack
 
 | Area | Technology |

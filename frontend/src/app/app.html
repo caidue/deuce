@@ -10,12 +10,15 @@
   <span>Doubles split payment</span>
 </header>
 
-<!-- Phaser is large, so the world is loaded as its own chunk. -->
-@defer (on immediate) {
-  <deuce-club-world />
-} @placeholder {
-  <div></div>
-}
+<main>
+  <!-- Phaser is large, so the world is loaded as its own chunk. -->
+  @defer (on immediate) {
+    <deuce-club-world />
+  } @placeholder {
+    <div></div>
+  }
+  <deuce-text-box [message]="lab.message()" />
+</main>
 
 <aside>
   <deuce-lab-controls />
@@ -23,4 +26,3 @@
   <deuce-run-stats />
 </aside>
 
-<deuce-text-box [message]="lab.message()" />

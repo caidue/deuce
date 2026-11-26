@@ -42,7 +42,8 @@ export class ClubScene extends Phaser.Scene {
   private lastPlace: Place = 'booking';
   private faultLayer?: Phaser.GameObjects.Container;
 
-  constructor() {
+  /** @param onReady called once the scene is built; scene.events only exists after Phaser booted the scene */
+  constructor(private readonly onReady: (scene: ClubScene) => void = () => {}) {
     super('club');
   }
 
@@ -62,7 +63,7 @@ export class ClubScene extends Phaser.Scene {
     this.drawScoreboard();
     this.drawUmpire();
     this.players = PLAYER_FRAMES.map((frame) => this.add.sprite(-TILE, PATH_Y, 'chars', frame));
-    this.events.emit('ready');
+    this.onReady(this);
   }
 
   /** Animates one saga step. Called once per beat by the world component. */
@@ -74,7 +75,7 @@ export class ClubScene extends Phaser.Scene {
     if (step.step === 'HOLD_SLOT') {
       this.lastPlace = 'booking';
       this.walkPlayersTo(doorX('booking'), DOOR_Y);
-      this.scoreboard?.setText('C1 HELD').setColor(hex(PALETTE.async));
+      this.scoreboard?.setText('C1 held').setColor(hex(PALETTE.async));
     }
 
     const arrive = () => {
@@ -185,7 +186,7 @@ export class ClubScene extends Phaser.Scene {
   }
 
   private confirmCourt(): void {
-    this.scoreboard?.setText('C1 BOOKED').setColor(hex(PALETTE.ok));
+    this.scoreboard?.setText('C1 booked').setColor(hex(PALETTE.ok));
     const spots = [
       [COURT.x + 12, COURT.y + 12],
       [COURT.x + 12, COURT.y + COURT.h - 12],

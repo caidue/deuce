@@ -36,7 +36,13 @@ export class ClubWorld implements OnDestroy {
       // Text in the scene uses the pixel font, so wait until it is available.
       await document.fonts.load('16px "Kenney Pixel"');
       if (this.destroyed) return;
-      const scene = new ClubScene();
+      const scene = new ClubScene((ready) => {
+        this.scene.set(ready);
+        this.stopListening = this.lab.onPlayed((played) => {
+          if (played.step.step === 'HOLD_SLOT') ready.reset();
+          ready.play(played);
+        });
+      });
       this.game = new Phaser.Game({
         type: Phaser.AUTO,
         parent: this.host().nativeElement,
@@ -47,13 +53,6 @@ export class ClubWorld implements OnDestroy {
         banner: false,
         scale: { mode: Phaser.Scale.FIT, autoCenter: Phaser.Scale.CENTER_BOTH },
         scene: [scene],
-      });
-      scene.events.once('ready', () => {
-        this.scene.set(scene);
-        this.stopListening = this.lab.onPlayed((played) => {
-          if (played.step.step === 'HOLD_SLOT') scene.reset();
-          scene.play(played);
-        });
       });
     });
   }
