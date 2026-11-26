@@ -1,0 +1,15 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "urn:deuce:events:weather:RainStarted:v1",
+  "title": "RainStarted v1",
+  "description": "weather-service: rain makes the outdoor courts unplayable from startsAt until endsAt (ADR 0013). booking-service moves the affected bookings indoors or cancels them.",
+  "type": "object",
+  "additionalProperties": true,
+  "required": ["rainId", "startsAt", "endsAt", "occurredAt"],
+  "properties": {
+    "rainId": {"type": "string", "format": "uuid"},
+    "startsAt": {"type": "string", "format": "date-time"},
+    "endsAt": {"type": "string", "format": "date-time"},
+    "occurredAt": {"type": "string", "format": "date-time"}
+  }
+}
