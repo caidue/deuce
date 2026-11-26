@@ -13,6 +13,7 @@ import au.com.dius.pact.core.model.annotations.Pact;
 import au.com.dius.pact.core.model.messaging.Message;
 import au.com.dius.pact.core.model.messaging.MessagePact;
 import io.github.caidue.deuce.notification.adapter.in.messaging.LessonBookedConsumer;
+import io.github.caidue.deuce.notification.adapter.in.messaging.LessonCancelledConsumer;
 import io.github.caidue.deuce.notification.adapter.in.messaging.LessonFailedConsumer;
 import io.quarkus.test.junit.QuarkusTest;
 import jakarta.inject.Inject;
@@ -38,6 +39,9 @@ class CoachingEventsPactTest {
     @Inject
     LessonFailedConsumer failed;
 
+    @Inject
+    LessonCancelledConsumer cancelled;
+
     private static PactDslJsonBody lesson(String player) {
         return new PactDslJsonBody().uuid("lessonId", LESSON).stringType("coachName", "Mila").stringValue("playerId", player)
                 .stringMatcher("startsAt", BookingEventsPactTest.INSTANT, "2031-05-06T08:00:00Z");
@@ -57,6 +61,21 @@ class CoachingEventsPactTest {
                 .withMetadata(Map.of("eventType", "LessonFailed.v1"))
                 .withContent(lesson("pact-declined").stringType("reason", "PAYMENT_DECLINED"))
                 .toPact();
+    }
+
+    @Pact(consumer = "notification-service")
+    MessagePact lessonCancelled(MessagePactBuilder builder) {
+        return builder.expectsToReceive("a LessonCancelled event")
+                .withMetadata(Map.of("eventType", "LessonCancelled.v1"))
+                .withContent(lesson("pact-cancelling").integerType("refundCents", 6000L))
+                .toPact();
+    }
+
+    @Test
+    @PactTestFor(pactMethod = "lessonCancelled")
+    void tellsThePlayerTheLessonIsCancelledAndRefunded(List<Message> messages) throws Exception {
+        cancelled.onLessonCancelled(BookingEventsPactTest.record(messages.getFirst()));
+        notified("pact-cancelling", "LESSON_CANCELLED");
     }
 
     @Test

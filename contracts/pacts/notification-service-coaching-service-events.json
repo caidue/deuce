@@ -68,6 +68,58 @@
       "contents": {
         "coachName": "Mila",
         "lessonId": "6a7b8c9d-0e1f-4a2b-8c3d-4e5f6a7b8c9d",
+        "playerId": "pact-cancelling",
+        "refundCents": 6000,
+        "startsAt": "2031-05-06T08:00:00Z"
+      },
+      "description": "a LessonCancelled event",
+      "matchingRules": {
+        "body": {
+          "$.coachName": {
+            "combine": "AND",
+            "matchers": [
+              {
+                "match": "type"
+              }
+            ]
+          },
+          "$.lessonId": {
+            "combine": "AND",
+            "matchers": [
+              {
+                "match": "regex",
+                "regex": "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}"
+              }
+            ]
+          },
+          "$.refundCents": {
+            "combine": "AND",
+            "matchers": [
+              {
+                "match": "integer"
+              }
+            ]
+          },
+          "$.startsAt": {
+            "combine": "AND",
+            "matchers": [
+              {
+                "match": "regex",
+                "regex": "\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?Z"
+              }
+            ]
+          }
+        }
+      },
+      "metaData": {
+        "contentType": "application/json",
+        "eventType": "LessonCancelled.v1"
+      }
+    },
+    {
+      "contents": {
+        "coachName": "Mila",
+        "lessonId": "6a7b8c9d-0e1f-4a2b-8c3d-4e5f6a7b8c9d",
         "playerId": "pact-declined",
         "reason": "PAYMENT_DECLINED",
         "startsAt": "2031-05-06T08:00:00Z"

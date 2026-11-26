@@ -19,7 +19,8 @@ public record Notification(UUID id, String playerId, UUID bookingId, UUID tourna
         CANCELLED,
         TOURNAMENT_ENTRY,
         LESSON_BOOKED,
-        LESSON_FAILED
+        LESSON_FAILED,
+        LESSON_CANCELLED
     }
 
     /** All courts are in one club, so messages use the club's local time. */
@@ -110,6 +111,14 @@ public record Notification(UUID id, String playerId, UUID bookingId, UUID tourna
         String text = "Your lesson with %s on %s could not be booked: %s. Nothing was charged.".formatted(coachName,
                 DAY_AND_TIME.format(startsAt.atZone(CLUB_TIME)), why);
         return new Notification(UUID.randomUUID(), playerId, null, null, lessonId, Kind.LESSON_FAILED, text, now);
+    }
+
+    /** The player cancelled a lesson in time (ADR 0021): the money comes back. */
+    public static Notification lessonCancelled(String playerId, UUID lessonId, String coachName, Instant startsAt,
+                                               long refundCents, Instant now) {
+        String text = "Your lesson with %s on %s is cancelled. %s will be refunded.".formatted(coachName,
+                DAY_AND_TIME.format(startsAt.atZone(CLUB_TIME)), euros(refundCents));
+        return new Notification(UUID.randomUUID(), playerId, null, null, lessonId, Kind.LESSON_CANCELLED, text, now);
     }
 
     private static String euros(long cents) {
