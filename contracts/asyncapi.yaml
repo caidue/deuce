@@ -3,13 +3,14 @@
 asyncapi: 3.0.0
 info:
   title: Deuce events
-  version: 0.1.0
+  version: 0.2.0
   description: |
-    Every topic has one owning service, which publishes through its transactional outbox and Debezium.
-    Each message carries headers set by the Debezium outbox event router:
+    Every domain topic (`<owner>.events`) has one owning service, which publishes through its transactional
+    outbox and Debezium (ADR 0009). Each of these messages carries headers set by the Debezium outbox event router:
     `id` (unique event id, used by consumers to deduplicate), `eventType` (`<Event>.v<n>`)
     and, if the event was caused inside a trace, `traceparent` (W3C trace context).
-    Consumers ignore unknown fields and event types they do not handle.
+    Consumers read with `isolation.level=read_committed` and ignore unknown fields and event types they do not handle.
+    `lab.saga-steps` is telemetry, not a domain topic: every saga participant writes to it directly (ADR 0011).
 
 defaultContentType: application/json
 
@@ -29,6 +30,34 @@ channels:
         $ref: '#/components/messages/BookingConfirmed'
       BookingCancelled:
         $ref: '#/components/messages/BookingCancelled'
+      DoublesBookingRequested:
+        $ref: '#/components/messages/DoublesBookingRequested'
+      DoublesBookingConfirmed:
+        $ref: '#/components/messages/DoublesBookingConfirmed'
+      DoublesBookingFailed:
+        $ref: '#/components/messages/DoublesBookingFailed'
+  playerEvents:
+    address: player.events
+    description: Quota decisions for doubles bookings (Anthology saga step 2). Key = booking id.
+    messages:
+      QuotaReserved:
+        $ref: '#/components/messages/QuotaReserved'
+      QuotaRejected:
+        $ref: '#/components/messages/QuotaRejected'
+  paymentEvents:
+    address: payment.events
+    description: Results of charging all shares of a doubles booking (Anthology saga step 3). Key = booking id.
+    messages:
+      PaymentsCompleted:
+        $ref: '#/components/messages/PaymentsCompleted'
+      PaymentsFailed:
+        $ref: '#/components/messages/PaymentsFailed'
+  labSagaSteps:
+    address: lab.saga-steps
+    description: Saga steps reported by the participants, for the lab and the UI. Key = saga id. Owned by lab-service, written by booking-, player- and payment-service.
+    messages:
+      SagaStep:
+        $ref: '#/components/messages/SagaStep'
 
 operations:
   publishBookingEvents:
@@ -36,13 +65,89 @@ operations:
     summary: booking-service (via outbox and Debezium)
     channel:
       $ref: '#/channels/bookingEvents'
+  publishPlayerEvents:
+    action: send
+    summary: player-service (via outbox and Debezium)
+    channel:
+      $ref: '#/channels/playerEvents'
+  publishPaymentEvents:
+    action: send
+    summary: payment-service (via outbox and Debezium)
+    channel:
+      $ref: '#/channels/paymentEvents'
   notifyPlayers:
     action: receive
-    summary: notification-service handles BookingHeld.v1
+    summary: notification-service (group notification-service) sends a notice to the player
     channel:
       $ref: '#/channels/bookingEvents'
     messages:
       - $ref: '#/channels/bookingEvents/messages/BookingHeld'
+  reserveQuota:
+    action: receive
+    summary: player-service (group player-service.reserve-quota) reserves quota, Anthology only
+    channel:
+      $ref: '#/channels/bookingEvents'
+    messages:
+      - $ref: '#/channels/bookingEvents/messages/DoublesBookingRequested'
+  releaseQuota:
+    action: receive
+    summary: player-service (group player-service.release-quota) releases quota, Anthology only
+    channel:
+      $ref: '#/channels/bookingEvents'
+    messages:
+      - $ref: '#/channels/bookingEvents/messages/DoublesBookingFailed'
+  recordPaymentRequest:
+    action: receive
+    summary: payment-service (group payment-service.record-request) records the shares to charge, Anthology only
+    channel:
+      $ref: '#/channels/bookingEvents'
+    messages:
+      - $ref: '#/channels/bookingEvents/messages/DoublesBookingRequested'
+  refundBooking:
+    action: receive
+    summary: payment-service (group payment-service.refund) refunds and cancels the payment intent, Anthology only
+    channel:
+      $ref: '#/channels/bookingEvents'
+    messages:
+      - $ref: '#/channels/bookingEvents/messages/DoublesBookingFailed'
+  chargeShares:
+    action: receive
+    summary: payment-service (group payment-service.charge-shares) charges once the quota is reserved
+    channel:
+      $ref: '#/channels/playerEvents'
+    messages:
+      - $ref: '#/channels/playerEvents/messages/QuotaReserved'
+  failOnQuotaRejected:
+    action: receive
+    summary: booking-service (group booking-service.fail-on-quota-rejected) fails the booking
+    channel:
+      $ref: '#/channels/playerEvents'
+    messages:
+      - $ref: '#/channels/playerEvents/messages/QuotaRejected'
+  confirmOnPaymentsCompleted:
+    action: receive
+    summary: booking-service (group booking-service.confirm-on-payments-completed) confirms the booking
+    channel:
+      $ref: '#/channels/paymentEvents'
+    messages:
+      - $ref: '#/channels/paymentEvents/messages/PaymentsCompleted'
+  failOnPaymentsFailed:
+    action: receive
+    summary: booking-service (group booking-service.fail-on-payments-failed) fails the booking
+    channel:
+      $ref: '#/channels/paymentEvents'
+    messages:
+      - $ref: '#/channels/paymentEvents/messages/PaymentsFailed'
+  reportSagaSteps:
+    action: send
+    summary: booking-, player- and payment-service through libs/saga-telemetry, after their transaction commits
+    channel:
+      $ref: '#/channels/labSagaSteps'
+  collectSagaSteps:
+    action: receive
+    summary: lab-service stores the steps and streams them to the UI
+    channel:
+      $ref: '#/channels/labSagaSteps'
 
 components:
   messages:
@@ -64,6 +169,52 @@ components:
         $ref: '#/components/schemas/OutboxHeaders'
       payload:
         $ref: './events/booking/booking-cancelled.v1.json'
+    DoublesBookingRequested:
+      name: DoublesBookingRequested.v1
+      headers:
+        $ref: '#/components/schemas/OutboxHeaders'
+      payload:
+        $ref: './events/booking/doubles-booking-requested.v1.json'
+    DoublesBookingConfirmed:
+      name: DoublesBookingConfirmed.v1
+      headers:
+        $ref: '#/components/schemas/OutboxHeaders'
+      payload:
+        $ref: './events/booking/doubles-booking-confirmed.v1.json'
+    DoublesBookingFailed:
+      name: DoublesBookingFailed.v1
+      headers:
+        $ref: '#/components/schemas/OutboxHeaders'
+      payload:
+        $ref: './events/booking/doubles-booking-failed.v1.json'
+    QuotaReserved:
+      name: QuotaReserved.v1
+      headers:
+        $ref: '#/components/schemas/OutboxHeaders'
+      payload:
+        $ref: './events/player/quota-reserved.v1.json'
+    QuotaRejected:
+      name: QuotaRejected.v1
+      headers:
+        $ref: '#/components/schemas/OutboxHeaders'
+      payload:
+        $ref: './events/player/quota-rejected.v1.json'
+    PaymentsCompleted:
+      name: PaymentsCompleted.v1
+      headers:
+        $ref: '#/components/schemas/OutboxHeaders'
+      payload:
+        $ref: './events/payment/payments-completed.v1.json'
+    PaymentsFailed:
+      name: PaymentsFailed.v1
+      headers:
+        $ref: '#/components/schemas/OutboxHeaders'
+      payload:
+        $ref: './events/payment/payments-failed.v1.json'
+    SagaStep:
+      name: SagaStep.v1
+      payload:
+        $ref: './events/lab/saga-step.v1.json'
   schemas:
     OutboxHeaders:
       type: object
