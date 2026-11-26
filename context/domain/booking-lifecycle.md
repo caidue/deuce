@@ -6,7 +6,7 @@ tags: [domain, booking, hold, redis]
 status: stable
 generated:
   by: claude-code/claude-opus-5-5
-  at: "2026-11-27T02:00:00Z"
+  at: "2026-11-27T04:00:00Z"
 ---
 
 # States
@@ -28,7 +28,7 @@ POST /bookings ──► HELD ──confirmation before expiry──► CONFIRME
 
 # Events
 
-`BookingHeld.v1`, `BookingConfirmed.v1`, `BookingCancelled.v1` on `booking.events` (schemas in `contracts/events/booking/`). notification-service tells the player when a court is held. See [outbox and inbox](../architecture/outbox-and-inbox.md).
+`BookingHeld.v1`, `BookingConfirmed.v1`, `BookingCancelled.v1` on `booking.events` (schemas in `contracts/events/booking/`). notification-service tells the player when a court is held, and about cancellations and rain. See [outbox and inbox](../architecture/outbox-and-inbox.md).
 
 # Errors
 
@@ -42,4 +42,8 @@ Phase 2 turns this single-player flow into the [doubles split payment](doubles-s
 
 # Rain (ADR 0013)
 
-A CONFIRMED booking on an outdoor court whose slot starts while it rains becomes RAINED_OUT and joins the indoor waitlist of its start time (Redis sorted set, earliest booking first). The waitlist worker moves it to a free indoor court at the same time (CONFIRMED again, `BookingMovedIndoors`), or, after `deuce.booking.waitlist-wait`, cancels it (CANCELLED, reason RAINED_OUT, `DoublesBookingCancelled`): payment-service refunds every share and player-service releases the quota. The players keep paying while they wait.
+A CONFIRMED booking on an outdoor court whose slot starts while it rains becomes RAINED_OUT and joins the indoor waitlist of its start time (Redis sorted set, earliest booking first). The waitlist worker moves it to a free indoor court at the same time (CONFIRMED again, `BookingMovedIndoors`), or, after `deuce.booking.waitlist-wait`, cancels it (CANCELLED, reason RAINED_OUT, `DoublesBookingCancelled`): payment-service refunds every share and player-service releases the quota. The players keep paying while they wait. Every booking-service instance's worker first rebuilds the waitlist from the RAINED_OUT bookings, so losing Redis loses nobody's place: the order comes from when each booking was made.
+
+While it rains (the windows from `RainStarted`, stored in `rain_window`), outdoor courts cannot be held: `POST /bookings` and every doubles variant answer 409 `RAINING`. Indoor courts stay bookable.
+
+notification-service tells every player when their booking is rained out, moved indoors or cancelled (and refunded).

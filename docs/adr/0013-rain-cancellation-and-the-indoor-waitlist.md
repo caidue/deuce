@@ -32,6 +32,8 @@ Option 3.
 ## Consequences
 
 - One `RainStarted` turns into many independent compensations; the lab can measure how long the whole club takes to become consistent again.
-- The indoor courts are shared fairly across booking-service instances, because the order lives in Redis, not in one instance's memory. If Redis loses the waitlist, the worker can rebuild it from the RAINED_OUT bookings (not implemented yet).
+- The indoor courts are shared fairly across booking-service instances, because the order lives in Redis, not in one instance's memory. If Redis loses the waitlist, the worker rebuilds it from the RAINED_OUT bookings before every round (the score is the booking's hold expiry, so the order survives).
 - Players keep paying and keep their quota while they wait; the deadline bounds how long. A shorter deadline frees money sooner but gives indoor courts less chance to open up.
+- booking-service stores the rain windows it heard of (`rain_window`) and refuses to hold an outdoor court that starts in one (409 `RAINING`), so no new booking walks into the rain it was just cancelled for.
+- notification-service tells every player of a rained-out, moved or cancelled booking; each event type has its own consumer group (one use case per endpoint).
 - Moving keeps the price the players paid; an indoor court costs more, which the club absorbs (no second payment saga).
