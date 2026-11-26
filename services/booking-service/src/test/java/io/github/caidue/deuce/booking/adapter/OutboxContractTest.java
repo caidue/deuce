@@ -50,7 +50,7 @@ class OutboxContractTest {
     @Inject
     DataSource dataSource;
 
-    record OutboxRow(String aggregateType, String type, String payload, String traceparent) {}
+    record OutboxRow(String aggregateType, String type, String payload, String spanContext) {}
 
     @Test
     void lifecycleEventsMatchTheirContracts() throws Exception {
@@ -64,7 +64,8 @@ class OutboxContractTest {
                 .containsExactly("BookingHeld.v1", "BookingConfirmed.v1", "BookingCancelled.v1");
         for (OutboxRow row : rows) {
             assertThat(row.aggregateType()).isEqualTo("booking");
-            assertThat(row.traceparent()).as("trace context of the request").matches("00-[0-9a-f]{32}-[0-9a-f]{16}-0[01]");
+            assertThat(row.spanContext()).as("trace context for Debezium's tracing (ADR 0009)")
+                    .containsPattern("traceparent=00-[0-9a-f]{32}-[0-9a-f]{16}-0[01]");
             assertThat(schemaFor(row.type()).validate(row.payload(), InputFormat.JSON))
                     .as("%s payload %s", row.type(), row.payload())
                     .isEmpty();
@@ -79,7 +80,7 @@ class OutboxContractTest {
     private List<OutboxRow> outboxRowsOf(String booking) throws SQLException {
         try (Connection connection = dataSource.getConnection();
                 PreparedStatement statement = connection.prepareStatement(
-                        "SELECT aggregatetype, type, payload, traceparent FROM outbox_event WHERE aggregateid = ? ORDER BY timestamp")) {
+                        "SELECT aggregatetype, type, payload, tracingspancontext FROM outbox_event WHERE aggregateid = ? ORDER BY timestamp")) {
             statement.setString(1, booking);
             List<OutboxRow> rows = new ArrayList<>();
             try (ResultSet result = statement.executeQuery()) {

@@ -16,7 +16,7 @@ Single broker in KRaft mode (no ZooKeeper). Inside compose: `kafka:9092`. From t
 
 # Use in Deuce
 
-- Domain events published through the outbox via [Debezium](debezium.md). Topics are named `<owner>.events` (`booking.events`, `player.events`, `payment.events`: 3 partitions, key = booking id, headers `id`, `eventType`, `traceparent`).
+- Domain events published through the outbox via [Debezium](debezium.md). Topics are named `<owner>.events` (`booking.events`, `player.events`, `payment.events`: 3 partitions, key = booking id, headers `id`, `eventType`, and `traceparent` from Debezium's tracing).
 - Contracts: JSON Schemas in `contracts/events`, described in `contracts/asyncapi.yaml`.
 - Commands and replies for async saga variants ([saga variants](../architecture/saga-variants.md)).
 - Fan-out for rain cancellation (phase 5).

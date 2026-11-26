@@ -76,10 +76,25 @@ services:
 
   # Debezium on Kafka Connect: relays the transactional outbox tables to Kafka (CDC).
   connect:
-    image: quay.io/debezium/connect:3.7.1.Final
+    build: ./connect   # Debezium image plus the OpenTelemetry Java agent
+    image: deuce/connect:3.7.1-otel
     ports:
       - "8083:8083"
     environment:
+      # Tracing (ADR 0009): the outbox event router continues the trace from the tracingspancontext column.
+      ENABLE_OTEL: "true"
+      KAFKA_OPTS: -javaagent:/kafka/otel-agent/opentelemetry-javaagent.jar
+      OTEL_SERVICE_NAME: kafka-connect
+      OTEL_EXPORTER_OTLP_ENDPOINT: http://otel-lgtm:4317
+      OTEL_EXPORTER_OTLP_PROTOCOL: grpc
+      OTEL_METRICS_EXPORTER: none
+      OTEL_LOGS_EXPORTER: none
+      OTEL_PROPAGATORS: tracecontext
+      # Only the spans Debezium creates itself (db-log-write, debezium-read): no automatic Kafka or JDBC spans.
+      # The automatic Kafka producer span had no parent and overwrote the traceparent header, so consumers
+      # started new traces; JDBC and Connect's own topics were noise.
+      OTEL_INSTRUMENTATION_COMMON_DEFAULT_ENABLED: "false"
+      OTEL_INSTRUMENTATION_OPENTELEMETRY_API_ENABLED: "true"
       BOOTSTRAP_SERVERS: kafka:9092
       GROUP_ID: deuce-connect
       CONFIG_STORAGE_TOPIC: connect_configs

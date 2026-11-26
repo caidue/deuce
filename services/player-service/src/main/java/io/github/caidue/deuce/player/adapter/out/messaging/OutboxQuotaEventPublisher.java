@@ -8,13 +8,9 @@ import io.github.caidue.deuce.player.application.command.port.QuotaEventPublishe
 import io.github.caidue.deuce.player.domain.QuotaEvent;
 import io.github.caidue.deuce.player.domain.QuotaEvent.QuotaRejected;
 import io.github.caidue.deuce.player.domain.QuotaEvent.QuotaReserved;
-import io.opentelemetry.api.trace.propagation.W3CTraceContextPropagator;
-import io.opentelemetry.context.Context;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.enterprise.event.Event;
-import java.util.HashMap;
 import java.util.List;
-import java.util.Map;
 
 /** Maps quota events to contracts/events/player and writes them to the outbox (ADR 0009). */
 @ApplicationScoped
@@ -50,9 +46,6 @@ class OutboxQuotaEventPublisher implements QuotaEventPublisher {
     }
 
     private PlayerOutboxEvent outboxEvent(QuotaEvent event, String type, Object payload) {
-        Map<String, String> trace = new HashMap<>();
-        W3CTraceContextPropagator.getInstance().inject(Context.current(), trace, Map::put);
-        return new PlayerOutboxEvent(event.bookingId().toString(), type, event.occurredAt(), json.valueToTree(payload),
-                trace.get("traceparent"));
+        return new PlayerOutboxEvent(event.bookingId().toString(), type, event.occurredAt(), json.valueToTree(payload));
     }
 }

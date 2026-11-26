@@ -9,13 +9,9 @@ import io.github.caidue.deuce.payment.application.command.port.PaymentEventPubli
 import io.github.caidue.deuce.payment.domain.PaymentEvent;
 import io.github.caidue.deuce.payment.domain.PaymentEvent.PaymentsCompleted;
 import io.github.caidue.deuce.payment.domain.PaymentEvent.PaymentsFailed;
-import io.opentelemetry.api.trace.propagation.W3CTraceContextPropagator;
-import io.opentelemetry.context.Context;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.enterprise.event.Event;
-import java.util.HashMap;
 import java.util.List;
-import java.util.Map;
 
 /** Maps payment events to contracts/events/payment and writes them to the outbox (ADR 0009). */
 @ApplicationScoped
@@ -54,9 +50,6 @@ class OutboxPaymentEventPublisher implements PaymentEventPublisher {
     }
 
     private PaymentOutboxEvent outboxEvent(PaymentEvent event, String type, Object payload) {
-        Map<String, String> trace = new HashMap<>();
-        W3CTraceContextPropagator.getInstance().inject(Context.current(), trace, Map::put);
-        return new PaymentOutboxEvent(event.bookingId().toString(), type, event.occurredAt(), json.valueToTree(payload),
-                trace.get("traceparent"));
+        return new PaymentOutboxEvent(event.bookingId().toString(), type, event.occurredAt(), json.valueToTree(payload));
     }
 }

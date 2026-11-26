@@ -8,7 +8,7 @@ info:
     Every domain topic (`<owner>.events`) has one owning service, which publishes through its transactional
     outbox and Debezium (ADR 0009). Each of these messages carries headers set by the Debezium outbox event router:
     `id` (unique event id, used by consumers to deduplicate), `eventType` (`<Event>.v<n>`)
-    and, if the event was caused inside a trace, `traceparent` (W3C trace context).
+    and, if the event was caused inside a trace and Connect runs with tracing, `traceparent` (W3C trace context of Debezium's `db-log-write` span).
     Consumers read with `isolation.level=read_committed` and ignore unknown fields and event types they do not handle.
     `lab.saga-steps` is telemetry, not a domain topic: every saga participant writes to it directly (ADR 0011).
 

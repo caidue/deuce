@@ -25,5 +25,7 @@
   "transforms.outbox.route.by.field": "aggregatetype",
   "transforms.outbox.route.topic.replacement": "${routedByValue}.events",
   "transforms.outbox.table.field.event.key": "aggregateid",
-  "transforms.outbox.table.fields.additional.placement": "type:header:eventType,traceparent:header:traceparent"
+  "transforms.outbox.table.fields.additional.placement": "type:header:eventType",
+  "transforms.outbox.tracing.span.context.field": "tracingspancontext",
+  "transforms.outbox.tracing.with.context.field.only": "true"
 }

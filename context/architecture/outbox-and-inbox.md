@@ -6,7 +6,7 @@ tags: [architecture, outbox, inbox, debezium, kafka, idempotency]
 status: stable
 generated:
   by: claude-code/claude-opus-5-5
-  at: "2026-11-26T12:00:00Z"
+  at: "2026-11-26T18:00:00Z"
 ---
 
 # Problem
@@ -17,7 +17,7 @@ A use case changes its data and must tell others about it. Writing to Postgres a
 
 1. **Use case** (`HoldCourtUseCase`): saves the aggregate and calls the `BookingEventPublisher` port with the aggregate's recorded domain events.
 2. **Outbound messaging adapter** (`OutboxBookingEventPublisher`): maps each domain event to its generated contract class (`BookingHeldV1`), fires a `debezium-quarkus-outbox` `ExportedEvent`. The extension inserts an `outbox_event` row in the same transaction and deletes it again.
-3. **[Debezium](../technology/debezium.md)** reads the insert from the WAL and the Outbox Event Router writes it to `booking.events`: key = booking id, headers `id`, `eventType` (`BookingHeld.v1`), `traceparent`. Kafka Connect runs with exactly-once source support: records and source offsets go into Kafka in one transaction.
+3. **[Debezium](../technology/debezium.md)** reads the insert from the WAL and the Outbox Event Router writes it to `booking.events`: key = booking id, headers `id`, `eventType` (`BookingHeld.v1`) and `traceparent` (from Debezium's own span `db-log-write`, ADR 0009). Kafka Connect runs with exactly-once source support: records and source offsets go into Kafka in one transaction.
 4. **Inbound messaging adapter** (`BookingEventsConsumer`): reads with `isolation.level=read_committed`; one `@Transactional @Incoming` method; skips event types it does not handle; `if (inbox.firstDelivery(id, "notification.court-held")) useCase.handle(command);`
 5. **`libs/inbox`**: `INSERT … ON CONFLICT DO NOTHING` into `processed_message (consumer, message_id)` in the consumer's database. Rolls back with the work if the use case fails, so the redelivery is processed again.
 
