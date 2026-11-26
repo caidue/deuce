@@ -1,6 +1,7 @@
 /**
  * Tile layout of the placeholder club (20×12 tiles of 16px, Kenney Tiny Town indices).
- * Phase 0 placeholder: will be replaced by a Tiled map (docs/VISUAL_DESIGN.md §7).
+ * One building per service the saga touches, plus the Kafka post office (docs/VISUAL_DESIGN.md §3).
+ * Placeholder: will be replaced by a Tiled map (docs/VISUAL_DESIGN.md §7).
  */
 export const COLS = 20;
 export const ROWS = 12;
@@ -13,7 +14,8 @@ const EMPTY = -1;
 
 /** Row of the main path and the columns of the building doors that connect to it. */
 export const PATH_ROW = 6;
-export const DOORS = { booking: 3, kafka: 10, payment: 16 } as const;
+export const DOORS = { booking: 2, player: 7, kafka: 12, payment: 17 } as const;
+export type Place = keyof typeof DOORS;
 
 /** Buildings: 3×3 tiles (roof top, roof bottom, wall). */
 const RED_ROOF = [[52, 53, 54], [64, 65, 66]];
@@ -22,15 +24,16 @@ const WOOD_WALL = [84, 85, 84];
 const STONE_WALL = [88, 89, 88];
 
 export const BUILDINGS = [
-  { id: 'booking', label: 'Booking', col: 2, roof: RED_ROOF, wall: WOOD_WALL },
-  { id: 'kafka', label: 'Kafka', col: 9, roof: GREY_ROOF, wall: STONE_WALL },
-  { id: 'payment', label: 'Payment', col: 15, roof: RED_ROOF, wall: STONE_WALL },
+  { id: 'booking', label: 'Club', col: 1, roof: RED_ROOF, wall: WOOD_WALL },
+  { id: 'player', label: 'Players', col: 6, roof: RED_ROOF, wall: WOOD_WALL },
+  { id: 'kafka', label: 'Kafka', col: 11, roof: GREY_ROOF, wall: STONE_WALL },
+  { id: 'payment', label: 'Bank', col: 16, roof: GREY_ROOF, wall: STONE_WALL },
 ] as const;
 const BUILDING_TOP_ROW = 2;
 
 /** Small trees (28) and bushes (5). */
 const DECORATION: [row: number, col: number, tile: number][] = [
-  [0, 0, 28], [0, 7, 5], [0, 13, 28], [0, 19, 5], [1, 6, 28], [1, 18, 28],
+  [0, 0, 28], [0, 5, 5], [0, 10, 28], [0, 15, 5], [0, 19, 28], [1, 19, 5],
   [8, 0, 5], [9, 2, 28], [10, 0, 28], [10, 4, 5], [8, 5, 28],
 ];
 

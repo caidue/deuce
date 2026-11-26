@@ -1,0 +1,92 @@
+import { TestBed } from '@angular/core/testing';
+import { LabApi } from './lab-api';
+import { RunRecording, SagaStep } from './lab-types';
+import { SagaLab } from './saga-lab';
+
+const T0 = Date.parse('2026-11-26T10:00:00Z');
+
+function step(sagaId: string, name: SagaStep['step'], millis: number, extra: Partial<SagaStep> = {}): SagaStep {
+  return {
+    stepId: `${sagaId}-${name}-${millis}`,
+    sagaId,
+    sagaType: 'anthology',
+    service: 'booking-service',
+    step: name,
+    compensation: false,
+    rejected: false,
+    reason: null,
+    playerId: null,
+    amountCents: null,
+    occurredAt: new Date(T0 + millis).toISOString(),
+    ...extra,
+  };
+}
+
+describe('SagaLab', () => {
+  let lab: SagaLab;
+
+  beforeEach(() => {
+    TestBed.configureTestingModule({
+      providers: [{ provide: LabApi, useValue: { recording: () => new Promise(() => {}) } }],
+    });
+    lab = TestBed.inject(SagaLab);
+  });
+
+  it('follows the newest saga and plays its steps in the order they happened', () => {
+    const played: string[] = [];
+    lab.onPlayed((p) => played.push(`${p.step.step}+${p.sinceStartMillis}`));
+
+    lab.receive({ type: 'step', step: step('a', 'HOLD_SLOT', 0), run: null, at: '' });
+    lab.receive({ type: 'step', step: step('b', 'HOLD_SLOT', 5), run: null, at: '' });
+    lab.receive({ type: 'step', step: step('b', 'FAIL_BOOKING', 900, { compensation: true }), run: null, at: '' });
+    lab.receive({
+      type: 'step',
+      step: step('b', 'RESERVE_QUOTA', 300, { service: 'player-service', rejected: true, reason: 'NO_MEMBERSHIP' }),
+      run: null,
+      at: '',
+    });
+    lab.receive({ type: 'step', step: step('a', 'CONFIRM_BOOKING', 400), run: null, at: '' });
+    for (let i = 0; i < 4; i++) lab.beat();
+
+    expect(lab.followed()).toBe('b');
+    expect(played).toEqual(['HOLD_SLOT+0', 'RESERVE_QUOTA+295', 'FAIL_BOOKING+895']);
+    expect(lab.message()).toContain('releases the court');
+  });
+
+  it('replays a recording and shows its result when the last step was played', () => {
+    const recording: RunRecording = {
+      version: 1,
+      run: {
+        id: 'run',
+        scenario: 'EVERYONE_PAYS',
+        sagaType: 'epic',
+        status: 'FINISHED',
+        requestedAt: '',
+        bookingId: 'c',
+        startedAt: null,
+        finishedAt: null,
+        outcome: 'CONFIRMED',
+        failureReason: null,
+        error: null,
+        invariants: [{ name: 'every share is paid', holds: true, detail: '' }],
+        metrics: null,
+      },
+      steps: [step('c', 'CONFIRM_BOOKING', 50), step('c', 'HOLD_SLOT', 0)],
+    };
+
+    lab.replay(recording);
+    lab.receive({ type: 'step', step: step('d', 'HOLD_SLOT', 0), run: null, at: '' });   // live is paused
+    lab.beat();
+    lab.beat();
+    expect(lab.result()).toBeNull();
+    lab.beat();
+
+    expect(lab.mode()).toBe('replay');
+    expect(lab.played().map((p) => [p.step.step, p.sagaType])).toEqual([
+      ['HOLD_SLOT', 'epic'],
+      ['CONFIRM_BOOKING', 'epic'],
+    ]);
+    expect(lab.result()?.outcome).toBe('CONFIRMED');
+    expect(lab.message()).toBe('Booked! Every invariant holds.');
+  });
+});

@@ -1,8 +1,9 @@
-import { Component, ElementRef, OnDestroy, afterNextRender, viewChild } from '@angular/core';
+import { Component, ElementRef, OnDestroy, afterNextRender, inject, viewChild } from '@angular/core';
 import * as Phaser from 'phaser';
+import { SagaLab } from '../lab/saga-lab';
 import { ClubScene } from './club-scene';
 
-/** Hosts the Phaser game. Angular renders the panels; Phaser renders only the world. */
+/** Hosts the Phaser game. Angular renders the panels; Phaser renders only the world, driven by played steps. */
 @Component({
   selector: 'deuce-club-world',
   template: `<div #host class="host"></div>`,
@@ -23,7 +24,9 @@ import { ClubScene } from './club-scene';
 })
 export class ClubWorld implements OnDestroy {
   private readonly host = viewChild.required<ElementRef<HTMLDivElement>>('host');
+  private readonly lab = inject(SagaLab);
   private game?: Phaser.Game;
+  private stopListening?: () => void;
   private destroyed = false;
 
   constructor() {
@@ -31,6 +34,7 @@ export class ClubWorld implements OnDestroy {
       // Text in the scene uses the pixel font, so wait until it is available.
       await document.fonts.load('16px "Kenney Pixel"');
       if (this.destroyed) return;
+      const scene = new ClubScene();
       this.game = new Phaser.Game({
         type: Phaser.AUTO,
         parent: this.host().nativeElement,
@@ -40,13 +44,20 @@ export class ClubWorld implements OnDestroy {
         backgroundColor: '#8fd16a',
         banner: false,
         scale: { mode: Phaser.Scale.FIT, autoCenter: Phaser.Scale.CENTER_BOTH },
-        scene: [ClubScene],
+        scene: [scene],
+      });
+      scene.events.once('ready', () => {
+        this.stopListening = this.lab.onPlayed((played) => {
+          if (played.step.step === 'HOLD_SLOT') scene.reset();
+          scene.play(played);
+        });
       });
     });
   }
 
   ngOnDestroy(): void {
     this.destroyed = true;
+    this.stopListening?.();
     this.game?.destroy(true);
   }
 }

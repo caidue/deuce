@@ -1,0 +1,163 @@
+import { DestroyRef, Injectable, computed, inject, signal } from '@angular/core';
+import { LabApi } from './lab-api';
+import { LiveEvent, RunRecording, RunUpdate, RunView, SagaStep, SagaType, Scenario } from './lab-types';
+import { narrate } from './narration';
+
+/** A step as the UI plays it: with the real time since the saga's first step. */
+export interface PlayedStep {
+  step: SagaStep;
+  sinceStartMillis: number;
+  sagaType: SagaType;
+}
+
+export type Mode = 'live' | 'replay';
+
+/** Real sagas take milliseconds; the UI plays one step per beat so you can follow it (time dilation). */
+export const BEAT_MILLIS = 1100;
+
+/**
+ * The state of the lab panels and the world: which saga is followed, the steps played so far, the latest run.
+ *
+ * Steps arrive in bursts and from several services, so they are queued in the order they happened and played one
+ * per beat. The world listens through {@link onPlayed}; panels read the signals.
+ */
+@Injectable({ providedIn: 'root' })
+export class SagaLab {
+  private readonly api = inject(LabApi);
+
+  readonly connected = signal(false);
+  readonly mode = signal<Mode>('live');
+  readonly followed = signal<string | null>(null);
+  readonly played = signal<PlayedStep[]>([]);
+  readonly message = signal('Pick a scenario and a saga, then press START.');
+  readonly run = signal<RunUpdate | null>(null);
+  readonly result = signal<RunView | null>(null);
+  readonly busy = computed(() => {
+    const status = this.run()?.status;
+    return status === 'QUEUED' || status === 'RUNNING';
+  });
+
+  private readonly queue: SagaStep[] = [];
+  private readonly listeners: ((step: PlayedStep) => void)[] = [];
+  private readonly sagaTypes = new Map<string, SagaType>();
+  private firstStepAt = 0;
+  private pendingResult: RunView | null = null;
+  private timer?: ReturnType<typeof setInterval>;
+  private closeStream?: () => void;
+
+  constructor() {
+    inject(DestroyRef).onDestroy(() => this.disconnect());
+  }
+
+  connect(): void {
+    this.closeStream ??= this.api.stream(
+      (event) => this.receive(event),
+      (connected) => this.connected.set(connected),
+    );
+    this.timer ??= setInterval(() => this.beat(), BEAT_MILLIS);
+  }
+
+  disconnect(): void {
+    this.closeStream?.();
+    this.closeStream = undefined;
+    clearInterval(this.timer);
+    this.timer = undefined;
+  }
+
+  async start(scenario: Scenario, sagaType: SagaType): Promise<void> {
+    this.mode.set('live');
+    this.result.set(null);
+    this.message.set(`Starting ${sagaType.toUpperCase()}: ${scenario.replaceAll('_', ' ').toLowerCase()}…`);
+    try {
+      await this.api.startRun(scenario, sagaType);
+    } catch {
+      this.message.set('The lab does not answer. Is lab-service running on port 8107?');
+    }
+  }
+
+  /** Plays a recorded run (GET /lab/runs/{id} or a replay file) through the same path as live steps. */
+  replay(recording: RunRecording): void {
+    this.mode.set('replay');
+    const saga = recording.run.bookingId;
+    this.run.set(null);
+    this.result.set(null);
+    if (!saga) return;
+    this.sagaTypes.set(saga, recording.run.sagaType);
+    this.follow(saga);
+    recording.steps.forEach((step) => this.enqueue(step));
+    this.pendingResult = recording.run;
+  }
+
+  onPlayed(listener: (step: PlayedStep) => void): () => void {
+    this.listeners.push(listener);
+    return () => this.listeners.splice(this.listeners.indexOf(listener), 1);
+  }
+
+  /** Visible for tests: one beat of the playback. */
+  beat(): void {
+    const step = this.queue.shift();
+    if (!step) {
+      this.showResultWhenDone();
+      return;
+    }
+    const at = Date.parse(step.occurredAt);
+    if (this.played().length === 0) this.firstStepAt = at;
+    const played: PlayedStep = {
+      step,
+      sinceStartMillis: at - this.firstStepAt,
+      sagaType: this.sagaTypes.get(step.sagaId) ?? (step.sagaType as SagaType) ?? 'epic',
+    };
+    this.played.update((steps) => [...steps, played]);
+    this.message.set(narrate(step));
+    this.listeners.forEach((listener) => listener(played));
+  }
+
+  /** Visible for tests: one message of the live stream. */
+  receive(event: LiveEvent): void {
+    if (this.mode() !== 'live') return;
+    if (event.type === 'step' && event.step) {
+      const step = event.step;
+      if (step.sagaType) this.sagaTypes.set(step.sagaId, step.sagaType as SagaType);
+      // A new saga starts with its hold: follow the newest one.
+      if (step.step === 'HOLD_SLOT' && step.sagaId !== this.followed()) this.follow(step.sagaId);
+      if (step.sagaId === this.followed()) this.enqueue(step);
+    }
+    if (event.type === 'run' && event.run) {
+      this.run.set(event.run);
+      if (event.run.status === 'FINISHED' || event.run.status === 'ABORTED') {
+        void this.api.recording(event.run.runId).then((recording) => (this.pendingResult = recording.run));
+      }
+    }
+  }
+
+  private follow(sagaId: string): void {
+    this.followed.set(sagaId);
+    this.queue.length = 0;
+    this.played.set([]);
+  }
+
+  /** Keeps the queue in the order the steps happened; services report independently. */
+  private enqueue(step: SagaStep): void {
+    if (this.queue.some((s) => s.stepId === step.stepId)) return;
+    const at = Date.parse(step.occurredAt);
+    const index = this.queue.findIndex((s) => Date.parse(s.occurredAt) > at);
+    this.queue.splice(index < 0 ? this.queue.length : index, 0, step);
+  }
+
+  private showResultWhenDone(): void {
+    const result = this.pendingResult;
+    if (!result || (result.bookingId && result.bookingId !== this.followed())) return;
+    this.pendingResult = null;
+    this.result.set(result);
+    if (result.status === 'ABORTED') {
+      this.message.set(`The run was aborted: ${result.error}`);
+    } else {
+      const ok = result.invariants.every((i) => i.holds);
+      this.message.set(
+        `${result.outcome === 'CONFIRMED' ? 'Booked!' : 'No booking.'} ${
+          ok ? 'Every invariant holds.' : 'An invariant is broken!'
+        }`,
+      );
+    }
+  }
+}

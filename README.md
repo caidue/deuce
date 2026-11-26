@@ -6,7 +6,7 @@ Deuce is a tennis and padel club booking platform, built to learn and show how d
 
 ![Phase 0 club scene](docs/images/phase0-club.png)
 
-> Status: **Phase 2** (first two sagas). Four players can book a court together and split the price, as an **Epic** saga (REST, orchestrated by Temporal) or an **Anthology** saga (Kafka choreography), chosen per request. One failure suite (declined payments, rejected quota, a hold that runs out while charging) runs against both and checks that no hold, charge or quota is left behind. The UI scene is still a placeholder.
+> Status: **Phase 2** (first two sagas). Four players can book a court together and split the price, as an **Epic** saga (REST, orchestrated by Temporal) or an **Anthology** saga (Kafka choreography), chosen per request. One failure suite (declined payments, rejected quota, a hold that runs out while charging) runs against both and checks that no hold, charge or quota is left behind. Phase 3 has started: the lab plays scenarios against the real services, records each saga from the steps the participants report, and the UI follows it live or replays a recorded run (`frontend/public/replays`).
 
 ## Stack
 

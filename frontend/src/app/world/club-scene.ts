@@ -1,6 +1,7 @@
 import * as Phaser from 'phaser';
+import type { PlayedStep } from '../lab/saga-lab';
 import { PALETTE } from '../theme/palette';
-import { BUILDINGS, DOORS, PATH_ROW, TILE, groundLayer, objectLayer } from './club-map';
+import { BUILDINGS, DOORS, PATH_ROW, Place, TILE, groundLayer, objectLayer } from './club-map';
 
 const ASSETS = 'assets/pixel/placeholder';
 /** Character frames in Kenney Tiny Dungeon used as placeholder tennis players and the umpire. */
@@ -8,22 +9,36 @@ const PLAYER_FRAMES = [85, 88, 98, 99];
 const UMPIRE_FRAME = 100;
 
 const PATH_Y = PATH_ROW * TILE + TILE / 2;
-const doorX = (col: number) => col * TILE + TILE / 2;
+const DOOR_Y = PATH_Y - TILE;
+const doorX = (place: Place) => DOORS[place] * TILE + TILE / 2;
 
-/** Court rectangles in world pixels. */
+/** Court rectangles in world pixels. Court 1 is the one the lab books. */
 const COURTS = [
   { x: 172, y: 124, w: 64, h: 44, surface: PALETTE.clay },
   { x: 246, y: 124, w: 64, h: 44, surface: PALETTE.hard },
 ];
+const COURT = COURTS[0];
+const UMPIRE = { x: COURT.x + COURT.w / 2, y: COURT.y - 14 };
+
+const SERVICE_PLACE: Record<string, Place> = {
+  'booking-service': 'booking',
+  'player-service': 'player',
+  'payment-service': 'payment',
+};
 
 /**
- * Phase 0 placeholder scene: the club with three service buildings, two courts, the Redis
- * scoreboard, a Kafka envelope travelling between buildings and four players walking to court 1.
- * Nothing here is driven by backend events yet (that starts in phase 1).
+ * The club, driven by real saga steps (docs/VISUAL_DESIGN.md §3). Each played step becomes one animation:
+ *
+ * - Epic (orchestrated): the umpire sends a blue runner to the service that performs the step and waits.
+ * - Anthology (choreographed): the umpire's chair stays empty; a yellow envelope goes from the service that acted
+ *   last through the Kafka post office to the service that reacts.
+ * - Compensations travel in purple, rejections end in a red cross, successes in a green tick.
  */
 export class ClubScene extends Phaser.Scene {
-  private holdSeconds = 59;
   private scoreboard?: Phaser.GameObjects.Text;
+  private umpire?: Phaser.GameObjects.Sprite;
+  private players: Phaser.GameObjects.Sprite[] = [];
+  private lastPlace: Place = 'booking';
 
   constructor() {
     super('club');
@@ -44,9 +59,151 @@ export class ClubScene extends Phaser.Scene {
     COURTS.forEach((c) => this.drawCourt(c));
     this.drawScoreboard();
     this.drawUmpire();
-    this.walkPlayers();
-    this.sendEnvelope();
+    this.players = PLAYER_FRAMES.map((frame) => this.add.sprite(-TILE, PATH_Y, 'chars', frame));
+    this.events.emit('ready');
   }
+
+  /** Animates one saga step. Called once per beat by the world component. */
+  play({ step, sagaType }: PlayedStep): void {
+    const place = SERVICE_PLACE[step.service] ?? 'booking';
+    const colour = step.compensation ? PALETTE.undo : sagaType === 'epic' ? PALETTE.sync : PALETTE.async;
+    this.umpire?.setAlpha(sagaType === 'epic' ? 1 : 0.25);
+
+    if (step.step === 'HOLD_SLOT') {
+      this.lastPlace = 'booking';
+      this.walkPlayersTo(doorX('booking'), DOOR_Y);
+      this.scoreboard?.setText('C1 HELD').setColor(hex(PALETTE.async));
+    }
+
+    const arrive = () => {
+      this.mark(place, step.rejected ? PALETTE.fail : step.compensation ? PALETTE.undo : PALETTE.ok, step.rejected);
+      if (step.step === 'CHARGE_SHARE' && !step.rejected) this.coin(place, PALETTE.async, -1);
+      if (step.step === 'REFUND_SHARE') this.coin(place, PALETTE.undo, 1);
+      if (step.step === 'CONFIRM_BOOKING' && !step.rejected) this.confirmCourt();
+      if (step.step === 'FAIL_BOOKING') this.releaseCourt();
+    };
+
+    if (step.step === 'HOLD_SLOT' && sagaType !== 'epic') {
+      this.time.delayedCall(500, arrive);
+    } else if (sagaType === 'epic') {
+      this.runner(UMPIRE.x, UMPIRE.y, place, colour, arrive);
+    } else if (place !== this.lastPlace) {
+      this.envelope(this.lastPlace, place, colour, arrive);
+    } else {
+      this.time.delayedCall(200, arrive);   // the same service acts again on its own (e.g. the next charge)
+    }
+    this.lastPlace = place;
+  }
+
+  /** Back to the empty club, e.g. before a replay. */
+  reset(): void {
+    this.tweens.killAll();
+    this.players.forEach((p) => p.setPosition(-TILE, PATH_Y).setAlpha(1));
+    this.scoreboard?.setText('C1 free').setColor(hex(PALETTE.grass));
+    this.lastPlace = 'booking';
+  }
+
+  // ---- Messengers -------------------------------------------------------------------------------
+
+  /** Sync call: a runner goes to the door and back; the caller waits (shown by the "…" above the umpire). */
+  private runner(fromX: number, fromY: number, to: Place, colour: number, arrive: () => void): void {
+    const runner = this.add.container(fromX, fromY, [
+      this.add.rectangle(0, 0, 6, 8, PALETTE.ink),
+      this.add.rectangle(0, 0, 4, 6, colour),
+    ]);
+    const waiting = this.label(UMPIRE.x - 4, UMPIRE.y - 20, '…');
+    this.tweens.chain({
+      targets: runner,
+      tweens: [
+        { x: doorX(to), y: PATH_Y, duration: 380 },
+        { y: DOOR_Y, duration: 80, onComplete: arrive },
+        { x: fromX, y: fromY, duration: 380, delay: 120 },
+      ],
+      onComplete: () => {
+        runner.destroy();
+        waiting.destroy();
+      },
+    });
+  }
+
+  /** Async message: an envelope via the Kafka post office; the sender does not wait. */
+  private envelope(from: Place, to: Place, colour: number, arrive: () => void): void {
+    const envelope = this.add.container(doorX(from), DOOR_Y, [
+      this.add.rectangle(0, 0, 8, 6, PALETTE.ink),
+      this.add.rectangle(0, 0, 6, 4, colour),
+    ]);
+    this.tweens.chain({
+      targets: envelope,
+      tweens: [
+        { y: PATH_Y, duration: 80 },
+        { x: doorX('kafka'), duration: 320 },
+        { y: DOOR_Y, duration: 80, yoyo: true, hold: 120 },
+        { x: doorX(to), duration: 320 },
+        { y: DOOR_Y, duration: 80, onComplete: arrive },
+      ],
+      onComplete: () => envelope.destroy(),
+    });
+  }
+
+  // ---- Effects ----------------------------------------------------------------------------------
+
+  private mark(place: Place, colour: number, cross: boolean): void {
+    const mark = this.label(doorX(place) - 3, DOOR_Y - 26, cross ? '✗' : '✓', colour);
+    this.tweens.add({ targets: mark, y: mark.y - 6, alpha: 0, delay: 500, duration: 400, onComplete: () => mark.destroy() });
+  }
+
+  /** A coin flies into the building (direction -1) or out of it (+1). */
+  private coin(place: Place, colour: number, direction: number): void {
+    const coin = this.add.circle(doorX(place) + 10, DOOR_Y - direction * 10, 3, colour).setStrokeStyle(1, PALETTE.ink);
+    this.tweens.add({ targets: coin, y: DOOR_Y + direction * 10, alpha: 0, duration: 500, onComplete: () => coin.destroy() });
+  }
+
+  private confirmCourt(): void {
+    this.scoreboard?.setText('C1 BOOKED').setColor(hex(PALETTE.ok));
+    const spots = [
+      [COURT.x + 12, COURT.y + 12],
+      [COURT.x + 12, COURT.y + COURT.h - 12],
+      [COURT.x + COURT.w - 12, COURT.y + 12],
+      [COURT.x + COURT.w - 12, COURT.y + COURT.h - 12],
+    ];
+    this.players.forEach((player, i) =>
+      this.tweens.chain({
+        targets: player,
+        tweens: [
+          { x: spots[i][0], y: PATH_Y, duration: 500, delay: i * 80 },
+          { y: spots[i][1], duration: 300 },
+        ],
+      }),
+    );
+  }
+
+  private releaseCourt(): void {
+    this.scoreboard?.setText('C1 free').setColor(hex(PALETTE.grass));
+    this.players.forEach((player, i) =>
+      this.tweens.chain({
+        targets: player,
+        tweens: [
+          { y: PATH_Y, duration: 200, delay: i * 80 },
+          { x: -TILE, duration: 700 },
+        ],
+      }),
+    );
+  }
+
+  private walkPlayersTo(x: number, y: number): void {
+    this.players.forEach((player, i) => {
+      player.setPosition(-TILE - i * 10, PATH_Y).setAlpha(1);
+      this.tweens.chain({
+        targets: player,
+        tweens: [
+          { x: x - 12 + i * 8, duration: 500, delay: i * 60 },
+          { y: y + 6, duration: 150 },
+        ],
+      });
+    });
+  }
+
+  // ---- Static parts -----------------------------------------------------------------------------
 
   private drawTiles(data: number[][]): void {
     const map = this.make.tilemap({ data, tileWidth: TILE, tileHeight: TILE });
@@ -54,20 +211,18 @@ export class ClubScene extends Phaser.Scene {
     if (tiles) map.createLayer(0, tiles, 0, 0);
   }
 
-  private text(x: number, y: number, value: string, color: number = PALETTE.ink): Phaser.GameObjects.Text {
-    return this.add.text(x, y, value, {
-      fontFamily: 'Kenney Pixel',
-      fontSize: '16px',
-      color: `#${color.toString(16).padStart(6, '0')}`,
-    });
+  private label(x: number, y: number, value: string, color: number = PALETTE.ink): Phaser.GameObjects.Text {
+    return this.add
+      .text(x, y, value, { fontFamily: 'Kenney Pixel', fontSize: '16px', color: hex(color) })
+      .setDepth(2);
   }
 
   private drawLabels(): void {
     for (const b of BUILDINGS) {
-      const label = this.text(0, 0, b.label);
+      const label = this.label(0, 0, b.label);
       const x = b.col * TILE + (3 * TILE - label.width) / 2;
       this.add.rectangle(x - 2, 17, label.width + 4, 12, PALETTE.paper).setOrigin(0);
-      label.setPosition(x, 16).setDepth(1);
+      label.setPosition(x, 16);
     }
   }
 
@@ -87,73 +242,18 @@ export class ClubScene extends Phaser.Scene {
     const y = 124;
     this.add.rectangle(x, y, 50, 44, PALETTE.ink).setOrigin(0);
     this.add.rectangle(x + 2, y + 2, 46, 40, 0x1f3a2a).setOrigin(0);
-    this.scoreboard = this.text(x + 5, y + 2, '', PALETTE.async);
-    this.text(x + 5, y + 14, 'C2 free', PALETTE.grass);
-    this.text(x + 5, y + 26, 'C3 free', PALETTE.grass);
-    const label = this.text(x, y - 12, 'Redis');
-    this.add.rectangle(x - 2, y - 11, label.width + 4, 12, PALETTE.paper).setOrigin(0);
-    label.setDepth(1);
-    this.updateScoreboard();
-    this.time.addEvent({ delay: 1000, loop: true, callback: () => this.updateScoreboard() });
-  }
-
-  private updateScoreboard(): void {
-    this.holdSeconds = this.holdSeconds <= 0 ? 59 : this.holdSeconds - 1;
-    this.scoreboard?.setText(`C1 0:${String(this.holdSeconds).padStart(2, '0')}`);
+    this.scoreboard = this.label(x + 5, y + 2, 'C1 free', PALETTE.grass);
+    this.label(x + 5, y + 14, 'C2 free', PALETTE.grass);
+    const title = this.label(x, y - 12, 'Redis');
+    this.add.rectangle(x - 2, y - 11, title.width + 4, 12, PALETTE.paper).setOrigin(0).setDepth(1);
   }
 
   private drawUmpire(): void {
-    const net = COURTS[0].x + COURTS[0].w / 2;
-    this.add.rectangle(net - 6, COURTS[0].y - 6, 12, 4, 0x6b4a2b).setOrigin(0);
-    this.add.sprite(net, COURTS[0].y - 14, 'chars', UMPIRE_FRAME);
+    this.add.rectangle(UMPIRE.x - 6, COURT.y - 6, 12, 4, 0x6b4a2b).setOrigin(0);
+    this.umpire = this.add.sprite(UMPIRE.x, UMPIRE.y, 'chars', UMPIRE_FRAME).setAlpha(0.25);
   }
+}
 
-  private walkPlayers(): void {
-    const court = COURTS[0];
-    const spots = [
-      [court.x + 12, court.y + 12],
-      [court.x + 12, court.y + court.h - 12],
-      [court.x + court.w - 12, court.y + 12],
-      [court.x + court.w - 12, court.y + court.h - 12],
-    ];
-    PLAYER_FRAMES.forEach((frame, i) => {
-      const player = this.add.sprite(-TILE, PATH_Y, 'chars', frame);
-      const [sx, sy] = spots[i];
-      this.tweens.chain({
-        targets: player,
-        delay: i * 600,
-        loop: -1,
-        loopDelay: 1500,
-        tweens: [
-          { x: doorX(DOORS.booking), duration: 1400 },
-          { y: PATH_Y - TILE, duration: 300, yoyo: true, hold: 800 },
-          { x: sx, duration: 2200 },
-          { y: sy, duration: 700 },
-          { alpha: 0.999, duration: 3000 },
-          { alpha: 0, duration: 300 },
-          { x: -TILE, y: PATH_Y, alpha: 1, duration: 0 },
-        ],
-      });
-    });
-  }
-
-  private sendEnvelope(): void {
-    const envelope = this.add.container(doorX(DOORS.booking), PATH_Y - TILE, [
-      this.add.rectangle(0, 0, 8, 6, PALETTE.ink),
-      this.add.rectangle(0, 0, 6, 4, PALETTE.async),
-    ]);
-    this.tweens.chain({
-      targets: envelope,
-      loop: -1,
-      loopDelay: 800,
-      tweens: [
-        { y: PATH_Y, duration: 300 },
-        { x: doorX(DOORS.kafka), duration: 1600 },
-        { y: PATH_Y - TILE, duration: 300, yoyo: true, hold: 600 },
-        { x: doorX(DOORS.payment), duration: 1600 },
-        { y: PATH_Y - TILE, duration: 300 },
-        { x: doorX(DOORS.booking), y: PATH_Y - TILE, duration: 0 },
-      ],
-    });
-  }
+function hex(colour: number): string {
+  return `#${colour.toString(16).padStart(6, '0')}`;
 }

@@ -2,6 +2,8 @@
 
 ## 2026-11-26
 
+**Updated** frontend: the lab UI (store, panels, scene driven by saga steps, replays).
+
 **Updated** Kafka: `lab.saga-steps`, created by `kafka-init`.
 
 **Updated** Debezium (exactly-once source support and its settings).

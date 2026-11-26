@@ -1,23 +1,19 @@
-import { Component, DestroyRef, inject, signal } from '@angular/core';
-import { MenuBox } from './ui/menu-box';
+import { Component, inject } from '@angular/core';
+import { LabControls } from './lab/lab-controls';
+import { RunStats } from './lab/run-stats';
+import { SagaLab } from './lab/saga-lab';
+import { SagaSteps } from './lab/saga-steps';
 import { TextBox } from './ui/text-box';
 import { ClubWorld } from './world/club-world';
 
-const INTRO = [
-  'Welcome to Deuce! Four players are on their way to court 1.',
-  'The booking office holds court 1 on the Redis scoreboard.',
-  'A letter travels via the Kafka post office to the payment bank.',
-  'Placeholder scene: nothing is wired to the backend yet.',
-];
-
 @Component({
   selector: 'deuce-root',
-  imports: [ClubWorld, MenuBox, TextBox],
+  imports: [ClubWorld, LabControls, RunStats, SagaSteps, TextBox],
   templateUrl: './app.html',
   styles: `
     :host {
       display: grid;
-      grid-template-columns: minmax(0, 3fr) minmax(220px, 1fr);
+      grid-template-columns: minmax(0, 3fr) minmax(260px, 1fr);
       grid-template-rows: auto auto auto;
       gap: 12px;
       max-width: 1400px;
@@ -33,22 +29,24 @@ const INTRO = [
     .live {
       color: var(--ok);
     }
+    .offline {
+      color: var(--fail);
+    }
+    .replay {
+      color: var(--async);
+    }
     aside {
+      grid-row: span 2;
       display: flex;
       flex-direction: column;
       gap: 12px;
     }
-    .muted {
-      opacity: 0.6;
-    }
   `,
 })
 export class App {
-  protected readonly message = signal(INTRO[0]);
+  protected readonly lab = inject(SagaLab);
 
   constructor() {
-    let i = 0;
-    const timer = setInterval(() => this.message.set(INTRO[++i % INTRO.length]), 6000);
-    inject(DestroyRef).onDestroy(() => clearInterval(timer));
+    this.lab.connect();
   }
 }

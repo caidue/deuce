@@ -1,0 +1,165 @@
+{
+  "version": 1,
+  "run": {
+    "id": "dddc1645-016b-4e90-9755-ff0d752c7fca",
+    "scenario": "PAYMENT_DECLINED",
+    "sagaType": "anthology",
+    "status": "FINISHED",
+    "requestedAt": "2026-11-26T07:57:30.367906Z",
+    "bookingId": "5d4c9670-54cf-42b6-ada8-062cfb3c385c",
+    "startedAt": "2026-11-26T07:57:34.033442Z",
+    "finishedAt": "2026-11-26T07:57:36.991845Z",
+    "outcome": "FAILED",
+    "failureReason": "PAYMENT_DECLINED",
+    "error": null,
+    "invariants": [
+      {
+        "name": "no double charges",
+        "holds": true,
+        "detail": "0 captured charges for 0 players"
+      },
+      {
+        "name": "no money kept for a failed booking",
+        "holds": true,
+        "detail": "0 charges still captured"
+      },
+      {
+        "name": "no quota kept for a failed booking",
+        "holds": true,
+        "detail": "released"
+      },
+      {
+        "name": "no orphaned hold",
+        "holds": true,
+        "detail": "slot FREE"
+      }
+    ],
+    "metrics": {
+      "latencyMillis": 2275,
+      "inconsistencyWindowMillis": 509,
+      "settledAfterMillis": 658,
+      "steps": 9,
+      "compensations": 4,
+      "services": 3
+    }
+  },
+  "steps": [
+    {
+      "stepId": "c0523d34-28fe-4ab3-b413-9a83a8a94e55",
+      "sagaId": "5d4c9670-54cf-42b6-ada8-062cfb3c385c",
+      "sagaType": "anthology",
+      "service": "booking-service",
+      "step": "HOLD_SLOT",
+      "compensation": false,
+      "rejected": false,
+      "reason": null,
+      "playerId": null,
+      "amountCents": null,
+      "occurredAt": "2026-11-26T07:57:34.053708Z"
+    },
+    {
+      "stepId": "1bd0d8d9-fef0-4e5a-9f6c-dcaca68ee4b2",
+      "sagaId": "5d4c9670-54cf-42b6-ada8-062cfb3c385c",
+      "sagaType": "anthology",
+      "service": "player-service",
+      "step": "RESERVE_QUOTA",
+      "compensation": false,
+      "rejected": false,
+      "reason": null,
+      "playerId": null,
+      "amountCents": null,
+      "occurredAt": "2026-11-26T07:57:34.327086Z"
+    },
+    {
+      "stepId": "0fe3878a-b514-4aca-abb2-d7874c0e5364",
+      "sagaId": "5d4c9670-54cf-42b6-ada8-062cfb3c385c",
+      "sagaType": null,
+      "service": "payment-service",
+      "step": "CHARGE_SHARE",
+      "compensation": false,
+      "rejected": false,
+      "reason": null,
+      "playerId": "lab-dddc1645-ana",
+      "amountCents": 700,
+      "occurredAt": "2026-11-26T07:57:35.067878Z"
+    },
+    {
+      "stepId": "98c591b3-0378-46ac-aa0b-4e0011891d30",
+      "sagaId": "5d4c9670-54cf-42b6-ada8-062cfb3c385c",
+      "sagaType": null,
+      "service": "payment-service",
+      "step": "CHARGE_SHARE",
+      "compensation": false,
+      "rejected": false,
+      "reason": null,
+      "playerId": "lab-dddc1645-ben",
+      "amountCents": 700,
+      "occurredAt": "2026-11-26T07:57:35.079999Z"
+    },
+    {
+      "stepId": "7ccfe70e-ab13-4ff6-996b-f0459715c8df",
+      "sagaId": "5d4c9670-54cf-42b6-ada8-062cfb3c385c",
+      "sagaType": null,
+      "service": "payment-service",
+      "step": "CHARGE_SHARE",
+      "compensation": false,
+      "rejected": true,
+      "reason": "DECLINED",
+      "playerId": "lab-dddc1645-carla",
+      "amountCents": 700,
+      "occurredAt": "2026-11-26T07:57:35.088965Z"
+    },
+    {
+      "stepId": "7d349d21-8178-48be-a7da-f98d2469e8e0",
+      "sagaId": "5d4c9670-54cf-42b6-ada8-062cfb3c385c",
+      "sagaType": null,
+      "service": "payment-service",
+      "step": "REFUND_SHARE",
+      "compensation": true,
+      "rejected": false,
+      "reason": "PAYMENT_DECLINED",
+      "playerId": "lab-dddc1645-ana",
+      "amountCents": 700,
+      "occurredAt": "2026-11-26T07:57:35.097030Z"
+    },
+    {
+      "stepId": "82bafbfc-9629-4476-ad17-569d95159a88",
+      "sagaId": "5d4c9670-54cf-42b6-ada8-062cfb3c385c",
+      "sagaType": null,
+      "service": "payment-service",
+      "step": "REFUND_SHARE",
+      "compensation": true,
+      "rejected": false,
+      "reason": "PAYMENT_DECLINED",
+      "playerId": "lab-dddc1645-ben",
+      "amountCents": 700,
+      "occurredAt": "2026-11-26T07:57:35.101616Z"
+    },
+    {
+      "stepId": "f6baaa75-1d07-47f3-b597-41e5fec37a40",
+      "sagaId": "5d4c9670-54cf-42b6-ada8-062cfb3c385c",
+      "sagaType": "anthology",
+      "service": "booking-service",
+      "step": "FAIL_BOOKING",
+      "compensation": true,
+      "rejected": false,
+      "reason": "PAYMENT_DECLINED",
+      "playerId": null,
+      "amountCents": null,
+      "occurredAt": "2026-11-26T07:57:36.308486Z"
+    },
+    {
+      "stepId": "85ab35a8-246e-476c-a00d-274c2e2be96c",
+      "sagaId": "5d4c9670-54cf-42b6-ada8-062cfb3c385c",
+      "sagaType": null,
+      "service": "player-service",
+      "step": "RELEASE_QUOTA",
+      "compensation": true,
+      "rejected": false,
+      "reason": null,
+      "playerId": null,
+      "amountCents": null,
+      "occurredAt": "2026-11-26T07:57:36.817723Z"
+    }
+  ]
+}

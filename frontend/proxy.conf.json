@@ -1,0 +1,6 @@
+{
+  "/lab": {
+    "target": "http://localhost:8107",
+    "secure": false
+  }
+}

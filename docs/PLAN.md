@@ -271,7 +271,7 @@ Each phase ends with something working, an updated README and at least one ADR.
 - Angular: club view, saga view, stats panel
 - Record runs to JSON; replay mode in the frontend
 - **Done when:** you can show live, in the UI, a run where payment fails and compensation happens.
-- **Status:** in progress. Done: saga telemetry (`libs/saga-telemetry`, ADR 0011), lab-service (runs, steps, invariants, metrics, SSE). Next: the live UI, replay, Toxiproxy faults.
+- **Status:** in progress. Done: saga telemetry (`libs/saga-telemetry`, ADR 0011), lab-service (runs, steps, invariants, metrics, SSE), the live UI (club world, steps, stats, text box) and replay of recorded runs. Open: Toxiproxy faults, the UI not yet checked in a browser, Pact for lab-service's clients.
 
 ### Phase 4: All 8 sagas + cube
 - Implement the remaining 6 variants; saga cube UI; comparison view

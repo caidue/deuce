@@ -2,6 +2,8 @@
 
 ## 2026-11-26
 
+**Updated** visual metaphor: the scene follows real saga steps.
+
 **Updated** service landscape and saga telemetry: lab-service runs scenarios, records steps and streams them (SSE).
 
 **Added** saga telemetry (ADR 0011): participants report steps through `libs/saga-telemetry`.

@@ -1,7 +1,13 @@
 <header class="top">
   <strong>DEUCE</strong>
-  <span class="live">● Live</span>
-  <span>Scenario: doubles split payment</span>
+  @if (lab.mode() === 'replay') {
+    <span class="replay">▶ Replay</span>
+  } @else if (lab.connected()) {
+    <span class="live">● Live</span>
+  } @else {
+    <span class="offline">○ Offline</span>
+  }
+  <span>Doubles split payment</span>
 </header>
 
 <!-- Phaser is large, so the world is loaded as its own chunk. -->
@@ -12,9 +18,9 @@
 }
 
 <aside>
-  <deuce-menu-box title="Saga cube"><span class="muted">Phase 4</span></deuce-menu-box>
-  <deuce-menu-box title="Saga steps"><span class="muted">Phase 2</span></deuce-menu-box>
-  <deuce-menu-box title="Stats"><span class="muted">Phase 3</span></deuce-menu-box>
+  <deuce-lab-controls />
+  <deuce-saga-steps />
+  <deuce-run-stats />
 </aside>
 
-<deuce-text-box [message]="message()" />
+<deuce-text-box [message]="lab.message()" />
