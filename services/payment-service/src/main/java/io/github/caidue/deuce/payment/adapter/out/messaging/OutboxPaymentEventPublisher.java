@@ -30,7 +30,8 @@ class OutboxPaymentEventPublisher implements PaymentEventPublisher {
         events.forEach(event -> outbox.fire(toOutboxEvent(event)));
     }
 
-    private PaymentOutboxEvent toOutboxEvent(PaymentEvent event) {
+    /** The row the outbox stores and Debezium publishes; also what the message contract tests verify. */
+    PaymentOutboxEvent toOutboxEvent(PaymentEvent event) {
         return switch (event) {
             case PaymentsCompleted completed -> outboxEvent(event, "PaymentsCompleted.v1", new PaymentsCompletedV1()
                     .withBookingId(completed.bookingId())

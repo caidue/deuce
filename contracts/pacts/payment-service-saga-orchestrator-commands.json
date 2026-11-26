@@ -1,0 +1,106 @@
+{
+  "consumer": {
+    "name": "payment-service"
+  },
+  "messages": [
+    {
+      "contents": {
+        "bookingId": "f4d4e5f6-0000-4000-8000-000000000002",
+        "occurredAt": "2026-11-26T10:00:00.123Z",
+        "sagaType": "parallel",
+        "shares": [
+          {
+            "amountCents": 600,
+            "playerId": "pact-ana"
+          }
+        ]
+      },
+      "description": "a ChargeShares command",
+      "matchingRules": {
+        "body": {
+          "$.bookingId": {
+            "combine": "AND",
+            "matchers": [
+              {
+                "match": "regex",
+                "regex": "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}"
+              }
+            ]
+          },
+          "$.occurredAt": {
+            "combine": "AND",
+            "matchers": [
+              {
+                "match": "regex",
+                "regex": "\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?Z"
+              }
+            ]
+          },
+          "$.shares": {
+            "combine": "AND",
+            "matchers": [
+              {
+                "match": "type",
+                "min": 1
+              }
+            ]
+          },
+          "$.shares[*].amountCents": {
+            "combine": "AND",
+            "matchers": [
+              {
+                "match": "integer"
+              }
+            ]
+          },
+          "$.shares[*].playerId": {
+            "combine": "AND",
+            "matchers": [
+              {
+                "match": "type"
+              }
+            ]
+          }
+        }
+      },
+      "metaData": {
+        "contentType": "application/json",
+        "eventType": "ChargeShares.v1"
+      }
+    },
+    {
+      "contents": {
+        "bookingId": "f4d4e5f6-0000-4000-8000-000000000012"
+      },
+      "description": "a RefundBooking command",
+      "matchingRules": {
+        "body": {
+          "$.bookingId": {
+            "combine": "AND",
+            "matchers": [
+              {
+                "match": "regex",
+                "regex": "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}"
+              }
+            ]
+          }
+        }
+      },
+      "metaData": {
+        "contentType": "application/json",
+        "eventType": "RefundBooking.v1"
+      }
+    }
+  ],
+  "metadata": {
+    "pact-jvm": {
+      "version": "4.7.7"
+    },
+    "pactSpecification": {
+      "version": "3.0.0"
+    }
+  },
+  "provider": {
+    "name": "saga-orchestrator-commands"
+  }
+}

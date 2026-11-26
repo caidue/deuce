@@ -32,11 +32,11 @@ import org.junit.jupiter.api.extension.ExtendWith;
 /**
  * Consumer-driven message contract (ADR 0008): what payment-service reads from player-service's QuotaReserved
  * event in the Anthology saga, fed through the real Kafka consumer (inbox included). Writes
- * contracts/pacts/payment-service-player-service.json, which player-service verifies against its outbox mapping.
+ * contracts/pacts/payment-service-player-service-events.json, which player-service verifies against its outbox mapping.
  */
 @QuarkusTest
 @ExtendWith(PactConsumerTestExt.class)
-@PactTestFor(providerName = "player-service", providerType = ProviderType.ASYNCH, pactVersion = PactSpecVersion.V3)
+@PactTestFor(providerName = "player-service-events", providerType = ProviderType.ASYNCH, pactVersion = PactSpecVersion.V3)
 class QuotaReservedPactTest {
 
     @Inject

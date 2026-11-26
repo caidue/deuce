@@ -2,39 +2,298 @@
   "consumer": {
     "name": "booking-service"
   },
-  "messages": [
+  "interactions": [
     {
-      "contents": {
-        "bookingId": "f4d4e5f6-0000-4000-8000-000000000003",
-        "occurredAt": "2026-11-26T10:00:00.123Z",
-        "sagaType": "fantasy-fiction"
-      },
-      "description": "a ConfirmBooking command",
-      "matchingRules": {
+      "description": "an Epic saga for four players",
+      "request": {
         "body": {
-          "$.bookingId": {
-            "combine": "AND",
-            "matchers": [
-              {
-                "match": "regex",
-                "regex": "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}"
-              }
-            ]
-          },
-          "$.occurredAt": {
-            "combine": "AND",
-            "matchers": [
-              {
-                "match": "regex",
-                "regex": "\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?Z"
-              }
-            ]
+          "bookingId": "f5e6a7b8-0000-4000-8000-000000000001",
+          "courtId": "clay-1",
+          "playerIds": [
+            "ana",
+            "ben",
+            "carla",
+            "dan"
+          ],
+          "startsAt": "2031-02-03T08:00:00Z"
+        },
+        "headers": {
+          "Content-Type": "application/json"
+        },
+        "matchingRules": {
+          "body": {
+            "$.bookingId": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "regex",
+                  "regex": "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}"
+                }
+              ]
+            },
+            "$.startsAt": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "regex",
+                  "regex": "\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?Z"
+                }
+              ]
+            }
           }
-        }
+        },
+        "method": "POST",
+        "path": "/sagas/epic"
       },
-      "metaData": {
-        "contentType": "application/json",
-        "eventType": "ConfirmBooking.v1"
+      "response": {
+        "body": {
+          "bookingId": "f5e6a7b8-0000-4000-8000-000000000001",
+          "status": "CONFIRMED"
+        },
+        "headers": {
+          "Content-Type": "application/json; charset=UTF-8"
+        },
+        "matchingRules": {
+          "body": {
+            "$.bookingId": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "regex",
+                  "regex": "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}"
+                }
+              ]
+            }
+          },
+          "header": {
+            "Content-Type": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "regex",
+                  "regex": "application/json(;\\s?charset=[\\w\\-]+)?"
+                }
+              ]
+            }
+          }
+        },
+        "status": 200
+      }
+    },
+    {
+      "description": "an Epic saga whose payment is declined",
+      "providerStates": [
+        {
+          "name": "the payment provider declines player broke"
+        }
+      ],
+      "request": {
+        "body": {
+          "bookingId": "f5e6a7b8-0000-4000-8000-000000000002",
+          "courtId": "clay-1",
+          "playerIds": [
+            "ana",
+            "ben",
+            "broke",
+            "dan"
+          ],
+          "startsAt": "2031-02-03T08:00:00Z"
+        },
+        "headers": {
+          "Content-Type": "application/json"
+        },
+        "matchingRules": {
+          "body": {
+            "$.bookingId": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "regex",
+                  "regex": "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}"
+                }
+              ]
+            },
+            "$.startsAt": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "regex",
+                  "regex": "\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?Z"
+                }
+              ]
+            }
+          }
+        },
+        "method": "POST",
+        "path": "/sagas/epic"
+      },
+      "response": {
+        "body": {
+          "bookingId": "f5e6a7b8-0000-4000-8000-000000000002",
+          "failureReason": "PAYMENT_DECLINED",
+          "status": "FAILED"
+        },
+        "headers": {
+          "Content-Type": "application/json; charset=UTF-8"
+        },
+        "matchingRules": {
+          "body": {
+            "$.bookingId": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "regex",
+                  "regex": "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}"
+                }
+              ]
+            }
+          },
+          "header": {
+            "Content-Type": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "regex",
+                  "regex": "application/json(;\\s?charset=[\\w\\-]+)?"
+                }
+              ]
+            }
+          }
+        },
+        "status": 200
+      }
+    },
+    {
+      "description": "the start of a Fairy Tale saga",
+      "request": {
+        "body": {
+          "bookingId": "f5e6a7b8-0000-4000-8000-000000000003",
+          "courtId": "clay-1",
+          "playerIds": [
+            "ana",
+            "ben",
+            "carla",
+            "dan"
+          ],
+          "startsAt": "2031-02-03T08:00:00Z"
+        },
+        "headers": {
+          "Content-Type": "application/json"
+        },
+        "matchingRules": {
+          "body": {
+            "$.bookingId": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "regex",
+                  "regex": "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}"
+                }
+              ]
+            },
+            "$.startsAt": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "regex",
+                  "regex": "\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?Z"
+                }
+              ]
+            }
+          }
+        },
+        "method": "POST",
+        "path": "/sagas/fairy-tale"
+      },
+      "response": {
+        "status": 200
+      }
+    },
+    {
+      "description": "the start of a Parallel saga with booking-service's hold",
+      "request": {
+        "body": {
+          "bookingId": "f5e6a7b8-0000-4000-8000-000000000004",
+          "courtId": "clay-1",
+          "playerIds": [
+            "ana",
+            "ben",
+            "carla",
+            "dan"
+          ],
+          "shares": [
+            {
+              "amountCents": 600,
+              "playerId": "ana"
+            }
+          ],
+          "slotEndsAt": "2031-02-03T09:00:00Z",
+          "startsAt": "2031-02-03T08:00:00Z"
+        },
+        "headers": {
+          "Content-Type": "application/json"
+        },
+        "matchingRules": {
+          "body": {
+            "$.bookingId": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "regex",
+                  "regex": "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}"
+                }
+              ]
+            },
+            "$.shares": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type",
+                  "min": 1
+                }
+              ]
+            },
+            "$.shares[*].amountCents": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "integer"
+                }
+              ]
+            },
+            "$.shares[*].playerId": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$.slotEndsAt": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "regex",
+                  "regex": "\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?Z"
+                }
+              ]
+            },
+            "$.startsAt": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "regex",
+                  "regex": "\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?Z"
+                }
+              ]
+            }
+          }
+        },
+        "method": "POST",
+        "path": "/sagas/parallel"
+      },
+      "response": {
+        "status": 200
       }
     }
   ],

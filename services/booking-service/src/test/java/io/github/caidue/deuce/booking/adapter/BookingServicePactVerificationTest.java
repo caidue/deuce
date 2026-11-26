@@ -56,7 +56,8 @@ class BookingServicePactVerificationTest {
 
     @State("clay-2 at 2030-06-04T08:00:00Z is held")
     void slotHeld() {
-        hold(UUID.randomUUID(), "clay-2", "2030-06-04T08:00:00Z");
+        // A fixed holder, so the state can be set up again for another consumer's interaction.
+        hold(UUID.fromString("e3c3d4e5-0000-4000-8000-0000000000ff"), "clay-2", "2030-06-04T08:00:00Z");
     }
 
     @State("doubles booking 3c0d9e7b-6a5f-4b21-9c8d-7e6f5a4b3c21 failed with PAYMENT_DECLINED")
@@ -70,6 +71,11 @@ class BookingServicePactVerificationTest {
     @State("doubles booking e3c3d4e5-0000-4000-8000-000000000001 is held")
     void heldBooking() {
         hold(UUID.fromString("e3c3d4e5-0000-4000-8000-000000000001"), "indoor-1", "2030-06-06T08:00:00Z");
+    }
+
+    @State("doubles booking e3c3d4e5-0000-4000-8000-000000000002 is held")
+    void anotherHeldBooking() {
+        hold(UUID.fromString("e3c3d4e5-0000-4000-8000-000000000002"), "padel-1", "2030-06-06T09:00:00Z");
     }
 
     /** The participant API is idempotent per booking id, so a state can be set up again. */

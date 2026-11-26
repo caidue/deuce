@@ -1,0 +1,121 @@
+{
+  "consumer": {
+    "name": "player-service"
+  },
+  "messages": [
+    {
+      "contents": {
+        "bookingId": "a1b2c3d4-0000-4000-8000-000000000003"
+      },
+      "description": "a DoublesBookingCancelled event after rain",
+      "matchingRules": {
+        "body": {
+          "$.bookingId": {
+            "combine": "AND",
+            "matchers": [
+              {
+                "match": "regex",
+                "regex": "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}"
+              }
+            ]
+          }
+        }
+      },
+      "metaData": {
+        "contentType": "application/json",
+        "eventType": "DoublesBookingCancelled.v1"
+      }
+    },
+    {
+      "contents": {
+        "bookingId": "a1b2c3d4-0000-4000-8000-000000000002",
+        "sagaType": "anthology"
+      },
+      "description": "a DoublesBookingFailed event of the Anthology saga",
+      "matchingRules": {
+        "body": {
+          "$.bookingId": {
+            "combine": "AND",
+            "matchers": [
+              {
+                "match": "regex",
+                "regex": "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}"
+              }
+            ]
+          }
+        }
+      },
+      "metaData": {
+        "contentType": "application/json",
+        "eventType": "DoublesBookingFailed.v1"
+      }
+    },
+    {
+      "contents": {
+        "bookingId": "a1b2c3d4-0000-4000-8000-000000000001",
+        "endsAt": "2030-06-02T09:00:00Z",
+        "participants": [
+          {
+            "playerId": "pact-ev-ana"
+          }
+        ],
+        "sagaType": "anthology"
+      },
+      "description": "a DoublesBookingRequested event of the Anthology saga",
+      "matchingRules": {
+        "body": {
+          "$.bookingId": {
+            "combine": "AND",
+            "matchers": [
+              {
+                "match": "regex",
+                "regex": "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}"
+              }
+            ]
+          },
+          "$.endsAt": {
+            "combine": "AND",
+            "matchers": [
+              {
+                "match": "regex",
+                "regex": "\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?Z"
+              }
+            ]
+          },
+          "$.participants": {
+            "combine": "AND",
+            "matchers": [
+              {
+                "match": "type",
+                "min": 1
+              }
+            ]
+          },
+          "$.participants[*].playerId": {
+            "combine": "AND",
+            "matchers": [
+              {
+                "match": "type"
+              }
+            ]
+          }
+        }
+      },
+      "metaData": {
+        "contentType": "application/json",
+        "eventType": "DoublesBookingRequested.v1"
+      }
+    }
+  ],
+  "metadata": {
+    "pact-jvm": {
+      "version": "4.7.7"
+    },
+    "pactSpecification": {
+      "version": "3.0.0"
+    }
+  },
+  "provider": {
+    "name": "booking-service-events"
+  }
+}

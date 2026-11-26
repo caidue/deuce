@@ -1,21 +1,15 @@
 {
   "consumer": {
-    "name": "payment-service"
+    "name": "booking-service"
   },
   "messages": [
     {
       "contents": {
-        "bookingId": "f4d4e5f6-0000-4000-8000-000000000002",
+        "bookingId": "f4d4e5f6-0000-4000-8000-000000000003",
         "occurredAt": "2026-11-26T10:00:00.123Z",
-        "sagaType": "parallel",
-        "shares": [
-          {
-            "amountCents": 600,
-            "playerId": "pact-ana"
-          }
-        ]
+        "sagaType": "fantasy-fiction"
       },
-      "description": "a ChargeShares command",
+      "description": "a ConfirmBooking command",
       "matchingRules": {
         "body": {
           "$.bookingId": {
@@ -35,25 +29,32 @@
                 "regex": "\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?Z"
               }
             ]
-          },
-          "$.shares": {
+          }
+        }
+      },
+      "metaData": {
+        "contentType": "application/json",
+        "eventType": "ConfirmBooking.v1"
+      }
+    },
+    {
+      "contents": {
+        "bookingId": "f4d4e5f6-0000-4000-8000-000000000013",
+        "reason": "PAYMENT_DECLINED"
+      },
+      "description": "a FailBooking command",
+      "matchingRules": {
+        "body": {
+          "$.bookingId": {
             "combine": "AND",
             "matchers": [
               {
-                "match": "type",
-                "min": 1
+                "match": "regex",
+                "regex": "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}"
               }
             ]
           },
-          "$.shares[*].amountCents": {
-            "combine": "AND",
-            "matchers": [
-              {
-                "match": "integer"
-              }
-            ]
-          },
-          "$.shares[*].playerId": {
+          "$.reason": {
             "combine": "AND",
             "matchers": [
               {
@@ -65,7 +66,7 @@
       },
       "metaData": {
         "contentType": "application/json",
-        "eventType": "ChargeShares.v1"
+        "eventType": "FailBooking.v1"
       }
     }
   ],
@@ -78,6 +79,6 @@
     }
   },
   "provider": {
-    "name": "saga-orchestrator"
+    "name": "saga-orchestrator-commands"
   }
 }

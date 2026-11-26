@@ -1,0 +1,136 @@
+{
+  "consumer": {
+    "name": "saga-orchestrator"
+  },
+  "interactions": [
+    {
+      "description": "a quota reservation for four members",
+      "providerStates": [
+        {
+          "name": "players pact-ana, pact-ben, pact-carla and pact-dan are members"
+        }
+      ],
+      "request": {
+        "body": {
+          "bookingId": "e4d4e5f6-0000-4000-8000-000000000001",
+          "playerIds": [
+            "pact-ana",
+            "pact-ben",
+            "pact-carla",
+            "pact-dan"
+          ],
+          "sagaType": "epic",
+          "slotEndsAt": "2031-01-06T09:00:00Z"
+        },
+        "headers": {
+          "Content-Type": "application/json"
+        },
+        "matchingRules": {
+          "body": {
+            "$.bookingId": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "regex",
+                  "regex": "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}"
+                }
+              ]
+            },
+            "$.slotEndsAt": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "regex",
+                  "regex": "\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?Z"
+                }
+              ]
+            }
+          }
+        },
+        "method": "POST",
+        "path": "/quota-reservations"
+      },
+      "response": {
+        "status": 200
+      }
+    },
+    {
+      "description": "a quota reservation with a player without membership",
+      "providerStates": [
+        {
+          "name": "players pact-ana, pact-ben, pact-carla are members and pact-gus has no membership"
+        }
+      ],
+      "request": {
+        "body": {
+          "bookingId": "e4d4e5f6-0000-4000-8000-000000000002",
+          "playerIds": [
+            "pact-ana",
+            "pact-ben",
+            "pact-carla",
+            "pact-gus"
+          ],
+          "sagaType": "epic",
+          "slotEndsAt": "2031-01-06T09:00:00Z"
+        },
+        "headers": {
+          "Content-Type": "application/json"
+        },
+        "matchingRules": {
+          "body": {
+            "$.bookingId": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "regex",
+                  "regex": "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}"
+                }
+              ]
+            },
+            "$.slotEndsAt": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "regex",
+                  "regex": "\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?Z"
+                }
+              ]
+            }
+          }
+        },
+        "method": "POST",
+        "path": "/quota-reservations"
+      },
+      "response": {
+        "body": {
+          "type": "NO_MEMBERSHIP"
+        },
+        "headers": {
+          "Content-Type": "application/problem+json"
+        },
+        "status": 409
+      }
+    },
+    {
+      "description": "the release of a quota reservation",
+      "request": {
+        "method": "DELETE",
+        "path": "/quota-reservations/e4d4e5f6-0000-4000-8000-000000000003"
+      },
+      "response": {
+        "status": 204
+      }
+    }
+  ],
+  "metadata": {
+    "pact-jvm": {
+      "version": "4.7.7"
+    },
+    "pactSpecification": {
+      "version": "3.0.0"
+    }
+  },
+  "provider": {
+    "name": "player-service"
+  }
+}

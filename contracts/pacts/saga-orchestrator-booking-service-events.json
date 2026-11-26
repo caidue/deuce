@@ -1,21 +1,39 @@
 {
   "consumer": {
-    "name": "payment-service"
+    "name": "saga-orchestrator"
   },
   "messages": [
     {
       "contents": {
-        "bookingId": "3b8d1f0a-6c2e-4f7a-8d9b-1e2f3a4b5c6d",
-        "occurredAt": "2026-11-25T10:00:00.123456Z",
-        "playerIds": [
-          "ana",
-          "ana",
-          "ana",
-          "ana"
-        ],
-        "sagaType": "anthology"
+        "bookingId": "d4e5f6a7-0000-4000-8000-000000000001",
+        "sagaType": "fantasy-fiction"
       },
-      "description": "a QuotaReserved event of the Anthology saga",
+      "description": "a DoublesBookingConfirmed event of the Fantasy Fiction saga",
+      "matchingRules": {
+        "body": {
+          "$.bookingId": {
+            "combine": "AND",
+            "matchers": [
+              {
+                "match": "regex",
+                "regex": "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}"
+              }
+            ]
+          }
+        }
+      },
+      "metaData": {
+        "contentType": "application/json",
+        "eventType": "DoublesBookingConfirmed.v1"
+      }
+    },
+    {
+      "contents": {
+        "bookingId": "d4e5f6a7-0000-4000-8000-000000000001",
+        "reason": "HOLD_EXPIRED",
+        "sagaType": "fantasy-fiction"
+      },
+      "description": "a DoublesBookingFailed event of the Fantasy Fiction saga",
       "matchingRules": {
         "body": {
           "$.bookingId": {
@@ -27,25 +45,7 @@
               }
             ]
           },
-          "$.occurredAt": {
-            "combine": "AND",
-            "matchers": [
-              {
-                "match": "regex",
-                "regex": "\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?Z"
-              }
-            ]
-          },
-          "$.playerIds": {
-            "combine": "AND",
-            "matchers": [
-              {
-                "match": "type",
-                "min": 1
-              }
-            ]
-          },
-          "$.playerIds[*]": {
+          "$.reason": {
             "combine": "AND",
             "matchers": [
               {
@@ -57,7 +57,7 @@
       },
       "metaData": {
         "contentType": "application/json",
-        "eventType": "QuotaReserved.v1"
+        "eventType": "DoublesBookingFailed.v1"
       }
     }
   ],
@@ -70,6 +70,6 @@
     }
   },
   "provider": {
-    "name": "player-service"
+    "name": "booking-service-events"
   }
 }

@@ -49,7 +49,8 @@ class OutboxBookingEventPublisher implements BookingEventPublisher {
         events.forEach(event -> outbox.fire(toOutboxEvent(event)));
     }
 
-    private BookingOutboxEvent toOutboxEvent(BookingEvent event) {
+    /** The row the outbox stores and Debezium publishes; also what the message contract tests verify. */
+    BookingOutboxEvent toOutboxEvent(BookingEvent event) {
         Object payload = switch (event) {
             case BookingHeld held -> new BookingHeldV1()
                     .withBookingId(held.bookingId().value())

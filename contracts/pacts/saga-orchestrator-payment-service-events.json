@@ -1,0 +1,75 @@
+{
+  "consumer": {
+    "name": "saga-orchestrator"
+  },
+  "messages": [
+    {
+      "contents": {
+        "bookingId": "d4e5f6a7-0000-4000-8000-000000000001",
+        "sagaType": "parallel"
+      },
+      "description": "a PaymentsCompleted event of the Parallel saga",
+      "matchingRules": {
+        "body": {
+          "$.bookingId": {
+            "combine": "AND",
+            "matchers": [
+              {
+                "match": "regex",
+                "regex": "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}"
+              }
+            ]
+          }
+        }
+      },
+      "metaData": {
+        "contentType": "application/json",
+        "eventType": "PaymentsCompleted.v1"
+      }
+    },
+    {
+      "contents": {
+        "bookingId": "d4e5f6a7-0000-4000-8000-000000000001",
+        "reason": "PAYMENT_DECLINED",
+        "sagaType": "parallel"
+      },
+      "description": "a PaymentsFailed event of the Parallel saga",
+      "matchingRules": {
+        "body": {
+          "$.bookingId": {
+            "combine": "AND",
+            "matchers": [
+              {
+                "match": "regex",
+                "regex": "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}"
+              }
+            ]
+          },
+          "$.reason": {
+            "combine": "AND",
+            "matchers": [
+              {
+                "match": "type"
+              }
+            ]
+          }
+        }
+      },
+      "metaData": {
+        "contentType": "application/json",
+        "eventType": "PaymentsFailed.v1"
+      }
+    }
+  ],
+  "metadata": {
+    "pact-jvm": {
+      "version": "4.7.7"
+    },
+    "pactSpecification": {
+      "version": "3.0.0"
+    }
+  },
+  "provider": {
+    "name": "payment-service-events"
+  }
+}

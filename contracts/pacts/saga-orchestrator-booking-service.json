@@ -1,0 +1,249 @@
+{
+  "consumer": {
+    "name": "saga-orchestrator"
+  },
+  "interactions": [
+    {
+      "description": "a doubles hold for four players",
+      "request": {
+        "body": {
+          "bookingId": "e3c3d4e5-0000-4000-8000-000000000010",
+          "courtId": "clay-1",
+          "playerIds": [
+            "lab-pact-ana",
+            "lab-pact-ben",
+            "lab-pact-carla",
+            "lab-pact-dan"
+          ],
+          "sagaType": "epic",
+          "startsAt": "2031-01-06T08:00:00Z"
+        },
+        "headers": {
+          "Content-Type": "application/json"
+        },
+        "matchingRules": {
+          "body": {
+            "$.bookingId": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "regex",
+                  "regex": "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}"
+                }
+              ]
+            },
+            "$.startsAt": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "regex",
+                  "regex": "\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?Z"
+                }
+              ]
+            }
+          }
+        },
+        "method": "POST",
+        "path": "/internal/doubles-bookings"
+      },
+      "response": {
+        "body": {
+          "bookingId": "e3c3d4e5-0000-4000-8000-000000000010",
+          "holdExpiresAt": "2026-11-27T10:05:00Z",
+          "priceCents": 2400,
+          "shares": [
+            {
+              "amountCents": 600,
+              "playerId": "lab-pact-ana"
+            }
+          ],
+          "slotEndsAt": "2031-01-06T09:00:00Z"
+        },
+        "headers": {
+          "Content-Type": "application/json; charset=UTF-8"
+        },
+        "matchingRules": {
+          "body": {
+            "$.bookingId": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "regex",
+                  "regex": "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}"
+                }
+              ]
+            },
+            "$.holdExpiresAt": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "regex",
+                  "regex": "\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?Z"
+                }
+              ]
+            },
+            "$.priceCents": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "integer"
+                }
+              ]
+            },
+            "$.shares": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type",
+                  "min": 1
+                }
+              ]
+            },
+            "$.shares[*].amountCents": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "integer"
+                }
+              ]
+            },
+            "$.shares[*].playerId": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$.slotEndsAt": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "regex",
+                  "regex": "\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?Z"
+                }
+              ]
+            }
+          },
+          "header": {
+            "Content-Type": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "regex",
+                  "regex": "application/json(;\\s?charset=[\\w\\-]+)?"
+                }
+              ]
+            }
+          }
+        },
+        "status": 200
+      }
+    },
+    {
+      "description": "a doubles hold for a slot that is held",
+      "providerStates": [
+        {
+          "name": "clay-2 at 2030-06-04T08:00:00Z is held"
+        }
+      ],
+      "request": {
+        "body": {
+          "bookingId": "e3c3d4e5-0000-4000-8000-000000000011",
+          "courtId": "clay-2",
+          "playerIds": [
+            "lab-pact-ana",
+            "lab-pact-ben",
+            "lab-pact-carla",
+            "lab-pact-dan"
+          ],
+          "sagaType": "epic",
+          "startsAt": "2030-06-04T08:00:00Z"
+        },
+        "headers": {
+          "Content-Type": "application/json"
+        },
+        "matchingRules": {
+          "body": {
+            "$.bookingId": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "regex",
+                  "regex": "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}"
+                }
+              ]
+            },
+            "$.startsAt": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "regex",
+                  "regex": "\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?Z"
+                }
+              ]
+            }
+          }
+        },
+        "method": "POST",
+        "path": "/internal/doubles-bookings"
+      },
+      "response": {
+        "body": {
+          "type": "SLOT_HELD"
+        },
+        "headers": {
+          "Content-Type": "application/problem+json"
+        },
+        "status": 409
+      }
+    },
+    {
+      "description": "the confirmation of a held doubles booking",
+      "providerStates": [
+        {
+          "name": "doubles booking e3c3d4e5-0000-4000-8000-000000000001 is held"
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "path": "/internal/doubles-bookings/e3c3d4e5-0000-4000-8000-000000000001/confirmation"
+      },
+      "response": {
+        "status": 200
+      }
+    },
+    {
+      "description": "the failure of a held doubles booking",
+      "providerStates": [
+        {
+          "name": "doubles booking e3c3d4e5-0000-4000-8000-000000000002 is held"
+        }
+      ],
+      "request": {
+        "body": {
+          "reason": "PAYMENT_DECLINED"
+        },
+        "headers": {
+          "Content-Type": "application/json"
+        },
+        "method": "POST",
+        "path": "/internal/doubles-bookings/e3c3d4e5-0000-4000-8000-000000000002/failure"
+      },
+      "response": {
+        "status": 200
+      }
+    }
+  ],
+  "metadata": {
+    "pact-jvm": {
+      "version": "4.7.7"
+    },
+    "pactSpecification": {
+      "version": "3.0.0"
+    }
+  },
+  "provider": {
+    "name": "booking-service"
+  }
+}

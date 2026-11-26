@@ -27,20 +27,25 @@ import org.apache.kafka.common.record.TimestampType;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import io.github.caidue.deuce.payment.adapter.in.messaging.ChargeSharesCommandConsumer;
+import io.github.caidue.deuce.payment.adapter.in.messaging.RefundBookingCommandConsumer;
 
 /**
  * Consumer-driven message contract (ADR 0008): what payment-service reads from saga-orchestrator's ChargeShares
- * command (ADR 0012), fed through the real Kafka consumer. Writes contracts/pacts/payment-service-saga-orchestrator.json.
+ * command (ADR 0012), fed through the real Kafka consumer. Writes contracts/pacts/payment-service-saga-orchestrator-commands.json.
  */
 @QuarkusTest
 @ExtendWith(PactConsumerTestExt.class)
-@PactTestFor(providerName = "saga-orchestrator", providerType = ProviderType.ASYNCH, pactVersion = PactSpecVersion.V3)
+@PactTestFor(providerName = "saga-orchestrator-commands", providerType = ProviderType.ASYNCH, pactVersion = PactSpecVersion.V3)
 class ChargeSharesCommandPactTest {
 
     private static final String BOOKING = "f4d4e5f6-0000-4000-8000-000000000002";
+    private static final String REFUNDED = "f4d4e5f6-0000-4000-8000-000000000012";
 
     @Inject
     ChargeSharesCommandConsumer consumer;
+
+    @Inject
+    RefundBookingCommandConsumer refund;
 
     @Pact(consumer = "payment-service")
     MessagePact chargeShares(MessagePactBuilder builder) {
@@ -53,6 +58,24 @@ class ChargeSharesCommandPactTest {
                 .withMetadata(Map.of("eventType", "ChargeShares.v1"))
                 .withContent(body)
                 .toPact();
+    }
+
+    @Pact(consumer = "payment-service")
+    MessagePact refundBooking(MessagePactBuilder builder) {
+        return builder.expectsToReceive("a RefundBooking command")
+                .withMetadata(Map.of("eventType", "RefundBooking.v1"))
+                .withContent(new PactDslJsonBody().uuid("bookingId", REFUNDED))
+                .toPact();
+    }
+
+    @Test
+    @PactTestFor(pactMethod = "refundBooking")
+    void refundsEveryShare(List<Message> messages) throws Exception {
+        ChargesApiTest.charge(UUID.fromString(REFUNDED), "pact-ana", REFUNDED + ":pact-ana").statusCode(200);
+
+        refund.on(record("payment.commands", messages.getFirst()));
+
+        given().queryParam("bookingId", REFUNDED).get("/charges").then().body("status", contains("REFUNDED"));
     }
 
     @Test

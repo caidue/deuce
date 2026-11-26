@@ -95,7 +95,7 @@ class SagaTelemetryTest {
         assertThat(emitter.sent.getLast().getPayload()).contains("\"compensation\":false", "\"outcome\":\"REJECTED\"");
     }
 
-    private static final class RecordingEmitter implements Emitter<String> {
+    static final class RecordingEmitter implements Emitter<String> {
         final List<Message<String>> sent = new ArrayList<>();
         boolean broken;
 
@@ -131,7 +131,7 @@ class SagaTelemetryTest {
         }
     }
 
-    private static final class FakeTransactions implements TransactionSynchronizationRegistry {
+    static final class FakeTransactions implements TransactionSynchronizationRegistry {
         int status = Status.STATUS_NO_TRANSACTION;
         final List<Synchronization> synchronizations = new ArrayList<>();
 

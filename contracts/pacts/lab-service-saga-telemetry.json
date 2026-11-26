@@ -1,30 +1,30 @@
 {
   "consumer": {
-    "name": "player-service"
+    "name": "lab-service"
   },
   "messages": [
     {
       "contents": {
-        "bookingId": "f4d4e5f6-0000-4000-8000-000000000001",
-        "occurredAt": "2026-11-26T10:00:00.123Z",
-        "playerIds": [
-          "pact-cmd-ana",
-          "pact-cmd-ben",
-          "pact-cmd-carla",
-          "pact-cmd-dan"
-        ],
-        "sagaType": "fantasy-fiction",
-        "slotEndsAt": "2030-06-03T09:00:00Z"
+        "amountCents": 600,
+        "compensation": false,
+        "occurredAt": "2026-11-27T10:00:00.123Z",
+        "outcome": "REJECTED",
+        "playerId": "carla",
+        "reason": "DECLINED",
+        "sagaId": "a7b8c9d0-0000-4000-8000-000000000001",
+        "sagaType": "epic",
+        "service": "payment-service",
+        "step": "CHARGE_SHARE",
+        "stepId": "a7b8c9d0-0000-4000-8000-0000000000aa"
       },
-      "description": "a ReserveQuota command",
+      "description": "a rejected CHARGE_SHARE step",
       "matchingRules": {
         "body": {
-          "$.bookingId": {
+          "$.amountCents": {
             "combine": "AND",
             "matchers": [
               {
-                "match": "regex",
-                "regex": "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}"
+                "match": "integer"
               }
             ]
           },
@@ -37,7 +37,7 @@
               }
             ]
           },
-          "$.playerIds[0]": {
+          "$.playerId": {
             "combine": "AND",
             "matchers": [
               {
@@ -45,7 +45,7 @@
               }
             ]
           },
-          "$.playerIds[1]": {
+          "$.reason": {
             "combine": "AND",
             "matchers": [
               {
@@ -53,36 +53,44 @@
               }
             ]
           },
-          "$.playerIds[2]": {
-            "combine": "AND",
-            "matchers": [
-              {
-                "match": "type"
-              }
-            ]
-          },
-          "$.playerIds[3]": {
-            "combine": "AND",
-            "matchers": [
-              {
-                "match": "type"
-              }
-            ]
-          },
-          "$.slotEndsAt": {
+          "$.sagaId": {
             "combine": "AND",
             "matchers": [
               {
                 "match": "regex",
-                "regex": "\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?Z"
+                "regex": "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}"
+              }
+            ]
+          },
+          "$.sagaType": {
+            "combine": "AND",
+            "matchers": [
+              {
+                "match": "type"
+              }
+            ]
+          },
+          "$.service": {
+            "combine": "AND",
+            "matchers": [
+              {
+                "match": "type"
+              }
+            ]
+          },
+          "$.stepId": {
+            "combine": "AND",
+            "matchers": [
+              {
+                "match": "regex",
+                "regex": "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}"
               }
             ]
           }
         }
       },
       "metaData": {
-        "contentType": "application/json",
-        "eventType": "ReserveQuota.v1"
+        "contentType": "application/json"
       }
     }
   ],
@@ -95,6 +103,6 @@
     }
   },
   "provider": {
-    "name": "saga-orchestrator"
+    "name": "saga-telemetry"
   }
 }

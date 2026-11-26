@@ -28,21 +28,26 @@ import org.apache.kafka.common.record.TimestampType;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import io.github.caidue.deuce.booking.adapter.in.messaging.ConfirmBookingCommandConsumer;
+import io.github.caidue.deuce.booking.adapter.in.messaging.FailBookingCommandConsumer;
 import io.restassured.http.ContentType;
 
 /**
  * Consumer-driven message contract (ADR 0008): what booking-service reads from saga-orchestrator's ConfirmBooking
- * command (ADR 0012), fed through the real Kafka consumer. Writes contracts/pacts/booking-service-saga-orchestrator.json.
+ * command (ADR 0012), fed through the real Kafka consumer. Writes contracts/pacts/booking-service-saga-orchestrator-commands.json.
  */
 @QuarkusTest
 @ExtendWith(PactConsumerTestExt.class)
-@PactTestFor(providerName = "saga-orchestrator", providerType = ProviderType.ASYNCH, pactVersion = PactSpecVersion.V3)
+@PactTestFor(providerName = "saga-orchestrator-commands", providerType = ProviderType.ASYNCH, pactVersion = PactSpecVersion.V3)
 class ConfirmBookingCommandPactTest {
 
     private static final String BOOKING = "f4d4e5f6-0000-4000-8000-000000000003";
+    private static final String FAILED = "f4d4e5f6-0000-4000-8000-000000000013";
 
     @Inject
     ConfirmBookingCommandConsumer consumer;
+
+    @Inject
+    FailBookingCommandConsumer fail;
 
     @Pact(consumer = "booking-service")
     MessagePact confirmBooking(MessagePactBuilder builder) {
@@ -64,6 +69,25 @@ class ConfirmBookingCommandPactTest {
         consumer.on(record("booking.commands", messages.getFirst()));
 
         given().get("/doubles-bookings/" + BOOKING).then().body("status", equalTo("CONFIRMED"));
+    }
+
+    @Pact(consumer = "booking-service")
+    MessagePact failBooking(MessagePactBuilder builder) {
+        return builder.expectsToReceive("a FailBooking command")
+                .withMetadata(Map.of("eventType", "FailBooking.v1"))
+                .withContent(new PactDslJsonBody().uuid("bookingId", FAILED).stringType("reason", "PAYMENT_DECLINED"))
+                .toPact();
+    }
+
+    @Test
+    @PactTestFor(pactMethod = "failBooking")
+    void failsTheHeldBooking(List<Message> messages) throws Exception {
+        PactRecords.hold(FAILED, "fantasy-fiction", "indoor-1", "2030-06-07T09:00:00Z");
+
+        fail.on(record("booking.commands", messages.getFirst()));
+
+        given().get("/doubles-bookings/" + FAILED).then().body("status", equalTo("FAILED"))
+                .body("failureReason", equalTo("PAYMENT_DECLINED"));
     }
 
     private static ConsumerRecord<String, String> record(String topic, Message message) {
