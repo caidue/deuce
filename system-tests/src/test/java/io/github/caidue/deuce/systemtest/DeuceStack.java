@@ -40,7 +40,7 @@ final class DeuceStack {
         }
         return shared;
     }
-    private static final List<String> CONNECTORS = List.of("booking-outbox", "player-outbox", "payment-outbox");
+    private static final List<String> CONNECTORS = List.of("booking-outbox", "player-outbox", "payment-outbox", "weather-outbox");
 
     private final Network network = Network.newNetwork();
 
@@ -88,6 +88,7 @@ final class DeuceStack {
             "_PROD_QUARKUS_REDIS_HOSTS", "redis://redis:6379",
             "DEUCE_BOOKING_HOLD_TTL", HOLD_TTL.toString(),
             "DEUCE_BOOKING_HORROR_STORY_WAIT", "PT10S",
+            "DEUCE_BOOKING_WAITLIST_WAIT", "PT5S",
             "QUARKUS_REST_CLIENT_SAGA_ORCHESTRATOR_URL", "http://saga-orchestrator:8104",
             "QUARKUS_REST_CLIENT_PLAYER_SERVICE_URL", "http://player-service:8102"));
     final GenericContainer<?> player = service("player-service", 8102, Map.of(
@@ -101,6 +102,8 @@ final class DeuceStack {
             "QUARKUS_REST_CLIENT_BOOKING_SERVICE_URL", "http://booking-service:8101",
             "QUARKUS_REST_CLIENT_PLAYER_SERVICE_URL", "http://player-service:8102",
             "QUARKUS_REST_CLIENT_PAYMENT_SERVICE_URL", "http://toxiproxy:18103"));
+    final GenericContainer<?> weather = service("weather-service", 8106, Map.of(
+            "_PROD_QUARKUS_DATASOURCE_JDBC_URL", "jdbc:postgresql://postgres:5432/weather"));
     final GenericContainer<?> lab = service("lab-service", 8107, Map.of(
             "_PROD_QUARKUS_DATASOURCE_JDBC_URL", "jdbc:postgresql://postgres:5432/lab",
             "QUARKUS_REST_CLIENT_BOOKING_SERVICE_URL", "http://booking-service:8101",
@@ -130,13 +133,13 @@ final class DeuceStack {
     void start() {
         Startables.deepStart(postgres, kafka, redis, temporal, toxiproxy).join();
         createTelemetryTopic();
-        Startables.deepStart(connect, booking, player, payment, orchestrator, lab).join();
+        Startables.deepStart(connect, booking, player, payment, orchestrator, weather, lab).join();
         // The services have created their outbox tables and publications; now Debezium can stream them.
         CONNECTORS.forEach(this::registerConnector);
     }
 
     void stop() {
-        List.of(lab, orchestrator, payment, player, booking, connect, toxiproxy, temporal, redis, kafka, postgres)
+        List.of(lab, weather, orchestrator, payment, player, booking, connect, toxiproxy, temporal, redis, kafka, postgres)
                 .forEach(GenericContainer::stop);
         network.close();
     }

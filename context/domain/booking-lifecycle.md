@@ -6,7 +6,7 @@ tags: [domain, booking, hold, redis]
 status: stable
 generated:
   by: claude-code/claude-opus-5-5
-  at: "2026-11-25T21:15:00Z"
+  at: "2026-11-27T02:00:00Z"
 ---
 
 # States
@@ -39,3 +39,7 @@ Problem details with a stable `type`: `UNKNOWN_COURT`, `NOT_ON_FULL_HOUR`, `OUTS
 `clay-1`, `clay-2` (tennis, clay, 07–22), `indoor-1` (tennis, hard, indoor, 06–23), `padel-1` (padel, 08–22).
 
 Phase 2 turns this single-player flow into the [doubles split payment](doubles-split-payment.md) saga.
+
+# Rain (ADR 0013)
+
+A CONFIRMED booking on an outdoor court whose slot starts while it rains becomes RAINED_OUT and joins the indoor waitlist of its start time (Redis sorted set, earliest booking first). The waitlist worker moves it to a free indoor court at the same time (CONFIRMED again, `BookingMovedIndoors`), or, after `deuce.booking.waitlist-wait`, cancels it (CANCELLED, reason RAINED_OUT, `DoublesBookingCancelled`): payment-service refunds every share and player-service releases the quota. The players keep paying while they wait.

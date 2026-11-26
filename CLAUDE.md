@@ -21,7 +21,7 @@ cd frontend && npx ng test --watch=false              # frontend tests (Vitest)
 - `services/*`: Quarkus 3.33 LTS services (Java 25). Base package `io.github.caidue.deuce.<service>`.
 - `libs/*`: small technical libraries, group `io.github.caidue.deuce.libs`, package `io.github.caidue.deuce.lib.<name>`. `libs/test-support`: ArchUnit rules (`DeuceArchitectureRules`, `BoundaryRules`, `ModuleClasses`) plus a reference hexagon and broken fixtures in its tests. `libs/inbox`: idempotent consumer. `libs/saga-telemetry`: saga step reports to `lab.saga-steps`.
 - `contracts/`: event schemas (`events/<owner>/<event>.v<n>.json`), command schemas (`commands/<participant>/<command>.v<n>.json`, sent by saga-orchestrator) and `asyncapi.yaml`; services generate classes from them with `jsonschema2pojo-maven-plugin`.
-- `infra/compose/debezium/<service>-outbox.json`: one Debezium connector per service with an outbox (booking, player, payment).
+- `infra/compose/debezium/<service>-outbox.json`: one Debezium connector per service with an outbox (booking, player, payment, weather).
 - `contracts/openapi/*.yaml`: HTTP between services. Providers implement generated interfaces (`quarkus-openapi-generator-server`, `use=openapitools`), consumers use generated REST clients. `contracts/pacts/`: consumer pacts, committed.
 - `system-tests`: starts the landscape once (`DeuceStack.shared()`) with Testcontainers from the built `quarkus-app` folders, runs the saga failure suite for every variant and a lab run per variant. Needs `./mvnw package` (or a full build) first.
 - Every service has an `ArchitectureTest` with `@AnalyzeClasses(locations = ModuleClasses.class)`, `BoundaryRules.service("<package>")` and `DeuceArchitectureRules`. A new service copies it.
@@ -64,6 +64,7 @@ cd frontend && npx ng test --watch=false              # frontend tests (Vitest)
 | 8101–8107 | booking, player, payment, saga-orchestrator, notification, weather, lab |
 | | booking API: `GET /courts`, `GET /courts/{id}/availability?date=`, `POST /bookings`, `GET /bookings/{id}`, `POST /bookings/{id}/confirmation`, `POST /bookings/{id}/cancellation`, `POST /doubles-bookings` (`X-Saga-Type`), `GET /doubles-bookings/{id}` |
 | | lab controls: `PUT /psp/faults` on payment-service (decline players, add delay); `PUT /players/{id}` on player-service |
+| | weather API: `POST /weather/rain` (`{startsAt, endsAt}`), `GET /weather/rain` (ADR 0013)
 | | lab API: `POST /lab/runs` (`{scenario, sagaType}`; scenarios `EVERYONE_PAYS`, `PAYMENT_DECLINED`, `NO_MEMBERSHIP`, `SLOW_PAYMENT`, `MUDDY_ROAD`, `BANK_UNREACHABLE`), `GET /lab/runs`, `GET /lab/runs/{id}` (recording), `GET /lab/sagas/{id}/steps`, `GET /lab/stream` (SSE) |
 | 4200 | frontend dev server |
 | 29092 | Kafka (host listener; `kafka:9092` inside compose) |

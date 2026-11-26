@@ -1,5 +1,9 @@
 # Directory Update Log
 
+## 2026-11-27
+
+**Updated** booking lifecycle: rain, RAINED_OUT, the indoor waitlist (ADR 0013).
+
 ## 2026-11-26
 
 **Updated** glossary and doubles split payment: a quota reservation counts until the booking fails or its slot ends; the failure suite has a hold-expiry scenario.

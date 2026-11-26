@@ -6,7 +6,7 @@ tags: [architecture, services]
 status: stable
 generated:
   by: claude-code/claude-opus-5-5
-  at: "2026-11-26T19:00:00Z"
+  at: "2026-11-27T02:00:00Z"
 ---
 
 # Services
@@ -19,7 +19,7 @@ generated:
 | payment-service | 8103 | Simulated PSP: charges, split payments, refunds | charges and refunds with idempotency keys, fault flags, Anthology payment intents |
 | saga-orchestrator | 8104 | Temporal workers for orchestrated sagas | Epic saga on Temporal |
 | notification-service | 8105 | Simulated notifications (Kafka consumer) | notifies held courts through the inbox |
-| weather-service | 8106 | Simulated weather feed, rain events | skeleton |
+| weather-service | 8106 | Simulated weather: rain spells, published as RainStarted | rain API, outbox to `weather.events` (ADR 0013) |
 | lab-service | 8107 | Scenarios, fault controls, telemetry, run recording, SSE to the UI | runs, steps, invariants, metrics, SSE, PSP and network faults (ADR 0011) |
 
 All services are [Quarkus](../technology/quarkus.md) 3.33 LTS on Java 25 with a health endpoint at `/q/health`. Inside, each service is a [hexagon with one use case per endpoint](hexagonal-architecture.md) and uses [CQRS on its own database](cqrs.md).

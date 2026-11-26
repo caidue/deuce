@@ -3,7 +3,7 @@
 asyncapi: 3.0.0
 info:
   title: Deuce events
-  version: 0.3.0
+  version: 0.4.0
   description: |
     Every domain topic (`<owner>.events`) has one owning service, which publishes through its transactional
     outbox and Debezium (ADR 0009). Each of these messages carries headers set by the Debezium outbox event router:
@@ -36,6 +36,12 @@ channels:
         $ref: '#/components/messages/DoublesBookingConfirmed'
       DoublesBookingFailed:
         $ref: '#/components/messages/DoublesBookingFailed'
+      BookingRainedOut:
+        $ref: '#/components/messages/BookingRainedOut'
+      BookingMovedIndoors:
+        $ref: '#/components/messages/BookingMovedIndoors'
+      DoublesBookingCancelled:
+        $ref: '#/components/messages/DoublesBookingCancelled'
   playerEvents:
     address: player.events
     description: Quota decisions for doubles bookings (Anthology saga step 2). Key = booking id.
@@ -76,6 +82,12 @@ channels:
         $ref: '#/components/messages/ConfirmBooking'
       FailBooking:
         $ref: '#/components/messages/FailBooking'
+  weatherEvents:
+    address: weather.events
+    description: The simulated weather (ADR 0013). Key = rain id.
+    messages:
+      RainStarted:
+        $ref: '#/components/messages/RainStarted'
   labSagaSteps:
     address: lab.saga-steps
     description: Saga steps reported by the participants, for the lab and the UI. Key = saga id. Owned by lab-service, written by booking-, player- and payment-service.
@@ -224,6 +236,32 @@ operations:
     summary: saga-orchestrator forwards the participants' answers to the waiting async saga (QuotaReserved/Rejected, PaymentsCompleted/Failed, DoublesBookingConfirmed/Failed of the types fantasy-fiction and parallel)
     channel:
       $ref: '#/channels/playerEvents'
+  publishWeatherEvents:
+    action: send
+    summary: weather-service (via outbox and Debezium)
+    channel:
+      $ref: '#/channels/weatherEvents'
+  rainOut:
+    action: receive
+    summary: booking-service (group booking-service.rain-out) rains out the outdoor bookings in the window and puts them on the indoor waitlist
+    channel:
+      $ref: '#/channels/weatherEvents'
+    messages:
+      - $ref: '#/channels/weatherEvents/messages/RainStarted'
+  refundCancelled:
+    action: receive
+    summary: payment-service (group payment-service.refund-cancelled) refunds every share of a cancelled doubles booking
+    channel:
+      $ref: '#/channels/bookingEvents'
+    messages:
+      - $ref: '#/channels/bookingEvents/messages/DoublesBookingCancelled'
+  releaseCancelled:
+    action: receive
+    summary: player-service (group player-service.release-cancelled) releases the quota of a cancelled doubles booking
+    channel:
+      $ref: '#/channels/bookingEvents'
+    messages:
+      - $ref: '#/channels/bookingEvents/messages/DoublesBookingCancelled'
   reportSagaSteps:
     action: send
     summary: booking-, player- and payment-service through libs/saga-telemetry, after their transaction commits
@@ -333,6 +371,30 @@ components:
         $ref: '#/components/schemas/OutboxHeaders'
       payload:
         $ref: './commands/booking/fail-booking.v1.json'
+    BookingRainedOut:
+      name: BookingRainedOut.v1
+      headers:
+        $ref: '#/components/schemas/OutboxHeaders'
+      payload:
+        $ref: './events/booking/booking-rained-out.v1.json'
+    BookingMovedIndoors:
+      name: BookingMovedIndoors.v1
+      headers:
+        $ref: '#/components/schemas/OutboxHeaders'
+      payload:
+        $ref: './events/booking/booking-moved-indoors.v1.json'
+    DoublesBookingCancelled:
+      name: DoublesBookingCancelled.v1
+      headers:
+        $ref: '#/components/schemas/OutboxHeaders'
+      payload:
+        $ref: './events/booking/doubles-booking-cancelled.v1.json'
+    RainStarted:
+      name: RainStarted.v1
+      headers:
+        $ref: '#/components/schemas/OutboxHeaders'
+      payload:
+        $ref: './events/weather/rain-started.v1.json'
     SagaStep:
       name: SagaStep.v1
       payload:

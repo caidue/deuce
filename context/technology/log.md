@@ -1,5 +1,9 @@
 # Directory Update Log
 
+## 2026-11-27
+
+**Updated** Kafka: `weather.events`.
+
 ## 2026-11-26
 
 **Updated** frontend: saga cube, comparison view, chronological steps list.
