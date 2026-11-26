@@ -40,7 +40,8 @@ final class DeuceStack {
         }
         return shared;
     }
-    private static final List<String> CONNECTORS = List.of("booking-outbox", "player-outbox", "payment-outbox", "weather-outbox");
+    private static final List<String> CONNECTORS = List.of("booking-outbox", "player-outbox", "payment-outbox", "weather-outbox",
+            "tournament-outbox");
 
     private final Network network = Network.newNetwork();
 
@@ -104,6 +105,10 @@ final class DeuceStack {
             "QUARKUS_REST_CLIENT_PAYMENT_SERVICE_URL", "http://toxiproxy:18103"));
     final GenericContainer<?> weather = service("weather-service", 8106, Map.of(
             "_PROD_QUARKUS_DATASOURCE_JDBC_URL", "jdbc:postgresql://postgres:5432/weather"));
+    final GenericContainer<?> tournament = service("tournament-service", 8108, Map.of(
+            "_PROD_QUARKUS_DATASOURCE_JDBC_URL", "jdbc:postgresql://postgres:5432/tournament",
+            "_PROD_QUARKUS_REDIS_HOSTS", "redis://redis:6379",
+            "QUARKUS_REST_CLIENT_PLAYER_SERVICE_URL", "http://player-service:8102"));
     final GenericContainer<?> lab = service("lab-service", 8107, Map.of(
             "_PROD_QUARKUS_DATASOURCE_JDBC_URL", "jdbc:postgresql://postgres:5432/lab",
             "QUARKUS_REST_CLIENT_BOOKING_SERVICE_URL", "http://booking-service:8101",
@@ -120,6 +125,7 @@ final class DeuceStack {
             "DEUCE_GATEWAY_BACKENDS_NOTIFICATION_URL", "http://notification-service:8105",
             "DEUCE_GATEWAY_BACKENDS_WEATHER_URL", "http://weather-service:8106",
             "DEUCE_GATEWAY_BACKENDS_LAB_URL", "http://lab-service:8107",
+            "DEUCE_GATEWAY_BACKENDS_TOURNAMENT_URL", "http://tournament-service:8108",
             "DEUCE_GATEWAY_RATE_LIMIT_REDIS_URL", "redis://redis:6379"));
 
     private GenericContainer<?> service(String name, int port, Map<String, String> env) {
@@ -144,19 +150,31 @@ final class DeuceStack {
     void start() {
         Startables.deepStart(postgres, kafka, redis, temporal, toxiproxy).join();
         createTelemetryTopic();
-        Startables.deepStart(connect, booking, player, payment, orchestrator, weather, lab, gateway).join();
+        Startables.deepStart(connect, booking, player, payment, orchestrator, weather, tournament, lab, gateway).join();
         // The services have created their outbox tables and publications; now Debezium can stream them.
         CONNECTORS.forEach(this::registerConnector);
     }
 
     void stop() {
-        List.of(gateway, lab, weather, orchestrator, payment, player, booking, connect, toxiproxy, temporal, redis, kafka, postgres)
+        List.of(gateway, lab, tournament, weather, orchestrator, payment, player, booking, connect, toxiproxy, temporal, redis, kafka, postgres)
                 .forEach(GenericContainer::stop);
         network.close();
     }
 
     String url(GenericContainer<?> service) {
         return "http://%s:%d".formatted(service.getHost(), service.getFirstMappedPort());
+    }
+
+    /** Every committed record of a topic so far, one value per line (read with the console consumer in the container). */
+    String topic(String topic) {
+        try {
+            var result = kafka.execInContainer("/opt/kafka/bin/kafka-console-consumer.sh", "--bootstrap-server",
+                    "kafka:19092", "--topic", topic, "--from-beginning", "--timeout-ms", "5000",
+                    "--isolation-level", "read_committed");
+            return result.getStdout();
+        } catch (Exception e) {
+            throw new IllegalStateException("Could not read " + topic, e);
+        }
     }
 
     /** Like kafka-init in compose: the topics no connector owns (telemetry, ADR 0011; commands, ADR 0012). */
