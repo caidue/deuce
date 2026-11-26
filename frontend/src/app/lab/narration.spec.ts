@@ -75,4 +75,15 @@ describe('narration', () => {
     expect(narrateBoard(board)).toBe('Carla (1300) enters, but the draw is stronger: number 1 on the waitlist.');
     expect(narrateBoard({ ...board, playerId: 'lab-1-ben', change: 'IN_DRAW' })).toBe('Ben (1400) enters and is in the draw at 2.');
   });
+
+  it("tells a lesson's cancellation, which is a saga of its own with its pivot first", () => {
+    const cancel = { ...base, sagaType: 'lesson', service: 'coaching-service', rejected: false, reason: null, amountCents: 6000 };
+    expect(narrate({ ...cancel, step: 'CANCEL_LESSON' })).toBe(
+      'Carla cancels in time. PIVOT of the cancellation: from here, all money goes back.',
+    );
+    expect(narrate({ ...cancel, step: 'REVERSE_PAYOUT', compensation: true, playerId: 'coach:mila', amountCents: 4500 })).toBe(
+      'UNDO: coach Mila gives the payout back 45.00 €.',
+    );
+    expect(stepLabel({ ...cancel, step: 'REVERSE_PAYOUT', playerId: 'club' })).toBe('TAKE BACK CLUB');
+  });
 });

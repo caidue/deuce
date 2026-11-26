@@ -53,6 +53,16 @@ function narrateLesson(step: SagaStep): string {
       return `UNDO: the clubhouse gives the court back${why}.`;
     case 'RELEASE_COACH':
       return `UNDO: the coach's hour is free again${why}.`;
+    case 'CANCEL_LESSON':
+      return `${who} cancels in time. PIVOT of the cancellation: from here, all money goes back.`;
+    case 'REFUND_LESSON':
+      return `UNDO: the bank refunds ${who}${euros(step.amountCents)} at once.`;
+    case 'REVERSE_PAYOUT':
+      return step.playerId === 'club'
+        ? `UNDO: the club gives its court fee back${euros(step.amountCents)}.`
+        : `UNDO: coach ${who} gives the payout back${euros(step.amountCents)}.`;
+    case 'CLOSE_LESSON':
+      return 'All money went back. The lesson is closed.';
     default:
       return `${step.service}: ${step.step}`;
   }
@@ -137,6 +147,10 @@ export function stepLabel(step: SagaStep): string {
     PAY_OUT: `PAY ${playerName(step.playerId).replace('the ', '').toUpperCase()}`,
     SETTLE_LESSON: 'SETTLED',
     RELEASE_COACH: 'FREE COACH',
+    CANCEL_LESSON: 'CANCEL LESSON ◆',
+    REFUND_LESSON: `REFUND ${playerName(step.playerId).toUpperCase()}`,
+    REVERSE_PAYOUT: `TAKE BACK ${playerName(step.playerId).replace('the ', '').toUpperCase()}`,
+    CLOSE_LESSON: 'CLOSED',
   };
   if (step.sagaType === 'lesson' && step.step === 'CANCEL_BOOKING') return 'GIVE COURT BACK';
   if (step.sagaType === 'lesson' && step.step === 'HOLD_SLOT') return 'HOLD COURT';

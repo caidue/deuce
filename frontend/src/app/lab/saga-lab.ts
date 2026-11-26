@@ -299,6 +299,7 @@ const OUTCOME_MESSAGES = {
   CANCELLED: 'Rained off.',
   SETTLED: 'Lesson on! Coach and club are paid.',
   NO_LESSON: 'No lesson, and nothing to refund.',
+  REFUNDED: 'Cancelled: everyone has their money back.',
   DRAWN: 'The draw is made.',
 } as const;
 

@@ -40,6 +40,11 @@ const LESSON_PLACE: Record<string, Place> = {
   SETTLE_LESSON: 'booking',
   CHARGE_LESSON: 'payment',
   PAY_OUT: 'payment',
+  // The cancellation (ADR 0021)
+  CANCEL_LESSON: 'booking',
+  REFUND_LESSON: 'payment',
+  REVERSE_PAYOUT: 'payment',
+  CLOSE_LESSON: 'booking',
 };
 
 const SERVICE_PLACE: Record<string, Place> = {
@@ -137,6 +142,10 @@ export class ClubScene extends Phaser.Scene {
       if (step.step === 'PAY_OUT') this.payOut(step.playerId === 'club');
       if (step.step === 'RELEASE_COACH') this.coach?.setAlpha(0.3);
       if (step.step === 'SETTLE_LESSON') this.scoreboard?.setText('C1 lesson').setColor(hex(PALETTE.ok));
+      if (step.step === 'CANCEL_LESSON') this.pivot('CANCEL');
+      if (step.step === 'REFUND_LESSON') this.coin('payment', PALETTE.undo, 1);
+      if (step.step === 'REVERSE_PAYOUT') this.payBack(step.playerId === 'club');
+      if (step.step === 'CLOSE_LESSON') this.coach?.setAlpha(0.3);
     };
 
     if (lesson && step.step === 'RESERVE_COACH') {
@@ -334,8 +343,8 @@ export class ClubScene extends Phaser.Scene {
   }
 
   /** The charge went through: past this point the lesson only goes forward. */
-  private pivot(): void {
-    const sign = this.label(doorX('payment') - 14, DOOR_Y - 40, 'PIVOT', PALETTE.ok);
+  private pivot(text = 'PIVOT'): void {
+    const sign = this.label(doorX('payment') - 14, DOOR_Y - 40, text, PALETTE.ok);
     this.tweens.add({ targets: sign, y: sign.y - 8, alpha: 0, delay: 700, duration: 500, onComplete: () => sign.destroy() });
   }
 
@@ -349,6 +358,21 @@ export class ClubScene extends Phaser.Scene {
         { y: PATH_Y, duration: 120 },
         { x: to.x, duration: 700 },
         { y: to.y, duration: 200 },
+      ],
+      onComplete: () => coin.destroy(),
+    });
+  }
+
+  /** A cancelled lesson's payout goes back: a purple coin from the clubhouse or the coach to the bank. */
+  private payBack(fromClub: boolean): void {
+    const from = fromClub ? { x: doorX('booking'), y: DOOR_Y } : COACH;
+    const coin = this.add.circle(from.x, from.y, 3, PALETTE.undo).setStrokeStyle(1, PALETTE.ink).setDepth(2);
+    this.tweens.chain({
+      targets: coin,
+      tweens: [
+        { y: PATH_Y, duration: 200 },
+        { x: doorX('payment'), duration: 700 },
+        { y: DOOR_Y, duration: 120 },
       ],
       onComplete: () => coin.destroy(),
     });

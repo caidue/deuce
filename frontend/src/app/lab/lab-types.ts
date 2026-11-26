@@ -40,6 +40,7 @@ export const SCENARIOS = [
   { id: 'RUSH_HOUR', label: 'Rush hour: 12 groups, 4 courts', kind: 'doubles' },
   { id: 'LESSON_COACH_UNREACHABLE', label: 'Lesson: coach unreachable', kind: 'lesson' },
   { id: 'LESSON_DECLINED', label: 'Lesson: card declined', kind: 'lesson' },
+  { id: 'LESSON_CANCELLED', label: 'Lesson: cancelled in time', kind: 'lesson' },
   { id: 'TOURNAMENT_ENTRIES', label: 'Cup: 16 enter a draw of 8', kind: 'tournament' },
 ] as const;
 export type Scenario = (typeof SCENARIOS)[number]['id'];
@@ -67,7 +68,12 @@ export type StepName =
   | 'CHARGE_LESSON'
   | 'PAY_OUT'
   | 'SETTLE_LESSON'
-  | 'RELEASE_COACH';
+  | 'RELEASE_COACH'
+  // A lesson's cancellation (ADR 0021)
+  | 'CANCEL_LESSON'
+  | 'REFUND_LESSON'
+  | 'REVERSE_PAYOUT'
+  | 'CLOSE_LESSON';
 
 export interface SagaStep {
   stepId: string;
@@ -84,8 +90,8 @@ export interface SagaStep {
   occurredAt: string;
 }
 
-/** CONFIRMED, FAILED or CANCELLED (rain) for doubles; SETTLED or FAILED for a lesson; DRAWN for a tournament. */
-export type Outcome = 'CONFIRMED' | 'FAILED' | 'CANCELLED' | 'SETTLED' | 'DRAWN';
+/** CONFIRMED, FAILED or CANCELLED (rain) for doubles; SETTLED, FAILED or REFUNDED for a lesson; DRAWN for a tournament. */
+export type Outcome = 'CONFIRMED' | 'FAILED' | 'CANCELLED' | 'SETTLED' | 'REFUNDED' | 'DRAWN';
 
 export interface RunUpdate {
   runId: string;
