@@ -7,7 +7,7 @@ status: stable
 resource: ../../infra/compose/compose.yaml
 generated:
   by: claude-code/claude-opus-5-5
-  at: "2026-11-26T14:00:00Z"
+  at: "2026-11-26T21:30:00Z"
 ---
 
 # Setup
@@ -16,7 +16,7 @@ Single broker in KRaft mode (no ZooKeeper). Inside compose: `kafka:9092`. From t
 
 # Use in Deuce
 
-- Domain events published through the outbox via [Debezium](debezium.md). Topics are named `<owner>.events` (`booking.events`, `player.events`, `payment.events`, `weather.events`: 3 partitions, key = booking id, headers `id`, `eventType`, and `traceparent` from Debezium's tracing).
+- Domain events published through the outbox via [Debezium](debezium.md). Topics are named `<owner>.events` (`booking.events`, `player.events`, `payment.events`, `weather.events`, `tournament.events`, `coaching.events`: 3 partitions, key = booking id, headers `id`, `eventType`, and `traceparent` from Debezium's tracing).
 - Contracts: JSON Schemas in `contracts/events`, described in `contracts/asyncapi.yaml`.
 - Commands and replies for async saga variants ([saga variants](../architecture/saga-variants.md)).
 - Fan-out for rain cancellation (phase 5).

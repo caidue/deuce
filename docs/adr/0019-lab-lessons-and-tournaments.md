@@ -60,5 +60,5 @@ Option 2. coaching-service reports the lesson's steps, and the lab streams the b
 
 - A new saga, or a new step, needs no telemetry schema change; the UI shows unknown names as they are. The registry keeps checking everything else.
 - The lab shows the lesson as coaching-service saw it: one reporter. A step done twice after a lost Temporal completion is reported twice.
-- Tournament runs are not recorded for replay: the boards travel only on the live stream, like the rush-hour gate.
+- Tournament runs are not recorded for replay: the boards travel only on the live stream, like the rush-hour gate (closed by ADR 0020: the lab records the boards).
 - `LabRunSystemTest` plays both lesson scenarios and the tournament run against the real services.

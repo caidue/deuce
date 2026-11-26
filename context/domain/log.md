@@ -2,6 +2,8 @@
 
 ## 2026-11-26
 
+**Updated** booking lifecycle (idempotent hold), coach lessons (events) and tournaments (recorded boards), ADR 0020.
+
 **Updated** coach lessons and tournaments: their lab scenarios (ADR 0019).
 
 **Added** tournaments (ADR 0017) and coach lessons (ADR 0018); updated tennis club and glossary.

@@ -2,6 +2,8 @@
 
 ## 2026-11-26
 
+**Updated** Kafka: `tournament.events`, `coaching.events`.
+
 **Updated** schema registry: BACKWARD_TRANSITIVE rule for the group `api` (ADR 0016, corrected).
 
 **Updated** Redis (tournament entry lists) and Temporal (lesson saga in coaching-service).

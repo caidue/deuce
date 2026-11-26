@@ -7,7 +7,7 @@ status: stable
 resource: ../../docs/adr/0018-coach-lessons-pivot-and-payouts.md
 generated:
   by: claude-code/claude-opus-5-5
-  at: "2026-11-26T21:00:00Z"
+  at: "2026-11-26T21:30:00Z"
 ---
 
 # Rules
@@ -35,3 +35,7 @@ coaching-service (8109) runs the saga as workflow `LessonSaga` on [Temporal](../
 # In the lab
 
 Scenarios `LESSON_COACH_UNREACHABLE` and `LESSON_DECLINED` (ADR 0019) check that the payouts add up to the charge, the court matches the lesson, nothing is undone after the pivot, and an unreachable coach does not hold up the club.
+
+# Events (ADR 0020)
+
+`LessonBooked.v1` (past the pivot) and `LessonFailed.v1` (with the reason) go to `coaching.events` through the outbox, in the transaction that changes the lesson; notification-service tells the player. The court booking's id is derived from the lesson (`court-of-lesson:<id>`), so a retried hold gets its own hold back.

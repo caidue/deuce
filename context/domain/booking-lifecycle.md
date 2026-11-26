@@ -6,7 +6,7 @@ tags: [domain, booking, hold, redis]
 status: stable
 generated:
   by: claude-code/claude-opus-5-5
-  at: "2026-11-26T04:00:00Z"
+  at: "2026-11-26T21:30:00Z"
 ---
 
 # States
@@ -22,6 +22,7 @@ POST /bookings ──► HELD ──confirmation before expiry──► CONFIRME
 
 - A slot is one hour on one court, starting on the full hour, inside the court's opening hours (club time Europe/Berlin), and in the future.
 - **Hold**: Redis key `booking:hold:<court>:<startsAt>` = booking id, `SET NX PX <ttl>` (default 5 minutes, `deuce.booking.hold-ttl`). Only one hold per slot; a hold disappears on its own, so a crashed client never blocks a slot for long.
+- **Idempotent hold** (ADR 0020): a client may choose the `bookingId`. Repeating the request with the same id answers 200 with the same hold, whatever became of the booking since; the same id for another slot or player is INVALID_STATE. coaching-service names a lesson's court after the lesson.
 - **Confirm**: only while the booking still owns the Redis key and before `holdExpiresAt`. A partial unique index (one `CONFIRMED` booking per slot) is the last line of defence.
 - **Cancel**: allowed for held and confirmed bookings; releases the Redis key if this booking still owns it (compare-and-delete in Lua).
 - An expired hold stays `HELD` in the table; the read model shows it as `EXPIRED` and the slot as free.

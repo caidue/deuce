@@ -23,7 +23,7 @@ cd frontend && npx ng test --watch=false              # frontend tests (Vitest)
 - `services/*`: Quarkus 3.33 LTS services (Java 25). Base package `io.github.caidue.deuce.<service>`.
 - `libs/*`: small technical libraries, group `io.github.caidue.deuce.libs`, package `io.github.caidue.deuce.lib.<name>`. `libs/test-support`: ArchUnit rules (`DeuceArchitectureRules`, `BoundaryRules`, `ModuleClasses`) plus a reference hexagon and broken fixtures in its tests. `libs/inbox`: idempotent consumer. `libs/saga-telemetry`: saga step reports to `lab.saga-steps` (`SagaStep.v2`: step names are free, ADR 0019).
 - `contracts/`: event schemas (`events/<owner>/<event>.v<n>.json`), command schemas (`commands/<participant>/<command>.v<n>.json`, sent by saga-orchestrator) and `asyncapi.yaml`; services generate classes from them with `jsonschema2pojo-maven-plugin`.
-- `infra/compose/debezium/<service>-outbox.json`: one Debezium connector per service with an outbox (booking, player, payment, weather, tournament).
+- `infra/compose/debezium/<service>-outbox.json`: one Debezium connector per service with an outbox (booking, player, payment, weather, tournament, coaching).
 - `contracts/openapi/*.yaml`: HTTP between services. Providers implement generated interfaces (`quarkus-openapi-generator-server`, `use=openapitools`), consumers use generated REST clients. `contracts/pacts/`: consumer pacts, committed.
 - `system-tests`: starts the landscape once (`DeuceStack.shared()`) with Testcontainers from the built `quarkus-app` folders, runs the saga failure suite for every variant and a lab run per variant. Needs `./mvnw package` (or a full build) first.
 - Every service has an `ArchitectureTest` with `@AnalyzeClasses(locations = ModuleClasses.class)`, `BoundaryRules.service("<package>")` and `DeuceArchitectureRules`. A new service copies it.
@@ -64,7 +64,7 @@ cd frontend && npx ng test --watch=false              # frontend tests (Vitest)
 |---|---|
 | 8080 | gateway: routes `/courts`, `/bookings`, `/doubles-bookings`, `/players`, `/notifications`, `/weather`, `/lab`, `/tournaments`, `/coaches`, `/lessons`; booking attempts limited per `X-Player-Id` (429, ADR 0014) |
 | 8101–8109 | booking, player, payment, saga-orchestrator, notification, weather, lab, tournament, coaching |
-| | booking API: `GET /courts`, `GET /courts/{id}/availability?date=`, `POST /bookings`, `GET /bookings/{id}`, `POST /bookings/{id}/confirmation`, `POST /bookings/{id}/cancellation`, `POST /doubles-bookings` (`X-Saga-Type`), `GET /doubles-bookings/{id}` |
+| | booking API: `GET /courts`, `GET /courts/{id}/availability?date=`, `POST /bookings` (optional client-chosen `bookingId`: a repeat returns the same hold, ADR 0020), `GET /bookings/{id}`, `POST /bookings/{id}/confirmation`, `POST /bookings/{id}/cancellation`, `POST /doubles-bookings` (`X-Saga-Type`), `GET /doubles-bookings/{id}` |
 | | lab controls: `PUT /psp/faults` on payment-service (decline players, add delay, unreachable payees); `PUT /players/{id}` on player-service (membership, rating) |
 | | tournaments (ADR 0017): `POST /tournaments`, `GET /tournaments/{id}` (draw and waitlist), `POST /tournaments/{id}/entries`, `GET` and `POST …/entries/{player}/withdrawal` |
 | | lessons (ADR 0018): `GET /coaches`, `PUT /coaches/{id}`, `POST /lessons` (waits for BOOKED or FAILED), `GET /lessons/{id}`; payouts `POST /payouts` on payment-service |

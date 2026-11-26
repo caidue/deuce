@@ -6,7 +6,7 @@ tags: [architecture, services]
 status: stable
 generated:
   by: claude-code/claude-opus-5-5
-  at: "2026-11-26T19:30:00Z"
+  at: "2026-11-26T21:30:00Z"
 ---
 
 # Services
@@ -22,7 +22,7 @@ generated:
 | weather-service | 8106 | Simulated weather: rain spells, published as RainStarted | rain API, outbox to `weather.events` (ADR 0013) |
 | lab-service | 8107 | Scenarios, fault controls, telemetry, run recording, SSE to the UI | runs, steps, invariants, metrics, SSE, PSP and network faults (ADR 0011) |
 | tournament-service | 8108 | Tournaments and their entry lists | entries ranked by rating under a row lock, draw and waitlist from a Redis sorted set, outbox to `tournament.events` (ADR 0017) |
-| coaching-service | 8109 | Coaches and lessons | the lesson saga on Temporal (task queue `lessons`): court, charge as pivot, payouts to coach and club (ADR 0018) |
+| coaching-service | 8109 | Coaches and lessons | the lesson saga on Temporal (task queue `lessons`): court, charge as pivot, payouts to coach and club (ADR 0018); outbox to `coaching.events` (ADR 0020) |
 
 All services are [Quarkus](../technology/quarkus.md) 3.33 LTS on Java 25 with a health endpoint at `/q/health`. Inside, each service is a [hexagon with one use case per endpoint](hexagonal-architecture.md) and uses [CQRS on its own database](cqrs.md).
 

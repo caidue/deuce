@@ -2,6 +2,8 @@
 
 ## 2026-11-26
 
+**Updated** service landscape: coaching-service's outbox (ADR 0020).
+
 **Updated** saga telemetry (`SagaStep.v2`, lesson steps) and visual metaphor (lessons, entry board), ADR 0019.
 
 **Updated** service landscape: tournament-service and coaching-service, ratings and payouts (ADRs 0017, 0018).

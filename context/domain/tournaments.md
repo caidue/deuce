@@ -7,7 +7,7 @@ status: stable
 resource: ../../docs/adr/0017-tournament-entry-lists.md
 generated:
   by: claude-code/claude-opus-5-5
-  at: "2026-11-26T21:00:00Z"
+  at: "2026-11-26T21:30:00Z"
 ---
 
 # Rules
@@ -30,4 +30,4 @@ generated:
 
 # In the lab
 
-Scenario `TOURNAMENT_ENTRIES` (ADR 0019): 16 members enter a draw of 8 at once; the lab streams the board after every answer and checks the draw, the order and the move up after the top seed withdraws.
+Scenario `TOURNAMENT_ENTRIES` (ADR 0019): 16 members enter a draw of 8 at once; the lab streams the board after every answer and checks the draw, the order and the move up after the top seed withdraws. The lab records every board (`run_board`), so a tournament run replays like a saga (ADR 0020).
