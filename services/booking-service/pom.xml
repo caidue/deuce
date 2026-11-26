@@ -59,6 +59,10 @@
             <groupId>io.github.caidue.deuce.libs</groupId>
             <artifactId>inbox</artifactId>
         </dependency>
+        <dependency>
+            <groupId>io.github.caidue.deuce.libs</groupId>
+            <artifactId>saga-telemetry</artifactId>
+        </dependency>
         <!-- HTTP contracts: server interface for the saga participant API, client for saga-orchestrator -->
         <dependency>
             <groupId>io.quarkiverse.openapi.generator</groupId>

@@ -2,6 +2,8 @@
 
 ## 2026-11-26
 
+**Updated** Kafka: `lab.saga-steps`, created by `kafka-init`.
+
 **Updated** Debezium (exactly-once source support and its settings).
 
 **Updated** Temporal (implementation), Kafka (topics, channel per event type), Debezium and Postgres (player and payment outboxes), tech stack (Temporal, OpenAPI generator, Pact).

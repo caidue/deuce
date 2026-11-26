@@ -3,6 +3,9 @@ package io.github.caidue.deuce.booking.application.command;
 import io.github.caidue.deuce.booking.application.command.port.BookingEventPublisher;
 import io.github.caidue.deuce.booking.application.command.port.BookingRepository;
 import io.github.caidue.deuce.booking.application.command.port.CourtHolds;
+import io.github.caidue.deuce.booking.application.command.port.SagaStepLog.Report;
+import io.github.caidue.deuce.booking.application.command.port.SagaStepLog.Step;
+import io.github.caidue.deuce.booking.application.command.port.SagaStepLog;
 import io.github.caidue.deuce.booking.domain.Booking;
 import io.github.caidue.deuce.booking.domain.BookingNotFoundException;
 import io.github.caidue.deuce.booking.domain.BookingStatus;
@@ -24,13 +27,15 @@ public class ConfirmDoublesBookingUseCase {
     private final BookingRepository bookings;
     private final CourtHolds holds;
     private final BookingEventPublisher events;
+    private final SagaStepLog steps;
     private final Clock clock;
 
     ConfirmDoublesBookingUseCase(BookingRepository bookings, CourtHolds holds, BookingEventPublisher events,
-                                 Clock clock) {
+                                 SagaStepLog steps, Clock clock) {
         this.bookings = bookings;
         this.holds = holds;
         this.events = events;
+        this.steps = steps;
         this.clock = clock;
     }
 
@@ -42,11 +47,16 @@ public class ConfirmDoublesBookingUseCase {
             return DoublesBookingResult.of(booking);
         }
         Instant now = clock.instant();
+        Report confirmation = Report.done(booking.id().value(), Step.CONFIRM_BOOKING, now).sagaType(booking.sagaType());
         if (booking.holdExpired(now) || !holds.isHeldBy(booking.slot(), booking.id())) {
             booking.fail(HOLD_EXPIRED, now);
             holds.release(booking.slot(), booking.id());
+            steps.record(confirmation.rejected(HOLD_EXPIRED));
+            steps.record(Report.done(booking.id().value(), Step.FAIL_BOOKING, now).sagaType(booking.sagaType())
+                    .because(HOLD_EXPIRED));
         } else {
             booking.confirm(now);
+            steps.record(confirmation);
         }
         bookings.update(booking);
         events.publish(booking.pullEvents());

@@ -99,6 +99,9 @@ class DoublesBookingTest {
 
         awaitStatus(booking, "CONFIRMED");
         assertThat(outboxTypes(booking)).containsExactly("DoublesBookingRequested.v1", "DoublesBookingConfirmed.v1");
+        try (SagaStepsProbe steps = new SagaStepsProbe()) {
+            steps.awaitExactly(booking, "HOLD_SLOT", "CONFIRM_BOOKING");
+        }
     }
 
     @Test
@@ -117,6 +120,9 @@ class DoublesBookingTest {
                  "occurredAt":"2026-11-25T10:00:00Z"}""".formatted(declined));
         awaitStatus(declined, "FAILED");
         assertThat(outboxTypes(declined)).containsExactly("DoublesBookingRequested.v1", "DoublesBookingFailed.v1");
+        try (SagaStepsProbe steps = new SagaStepsProbe()) {
+            steps.awaitExactly(declined, "HOLD_SLOT", "FAIL_BOOKING");
+        }
     }
 
     // ---- Orchestrated: the participant API --------------------------------------------------------
@@ -142,6 +148,10 @@ class DoublesBookingTest {
         given().post("/internal/doubles-bookings/%s/confirmation".formatted(other)).then().statusCode(409)
                 .body("type", equalTo("PAYMENT_DECLINED"));
         hold(UUID.randomUUID(), later).statusCode(200);   // the slot is free again
+        try (SagaStepsProbe steps = new SagaStepsProbe()) {   // retried and repeated calls report nothing
+            steps.awaitExactly(booking, "HOLD_SLOT", "CONFIRM_BOOKING");
+            steps.awaitExactly(other, "HOLD_SLOT", "FAIL_BOOKING");
+        }
     }
 
     // ---- Epic: booking-service hands over to the orchestrator and waits ---------------------------

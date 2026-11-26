@@ -24,7 +24,7 @@ services:
       KAFKA_SHARE_COORDINATOR_STATE_TOPIC_REPLICATION_FACTOR: 1
       KAFKA_SHARE_COORDINATOR_STATE_TOPIC_MIN_ISR: 1
       KAFKA_GROUP_INITIAL_REBALANCE_DELAY_MS: 0
-      # Topics are created by their owner (Debezium connector settings topic.creation.*), never by accident.
+      # Topics are created by their owner (Debezium connector settings topic.creation.*, kafka-init), never by accident.
       KAFKA_AUTO_CREATE_TOPICS_ENABLE: "false"
     volumes:
       - kafka-data:/var/lib/kafka/data
@@ -33,6 +33,16 @@ services:
       interval: 10s
       timeout: 10s
       retries: 10
+
+  # Creates the topics no Debezium connector owns: lab.saga-steps (telemetry, owned by lab-service, ADR 0011).
+  kafka-init:
+    image: apache/kafka:4.4.0
+    entrypoint: ["/opt/kafka/bin/kafka-topics.sh", "--bootstrap-server", "kafka:9092", "--create", "--if-not-exists",
+                 "--topic", "lab.saga-steps", "--partitions", "3", "--replication-factor", "1"]
+    depends_on:
+      kafka:
+        condition: service_healthy
+    restart: on-failure
 
   kafka-ui:
     image: kafbat/kafka-ui:v1.5.1

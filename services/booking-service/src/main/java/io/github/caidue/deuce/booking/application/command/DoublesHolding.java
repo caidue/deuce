@@ -3,10 +3,12 @@ package io.github.caidue.deuce.booking.application.command;
 import io.github.caidue.deuce.booking.application.command.port.BookingRepository;
 import io.github.caidue.deuce.booking.application.command.port.CourtHolds;
 import io.github.caidue.deuce.booking.application.command.port.CourtRepository;
+import io.github.caidue.deuce.booking.application.command.port.SagaStepLog.Report;
+import io.github.caidue.deuce.booking.application.command.port.SagaStepLog.Step;
 import io.github.caidue.deuce.booking.domain.Booking;
 import io.github.caidue.deuce.booking.domain.BookingId;
-import io.github.caidue.deuce.booking.domain.BookingRejectedException;
 import io.github.caidue.deuce.booking.domain.BookingRejectedException.Reason;
+import io.github.caidue.deuce.booking.domain.BookingRejectedException;
 import io.github.caidue.deuce.booking.domain.Court;
 import io.github.caidue.deuce.booking.domain.CourtId;
 import io.github.caidue.deuce.booking.domain.PlayerId;
@@ -34,6 +36,11 @@ public class DoublesHolding {
         this.bookings = bookings;
         this.holds = holds;
         this.clock = clock;
+    }
+
+    /** Telemetry for step 1 (ADR 0011). */
+    public Report heldStep(Booking booking) {
+        return Report.done(booking.id().value(), Step.HOLD_SLOT, clock.instant()).sagaType(booking.sagaType());
     }
 
     public Booking hold(BookingId id, CourtId courtId, Instant startsAt, List<PlayerId> players, String sagaType) {

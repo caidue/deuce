@@ -25,6 +25,6 @@ public class RefundBookingUseCase {
         PaymentIntent intent = intents.lockOrOpen(command.bookingId());
         intent.cancel();
         intents.save(intent);
-        return charging.refundAll(command.bookingId());
+        return charging.refundAll(command.bookingId(), null);
     }
 }

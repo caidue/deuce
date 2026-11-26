@@ -45,6 +45,9 @@ class QuotaApiTest {
         given().delete("/quota-reservations/" + booking).then().statusCode(204);
         given().get("/quota-reservations/" + booking).then().statusCode(404);
         given().get("/players").then().body("find { it.id == '%s' }.openBookings".formatted(players.getFirst()), equalTo(0));
+        try (SagaStepsProbe steps = new SagaStepsProbe()) {
+            steps.awaitExactly(booking, "RESERVE_QUOTA", "RELEASE_QUOTA");
+        }
     }
 
     @Test
@@ -60,6 +63,9 @@ class QuotaApiTest {
                 .body("detail", org.hamcrest.Matchers.containsString(guest));
         given().get("/quota-reservations/" + booking).then().statusCode(404);
         given().get("/players").then().body("find { it.id == '%s' }.openBookings".formatted(member), equalTo(0));
+        try (SagaStepsProbe steps = new SagaStepsProbe()) {
+            steps.awaitExactly(booking, "RESERVE_QUOTA:REJECTED");
+        }
     }
 
     @Test

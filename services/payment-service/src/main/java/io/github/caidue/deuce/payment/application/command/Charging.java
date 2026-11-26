@@ -5,6 +5,9 @@ import io.github.caidue.deuce.payment.application.command.port.PaymentEventPubli
 import io.github.caidue.deuce.payment.application.command.port.PaymentIntentRepository;
 import io.github.caidue.deuce.payment.application.command.port.PaymentProvider;
 import io.github.caidue.deuce.payment.application.command.port.ProviderResult;
+import io.github.caidue.deuce.payment.application.command.port.SagaStepLog.Report;
+import io.github.caidue.deuce.payment.application.command.port.SagaStepLog.Step;
+import io.github.caidue.deuce.payment.application.command.port.SagaStepLog;
 import io.github.caidue.deuce.payment.domain.Charge;
 import io.github.caidue.deuce.payment.domain.PaymentIntent;
 import io.github.caidue.deuce.payment.domain.Share;
@@ -25,14 +28,16 @@ public class Charging {
     private final ChargeRepository charges;
     private final PaymentIntentRepository intents;
     private final PaymentEventPublisher events;
+    private final SagaStepLog steps;
     private final Clock clock;
 
     Charging(PaymentProvider provider, ChargeRepository charges, PaymentIntentRepository intents,
-             PaymentEventPublisher events, Clock clock) {
+             PaymentEventPublisher events, SagaStepLog steps, Clock clock) {
         this.provider = provider;
         this.charges = charges;
         this.intents = intents;
         this.events = events;
+        this.steps = steps;
         this.clock = clock;
     }
 
@@ -44,18 +49,22 @@ public class Charging {
                     ? Charge.captured(bookingId, playerId, amountCents, idempotencyKey, result.reference())
                     : Charge.declined(bookingId, playerId, amountCents, idempotencyKey);
             charges.save(charge);
+            Report step = Report.done(bookingId, Step.CHARGE_SHARE, clock.instant()).player(playerId, amountCents);
+            steps.record(result.approved() ? step : step.rejected("DECLINED"));
             return charge;
         });
     }
 
-    /** Refunds every captured charge of the booking and returns how many were refunded. */
-    public int refundAll(UUID bookingId) {
+    /** Refunds every captured charge of the booking and returns how many were refunded. reason may be null. */
+    public int refundAll(UUID bookingId, String reason) {
         int refunded = 0;
         for (Charge charge : charges.findByBooking(bookingId)) {
             if (charge.isCaptured()) {
                 provider.refund(charge.providerReference());
                 charge.refunded();
                 charges.save(charge);
+                steps.record(Report.done(bookingId, Step.REFUND_SHARE, clock.instant())
+                        .player(charge.playerId(), charge.amountCents()).because(reason));
                 refunded++;
             }
         }
@@ -70,7 +79,7 @@ public class Charging {
                 Charge charge = chargeOnce(intent.bookingId(), share.playerId(), share.amountCents(),
                         intent.bookingId() + ":" + share.playerId());
                 if (!charge.isCaptured()) {
-                    refundAll(intent.bookingId());
+                    refundAll(intent.bookingId(), "PAYMENT_DECLINED");
                     intent.failed(share.playerId(), clock.instant());
                     break;
                 }

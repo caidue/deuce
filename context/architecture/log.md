@@ -2,6 +2,8 @@
 
 ## 2026-11-26
 
+**Added** saga telemetry (ADR 0011): participants report steps through `libs/saga-telemetry`.
+
 **Updated** outbox and inbox: Kafka Connect runs with exactly-once source support; measured, a crash no longer redelivers. The inbox stays for consumer-side redeliveries.
 
 **Updated** saga variants (Epic and Anthology implemented, ADR 0010), service boundaries (OpenAPI, Pact), service landscape, architecture rules (patterns the rules lead to).

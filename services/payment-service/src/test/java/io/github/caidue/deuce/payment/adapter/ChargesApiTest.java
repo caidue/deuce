@@ -41,6 +41,9 @@ class ChargesApiTest {
 
         charge(booking, "ana", booking + ":ana").statusCode(200).body("id", equalTo(id));
         given().queryParam("bookingId", booking.toString()).get("/charges").then().body("$", hasSize(1));
+        try (SagaStepsProbe steps = new SagaStepsProbe()) {
+            steps.awaitExactly(booking, "CHARGE_SHARE");
+        }
     }
 
     @Test
@@ -52,6 +55,9 @@ class ChargesApiTest {
                 .contentType("application/problem+json").body("type", equalTo("PAYMENT_DECLINED"));
         given().queryParam("bookingId", booking.toString()).get("/charges").then()
                 .body("status", contains("DECLINED"));
+        try (SagaStepsProbe steps = new SagaStepsProbe()) {
+            steps.awaitExactly(booking, "CHARGE_SHARE:REJECTED");
+        }
     }
 
     @Test
@@ -66,6 +72,9 @@ class ChargesApiTest {
                 .then().statusCode(200).body("refundedCharges", equalTo(0));
         given().queryParam("bookingId", booking.toString()).get("/charges").then()
                 .body("status", contains("REFUNDED", "REFUNDED"));
+        try (SagaStepsProbe steps = new SagaStepsProbe()) {
+            steps.awaitExactly(booking, "CHARGE_SHARE", "CHARGE_SHARE", "REFUND_SHARE", "REFUND_SHARE");
+        }
     }
 
     @Test

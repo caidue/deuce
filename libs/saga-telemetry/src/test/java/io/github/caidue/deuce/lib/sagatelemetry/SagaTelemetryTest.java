@@ -43,7 +43,7 @@ class SagaTelemetryTest {
     @Test
     void sendsOnlyAfterTheTransactionCommits() {
         transactions.status = Status.STATUS_ACTIVE;
-        telemetry.record(SagaStep.of(SAGA, Step.CHARGE_SHARE, AT).forPlayer("ana", 600));
+        telemetry.record(SagaStep.of(SAGA, Step.CHARGE_SHARE, AT).forPlayer("ana", 600L));
         assertThat(emitter.sent).isEmpty();
 
         transactions.complete(Status.STATUS_COMMITTED);
@@ -81,9 +81,9 @@ class SagaTelemetryTest {
 
     @Test
     void writesTheContract() throws IOException {
-        telemetry.record(SagaStep.of(SAGA, Step.REFUND_SHARE, AT).forPlayer("ben", 600).because("PAYMENT_DECLINED")
+        telemetry.record(SagaStep.of(SAGA, Step.REFUND_SHARE, AT).forPlayer("ben", 600L).because("PAYMENT_DECLINED")
                 .withSagaType("anthology"));
-        telemetry.record(SagaStep.of(SAGA, Step.CHARGE_SHARE, AT).forPlayer("ben", 600).rejected("DECLINED"));
+        telemetry.record(SagaStep.of(SAGA, Step.CHARGE_SHARE, AT).forPlayer("ben", 600L).rejected("DECLINED"));
 
         Schema schema;
         try (InputStream in = Files.newInputStream(Path.of("../../contracts/events/lab/saga-step.v1.json"))) {

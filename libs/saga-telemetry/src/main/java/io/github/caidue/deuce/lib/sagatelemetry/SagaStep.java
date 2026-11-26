@@ -61,7 +61,7 @@ public record SagaStep(UUID sagaId, String sagaType, Step step, Outcome outcome,
         return new SagaStep(sagaId, type, step, outcome, reason, playerId, amountCents, occurredAt);
     }
 
-    public SagaStep forPlayer(String player, long cents) {
+    public SagaStep forPlayer(String player, Long cents) {
         return new SagaStep(sagaId, sagaType, step, outcome, reason, player, cents, occurredAt);
     }
 }

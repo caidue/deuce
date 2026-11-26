@@ -1,6 +1,7 @@
 package io.github.caidue.deuce.booking.application.command;
 
 import io.github.caidue.deuce.booking.application.command.port.BookingEventPublisher;
+import io.github.caidue.deuce.booking.application.command.port.SagaStepLog;
 import io.github.caidue.deuce.booking.domain.Booking;
 import io.github.caidue.deuce.booking.domain.BookingId;
 import jakarta.enterprise.context.ApplicationScoped;
@@ -19,11 +20,14 @@ public class BookDoublesAnthologyUseCase {
 
     private final DoublesHolding holding;
     private final BookingEventPublisher events;
+    private final SagaStepLog steps;
     private final Clock clock;
 
-    BookDoublesAnthologyUseCase(DoublesHolding holding, BookingEventPublisher events, Clock clock) {
+    BookDoublesAnthologyUseCase(DoublesHolding holding, BookingEventPublisher events, SagaStepLog steps,
+                                Clock clock) {
         this.holding = holding;
         this.events = events;
+        this.steps = steps;
         this.clock = clock;
     }
 
@@ -33,6 +37,7 @@ public class BookDoublesAnthologyUseCase {
                 SAGA_TYPE);
         booking.requestParticipants(clock.instant());
         events.publish(booking.pullEvents());
+        steps.record(holding.heldStep(booking));
         return DoublesBookingResult.of(booking);
     }
 }

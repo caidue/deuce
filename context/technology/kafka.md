@@ -7,12 +7,12 @@ status: stable
 resource: ../../infra/compose/compose.yaml
 generated:
   by: claude-code/claude-opus-5-5
-  at: "2026-11-26T00:30:00Z"
+  at: "2026-11-26T14:00:00Z"
 ---
 
 # Setup
 
-Single broker in KRaft mode (no ZooKeeper). Inside compose: `kafka:9092`. From the host: `localhost:29092`. Kafka UI on port 8090. Data lives on the `kafka-data` volume (`KAFKA_LOG_DIRS`; the image default under `/tmp` lost all topics on restart). Topic auto-creation is off: topics are created by their owner's connector.
+Single broker in KRaft mode (no ZooKeeper). Inside compose: `kafka:9092`. From the host: `localhost:29092`. Kafka UI on port 8090. Data lives on the `kafka-data` volume (`KAFKA_LOG_DIRS`; the image default under `/tmp` lost all topics on restart). Topic auto-creation is off: topics are created by their owner's connector, or by `kafka-init` for `lab.saga-steps`.
 
 # Use in Deuce
 
@@ -20,7 +20,7 @@ Single broker in KRaft mode (no ZooKeeper). Inside compose: `kafka:9092`. From t
 - Contracts: JSON Schemas in `contracts/events`, described in `contracts/asyncapi.yaml`.
 - Commands and replies for async saga variants ([saga variants](../architecture/saga-variants.md)).
 - Fan-out for rain cancellation (phase 5).
-- `lab.saga-steps` telemetry topic for the UI (phase 3).
+- `lab.saga-steps`: saga step telemetry, written directly (no outbox) by booking-, player- and payment-service through `libs/saga-telemetry`, read by lab-service ([saga telemetry](../architecture/saga-telemetry.md), ADR 0011).
 
 # Rules
 
