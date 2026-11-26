@@ -65,7 +65,8 @@ services:
 
   postgres:
     image: postgres:18.7
-    command: ["postgres", "-c", "wal_level=logical"]
+    # max_connections: the services' pools (30 each, ADR 0014) plus Debezium must fit, also in a rush.
+    command: ["postgres", "-c", "wal_level=logical", "-c", "max_connections=300"]
     ports:
       - "5432:5432"
     environment:
