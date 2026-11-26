@@ -9,6 +9,7 @@ import io.github.caidue.deuce.lab.application.command.port.PaymentDesk;
 import io.github.caidue.deuce.lab.application.command.port.PlayerRegistry;
 import io.github.caidue.deuce.lab.application.command.port.RunRepository;
 import io.github.caidue.deuce.lab.application.command.port.SagaStepRepository;
+import io.github.caidue.deuce.lab.domain.AnswerCheck;
 import io.github.caidue.deuce.lab.domain.FaultWindow;
 import io.github.caidue.deuce.lab.domain.InvariantCheck;
 import io.github.caidue.deuce.lab.domain.NetworkFault;
@@ -23,6 +24,7 @@ import java.time.Instant;
 import java.time.LocalDate;
 import java.time.LocalTime;
 import java.time.ZoneId;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -111,6 +113,11 @@ public class ExecuteNextRunUseCase {
             List<InvariantCheck> checks = settle(outcome);
             Instant settled = clock.instant();
             List<SagaStep> sagaSteps = awaitFinalStep(booked.bookingId());
+            checks = new ArrayList<>(checks);
+            checks.add(AnswerCheck.of(outcome.status(), sagaSteps));
+            if (checks.stream().allMatch(InvariantCheck::holds)) {
+                checks = settleAgain(outcome, checks);   // late work may have changed the services' state too
+            }
             run.finish(outcome.status(), outcome.failureReason(), checks,
                     RunMetrics.of(booked.requestedAt(), finalSeen, settled, sagaSteps), clock.instant());
         } catch (RuntimeException e) {
@@ -180,15 +187,34 @@ public class ExecuteNextRunUseCase {
         }
     }
 
-    /** Telemetry travels through Kafka, so the last steps may arrive a little after the services agree. */
+    /**
+     * Waits for booking-service's final step and then until no new step arrived for the quiet period (at most 10 s).
+     * Telemetry travels through Kafka, and work still in flight is invisible to the invariant checks: a Horror Story
+     * looked clean at its outcome, then the bank committed two more charges (and refunds) 1.5 s later.
+     */
     private List<SagaStep> awaitFinalStep(UUID sagaId) {
-        Instant deadline = clock.instant().plus(Duration.ofSeconds(3));
+        Instant deadline = clock.instant().plus(Duration.ofSeconds(10));
         List<SagaStep> sagaSteps = steps.forSaga(sagaId);
-        while (sagaSteps.stream().noneMatch(SagaStep::endsTheBooking) && clock.instant().isBefore(deadline)) {
+        int seen = -1;
+        Instant quietSince = clock.instant();
+        while (clock.instant().isBefore(deadline)) {
+            boolean ended = sagaSteps.stream().anyMatch(SagaStep::endsTheBooking);
+            if (sagaSteps.size() != seen) {
+                seen = sagaSteps.size();
+                quietSince = clock.instant();
+            } else if (ended && !clock.instant().isBefore(quietSince.plus(timings.telemetryQuiet()))) {
+                break;
+            }
             pause();
             sagaSteps = steps.forSaga(sagaId);
         }
         return sagaSteps;
+    }
+
+    private List<InvariantCheck> settleAgain(Booking outcome, List<InvariantCheck> checks) {
+        List<InvariantCheck> again = new ArrayList<>(settle(outcome));
+        again.add(checks.getLast());
+        return again;
     }
 
     private <T> T await(String what, Duration timeout, Supplier<Optional<T>> probe) {

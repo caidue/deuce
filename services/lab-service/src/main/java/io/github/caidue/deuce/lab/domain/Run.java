@@ -46,8 +46,8 @@ public final class Run {
         this.invariants = List.of();
     }
 
-    /** The saga variants the lab can run (phase 2 implemented two of the eight). */
-    public static final List<String> SAGA_TYPES = List.of("epic", "anthology");
+    /** The saga variants the lab can run (ADR 0010, ADR 0012). */
+    public static final List<String> SAGA_TYPES = List.of("epic", "fairy-tale", "horror-story", "anthology");
 
     public static Run queue(UUID id, Scenario scenario, String sagaType, Instant now) {
         if (!SAGA_TYPES.contains(sagaType)) {

@@ -112,7 +112,7 @@ class LabRunTest {
     void rejectsUnknownScenariosAndSagaTypes() {
         given().contentType(ContentType.JSON).body(Map.of("scenario", "RAIN", "sagaType", "epic"))
                 .post("/lab/runs").then().statusCode(400).body("type", equalTo("INVALID_RUN"));
-        given().contentType(ContentType.JSON).body(Map.of("scenario", "EVERYONE_PAYS", "sagaType", "horror-story"))
+        given().contentType(ContentType.JSON).body(Map.of("scenario", "EVERYONE_PAYS", "sagaType", "time-machine"))
                 .post("/lab/runs").then().statusCode(400).body("type", equalTo("INVALID_RUN"));
     }
 }

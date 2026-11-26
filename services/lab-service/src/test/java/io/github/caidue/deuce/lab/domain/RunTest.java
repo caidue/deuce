@@ -41,7 +41,7 @@ class RunTest {
 
     @Test
     void knowsOnlyImplementedSagaTypes() {
-        assertThatThrownBy(() -> Run.queue(UUID.randomUUID(), Scenario.EVERYONE_PAYS, "horror-story", NOW))
+        assertThatThrownBy(() -> Run.queue(UUID.randomUUID(), Scenario.EVERYONE_PAYS, "time-machine", NOW))
                 .isInstanceOf(IllegalArgumentException.class);
     }
 
