@@ -12,6 +12,7 @@ import java.time.Instant;
 import java.time.LocalDate;
 import java.time.LocalTime;
 import java.time.ZoneId;
+import java.time.temporal.ChronoUnit;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -136,6 +137,45 @@ class LessonSystemTest {
         assertThat(payouts.getList("status")).containsOnly("REVERSED").hasSize(2);
         awaitEvent(id, "\"refundCents\":6000");   // LessonCancelled
         assertThat(book("mila", member(), "clay-1", hour).getString("status")).isIn("BOOKED", "SETTLED");   // free again
+    }
+
+    /** Within 24 hours (ADR 0022): the club keeps its court fee, the player gets the rest, only the coach gives back. */
+    @Test
+    void aLateCancellationLetsTheClubKeepItsCourtFee() {
+        JsonPath lesson = null;
+        for (int attempt = 0; attempt < 5 && lesson == null; attempt++) {   // near-term hours: the court may be taken
+            JsonPath tried = book("mila", member(), List.of("clay-1", "clay-2", "indoor-1", "padel-1").get(attempt % 4),
+                    soonHour(attempt));
+            lesson = "FAILED".equals(tried.getString("status")) ? null : tried;
+        }
+        assertThat(lesson).as("a lesson within the next 24 hours").isNotNull();
+        String id = lesson.getString("id");
+        String bookingId = lesson.getString("bookingId");
+        awaitStatus(id, "SETTLED");
+
+        given().baseUri(gateway).post("/lessons/" + id + "/cancellation").then().statusCode(200)
+                .body("status", equalTo("REFUNDED")).body("cancellationFeeCents", equalTo(1500));
+
+        JsonPath charge = given().baseUri(payment).queryParam("bookingId", bookingId).get("/charges").jsonPath();
+        assertThat(charge.getString("[0].status")).isEqualTo("PARTIALLY_REFUNDED");
+        assertThat(charge.getLong("[0].refundedCents")).isEqualTo(4500);
+        JsonPath payouts = given().baseUri(payment).queryParam("reference", id).get("/payouts").jsonPath();
+        assertThat(payouts.getString("find { it.payee == 'club' }.status")).isEqualTo("PAID");
+        assertThat(payouts.getString("find { it.payee == 'coach:mila' }.status")).isEqualTo("REVERSED");
+        awaitEvent(id, "\"feeCents\":1500");
+    }
+
+    /** A full hour 3 to 22 hours from now, during the day. */
+    private static Instant soonHour(int skip) {
+        Instant hour = Instant.now().plus(Duration.ofHours(3)).truncatedTo(ChronoUnit.HOURS);
+        int found = 0;
+        while (true) {
+            int clubHour = hour.atZone(CLUB).getHour();
+            if (clubHour >= 9 && clubHour < 20 && found++ == skip) {
+                return hour;
+            }
+            hour = hour.plus(Duration.ofHours(1));
+        }
     }
 
     /** The lesson's event reached coaching.events through the outbox and Debezium. */
