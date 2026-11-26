@@ -96,7 +96,7 @@ In the lab, scenario *Rush hour* plays twelve groups through the gateway and sho
 | Data | PostgreSQL 18 (database per service), Redis 8 |
 | Observability | OpenTelemetry, Grafana, Tempo, Loki, Prometheus |
 | Fault injection | Toxiproxy |
-| Contracts | JSON Schema + AsyncAPI (events), OpenAPI (HTTP) with generated clients and server interfaces, Pact |
+| Contracts | JSON Schema + AsyncAPI (events), OpenAPI (HTTP) with generated clients and server interfaces, Pact, Apicurio schema registry (compatibility in CI) |
 | Testing | JUnit 6, Quarkus Dev Services, Testcontainers (Debezium restarts and crashes, full-landscape saga suite), ArchUnit fitness functions |
 | Frontend | Angular 22, Phaser 4, CC0 placeholder pixel art |
 

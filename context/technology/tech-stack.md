@@ -6,7 +6,7 @@ tags: [technology, versions]
 status: stable
 generated:
   by: claude-code/claude-opus-5-5
-  at: "2026-11-26T00:30:00Z"
+  at: "2026-11-26T17:00:00Z"
 ---
 
 # Backend
@@ -47,6 +47,7 @@ Pinned in `infra/compose/compose.yaml`.
 | grafana/otel-lgtm | 0.41.1 |
 | kafbat/kafka-ui | v1.5.1 |
 | ghcr.io/shopify/toxiproxy | 2.13.0 |
+| apicurio/apicurio-registry | 3.3.5 |
 
 Postgres 19 exists, but 18 is used until Debezium support for 19 is confirmed.
 

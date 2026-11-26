@@ -7,6 +7,7 @@
 * [Postgres](postgres.md) - One database per service, logical replication for CDC
 * [Redis](redis.md) - Slot holds with TTL, availability cache, rate limiting
 * [Debezium](debezium.md) - Relays transactional outbox tables to Kafka
+* [Schema registry](schema-registry.md) - Apicurio holds every contract version and rejects breaking edits
 * [Temporal](temporal.md) - Durable orchestrator for orchestrated saga variants
 * [Observability](observability.md) - OpenTelemetry with Grafana, Tempo, Loki and Prometheus
 * [Frontend](frontend.md) - Angular shell with a Phaser world scene

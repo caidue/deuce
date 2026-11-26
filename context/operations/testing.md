@@ -6,7 +6,7 @@ tags: [operations, testing, testcontainers, pact, archunit]
 status: stable
 generated:
   by: claude-code/claude-opus-5-5
-  at: "2026-11-26T11:00:00Z"
+  at: "2026-11-26T17:00:00Z"
 ---
 
 # Layers
@@ -18,6 +18,7 @@ generated:
 | Service tests | `@QuarkusTest` per service | REST and Kafka adapters against real Postgres, Redis, Kafka (Dev Services) or Temporal (Dev Services) | Docker |
 | Outbox relay | `OutboxRelayTest` (booking) | Debezium delivers every event exactly once through restarts and crashes (ADR 0009) | Docker |
 | Contracts | `*PactTest` (consumers), `*PactVerificationTest` (providers) | Providers do what consumers rely on (status codes, problem types, message fields). Every contract has one (ADR 0015): HTTP between all services, every Kafka consumer (providers `<service>-events`, `saga-orchestrator-commands`), and the telemetry stream (`saga-telemetry`) | Docker |
+| Schema compatibility | `SchemaRegistrySystemTest` (system-tests), CI job `contracts` | The registry script registers every contract; adding fields passes, retyping or removing one fails, a `.v2.json` file may break (ADR 0016). CI replays the base commit's contracts first | Docker |
 | System | `system-tests` (`DoublesSagaSystemTest`, `LabRunSystemTest`, `RainSystemTest`, `RushHourSystemTest`) | Every saga variant keeps the invariants against the real services (ADR 0010); a lab run records the whole saga from telemetry (ADR 0011); 40 groups at once through the gateway get exactly one court each or 409, and a player who keeps clicking gets 429; the lab's `RUSH_HOUR` run checks the same through the gateway for Epic and Anthology (ADR 0014). One shared landscape | Docker, built services |
 | Load | `load/` (`DoublesBookingSimulation`, Gatling) | One saga variant at a steady rate, end to end; writes `target/load-results/<saga>.json` | The running stack |
 | Lab | `LabRunTest` (lab-service) | Runs, recordings and the SSE stream, with `FakeClub` reporting real steps through Kafka | Docker |

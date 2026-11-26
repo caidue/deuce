@@ -2,6 +2,8 @@
 
 ## 2026-11-26
 
+**Updated** testing (`SchemaRegistrySystemTest`, CI job `contracts`), ports (8091) and local development (`schema-registry-init`, ADR 0016).
+
 **Updated** testing: Pact for every contract (ADR 0015).
 
 **Updated** testing: the lab's `RUSH_HOUR` run in `LabRunSystemTest`.

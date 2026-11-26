@@ -6,7 +6,7 @@ tags: [operations, ports]
 status: stable
 generated:
   by: claude-code/claude-opus-5-5
-  at: "2026-11-26T19:00:00Z"
+  at: "2026-11-26T17:00:00Z"
 ---
 
 | Port | Component |
@@ -27,6 +27,7 @@ generated:
 | 7233 | Temporal gRPC |
 | 8233 | Temporal UI |
 | 8090 | Kafka UI |
+| 8091 | Schema registry (Apicurio, ADR 0016) |
 | 3000 | Grafana |
 | 4317 / 4318 | OTLP gRPC / HTTP |
 | 8474 | Toxiproxy API |

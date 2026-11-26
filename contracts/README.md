@@ -11,6 +11,7 @@ Source of truth for everything that crosses a service boundary (ADR 0008).
 Rules:
 
 - Change the schema first, then the code. Generated classes are never committed or shared as a jar.
-- Adding an optional field is fine: consumers ignore unknown fields.
-- A breaking change gets a new file (`.v2.json`) and a new `eventType`; producer and consumers migrate one by one.
+- Adding a field is fine: consumers ignore unknown fields.
+- Removing or retyping a field, or adding an enum value, is breaking. A breaking change gets a new file (`.v2.json`) and a new `eventType`; producer and consumers migrate one by one.
+- The schema registry checks this (ADR 0016): every file is an artifact (`events.booking/booking-held.v1`), the rule is FORWARD_TRANSITIVE, and CI registers the base commit's contracts, then the new ones. Locally: `docker compose -f infra/compose/compose.yaml run --rm schema-registry-init`.
 - The outbox `type` column, and so the Kafka `eventType` header, is `<Event>.v<n>` (e.g. `BookingHeld.v1`).

@@ -2,6 +2,8 @@
 
 ## 2026-11-26
 
+**Added** schema registry (Apicurio, ADR 0016); updated tech stack and Postgres (`schema_registry` login).
+
 **Updated** Redis: the gateway's Bucket4j buckets (ADR 0014) and pool sizing for a rush.
 
 **Updated** Kafka: `weather.events`.

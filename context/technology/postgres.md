@@ -7,12 +7,12 @@ status: stable
 resource: ../../infra/compose/compose.yaml
 generated:
   by: claude-code/claude-opus-5-5
-  at: "2026-11-26T00:30:00Z"
+  at: "2026-11-26T17:00:00Z"
 ---
 
 # Setup
 
-One instance, port 5432. `infra/compose/postgres/init/01-databases.sql` creates one database and one login per service: `booking`, `player`, `payment`, `notification` (inbox), `lab`, owned by `booking_app`, `player_app`, … (password = login name, local development only). A login can connect only to its own database. The admin user is `deuce`. Started with `wal_level=logical` so [Debezium](debezium.md) can read the write-ahead log.
+One instance, port 5432. `infra/compose/postgres/init/01-databases.sql` creates one database and one login per service: `booking`, `player`, `payment`, `notification` (inbox), `lab`, owned by `booking_app`, `player_app`, … (password = login name, local development only). A login can connect only to its own database. The admin user is `deuce`. The schema registry has its own login and database, `schema_registry` (ADR 0016). Started with `wal_level=logical` so [Debezium](debezium.md) can read the write-ahead log.
 
 # Rules
 

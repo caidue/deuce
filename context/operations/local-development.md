@@ -6,7 +6,7 @@ tags: [operations, local, docker]
 status: stable
 generated:
   by: claude-code/claude-opus-5-5
-  at: "2026-11-26T00:30:00Z"
+  at: "2026-11-26T17:00:00Z"
 ---
 
 # Prerequisites
@@ -16,7 +16,7 @@ Docker with Compose v2, JDK 25 (for example Temurin 25; Maven itself is download
 # Steps
 
 1. Start infrastructure: `docker compose -f infra/compose/compose.yaml up -d`
-2. Check health: `docker compose -f infra/compose/compose.yaml ps` (kafka, postgres, redis, connect report healthy). `connect-init` registers the Debezium connectors and keeps retrying until the services have created their outbox tables; `docker compose … logs connect-init` ends with "All connectors are running".
+2. Check health: `docker compose -f infra/compose/compose.yaml ps` (kafka, postgres, redis, connect report healthy). `connect-init` registers the Debezium connectors and keeps retrying until the services have created their outbox tables; `docker compose … logs connect-init` ends with "All connectors are running". `schema-registry-init` registers `contracts/` with the schema registry and ends with "All contracts are registered"; run it again after changing a contract (`docker compose -f infra/compose/compose.yaml run --rm schema-registry-init`, ADR 0016).
 3. Build and test backend: `./mvnw verify` (needs Docker: Dev Services and Testcontainers start throwaway Postgres, Redis, Kafka and Kafka Connect)
 4. Run a service in dev mode: `./mvnw -pl services/booking-service -am quarkus:dev`. Dev mode and the packaged jar (`java -jar services/<service>/target/quarkus-app/quarkus-run.jar`) use the compose stack with the service's own login; only tests use Dev Services.
 5. Frontend: `cd frontend && nvm use && npm ci && npm start`, then open http://localhost:4200

@@ -7,7 +7,8 @@ Read first: `context/index.md` (knowledge base), `docs/PLAN.md` (phases), `docs/
 ## Commands
 
 ```bash
-docker compose -f infra/compose/compose.yaml up -d   # infrastructure; connect-init registers the Debezium connectors
+docker compose -f infra/compose/compose.yaml up -d   # infrastructure; connect-init registers the Debezium connectors, schema-registry-init the contracts
+docker compose -f infra/compose/compose.yaml run --rm schema-registry-init   # after changing a contract: rejected if old consumers cannot read it (ADR 0016)
 ./mvnw verify                                         # backend (JDK 25, Docker): unit, Quarkus, Pact and system tests
 ./mvnw verify -DskipSystemTests                       # without the full-landscape saga suite (system-tests)
 ./mvnw -pl load gatling:test -Dsaga=parallel -Drate=10 -Dseconds=20   # load benchmark, against the running stack
@@ -41,7 +42,7 @@ cd frontend && npx ng test --watch=false              # frontend tests (Vitest)
 - Ports: `application.command.port` (write), `application.query.port` (read). No package cycles.
 - Service boundaries (ADR 0008): no shared kernel, no shared DTO jar, no shared service. Shared libs only if technical and allowlisted in `services/pom.xml` (`test-support` in test scope; `inbox`, `saga-telemetry`).
 - Each service uses only its own Postgres login (`<service>_app`) and database, with a pool of at most 30 (`quarkus.datasource.jdbc.max-size`); all pools must fit Postgres' `max_connections` (300, ADR 0014).
-- Contracts first: change the schema in `contracts/` (JSON Schema for events, OpenAPI for HTTP), then regenerate. Generated contract classes live in `adapter..contract` packages and are only used by adapters. Consumers ignore unknown fields; breaking changes get a new versioned schema.
+- Contracts first: change the schema in `contracts/` (JSON Schema for events, OpenAPI for HTTP), then regenerate. Generated contract classes live in `adapter..contract` packages and are only used by adapters. Consumers ignore unknown fields; breaking changes get a new versioned schema. The schema registry (Apicurio, ADR 0016, rule FORWARD_TRANSITIVE) enforces it in CI: a `.v<n>` schema may gain fields, never lose or retype one or gain an enum value.
 - Events (ADR 0009): use case → publisher port → messaging adapter maps the domain event to the contract class and fires a `debezium-quarkus-outbox` `ExportedEvent` (type `<Event>.v<n>`, aggregate type = owning service). Never write to Kafka directly from a producer.
 - Consumers: `isolation.level=read_committed` (Debezium writes in Kafka transactions), one `@Incoming` method per channel, `@Transactional`, skip unknown `eventType`s, then `if (inbox.firstDelivery(id header, "<service>.<handler>")) useCase.handle(command);`. Add `db/inbox` to `quarkus.flyway.locations`.
 - Sagas (ADR 0010, ADR 0012): one endpoint and use case per variant under `/doubles-bookings/<variant>` (all eight: `epic`, `phone-tag`, `fairy-tale`, `time-travel`, `fantasy-fiction`, `horror-story`, `parallel`, `anthology`); `SagaTypeRouting` maps `X-Saga-Type`. Every participant step and compensation is idempotent; business answers are results, technical failures are exceptions (retried). Choreography handlers only react to the choreographed types (`ChoreographedSagas`). The sync choreography is a REST call chain (`/doubles-booking-chain` in player and payment); never hold a transaction across a call in it. A use case that waits for other services reads through `DoublesReading` (fresh transaction per read). Orchestrated saga logic is plain Java in `saga-orchestrator` `application.saga`; Temporal workflows and activities are inbound adapters. A participant use case reports each step it performs for the first time through its `SagaStepLog` port (ADR 0011).
@@ -73,5 +74,6 @@ cd frontend && npx ng test --watch=false              # frontend tests (Vitest)
 | 8083 | Kafka Connect + Debezium |
 | 7233 / 8233 | Temporal gRPC / Temporal UI |
 | 8090 | Kafka UI |
+| 8091 | Schema registry (Apicurio, `/apis/registry/v3`, ADR 0016) |
 | 3000 / 4317 / 4318 | Grafana / OTLP gRPC / OTLP HTTP |
 | 8474 / 18103 | Toxiproxy API / proxy saga-orchestrator → payment-service |
