@@ -1,5 +1,9 @@
 # Directory Update Log
 
+## 2026-11-27
+
+**Started** phase 6: container images (ADR 0023) and a local Kubernetes cluster with two Helm charts (ADR 0024).
+
 ## 2026-11-26
 
 **Implemented** phase 2: player-service, payment-service, the doubles split payment as Epic (Temporal) and Anthology (choreography) sagas, HTTP contracts, Pact, and a system test suite for both (ADR 0010).

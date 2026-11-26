@@ -1,0 +1,101 @@
+image:
+  # Jib images (ADR 0023); k3d gets them with `k3d image import`, so nothing is pulled.
+  repository: deuce
+  tag: ""            # default: the chart's appVersion
+  pullPolicy: IfNotPresent
+
+# Host names of the infrastructure (the services of deuce-infra)
+infra:
+  kafka: kafka:9092
+  postgres: postgres:5432
+  redis: redis://redis:6379
+  temporal: temporal:7233
+
+# Every pod, unless a service overrides it. The JVM takes 75 % of the limit as heap (ADR 0023).
+resources:
+  requests: {cpu: 100m, memory: 256Mi}
+  limits: {memory: 512Mi}
+
+# Environment for every service
+env:
+  # No collector in the cluster yet
+  QUARKUS_OTEL_SDK_DISABLED: "true"
+
+# One entry per service. database / redis / temporal add the connection settings; env adds the rest
+# (REST clients point at the in-cluster Services, as in system-tests' DeuceStack).
+services:
+  booking-service:
+    port: 8101
+    database: booking
+    redis: true
+    env:
+      QUARKUS_REST_CLIENT_SAGA_ORCHESTRATOR_URL: http://saga-orchestrator:8104
+      QUARKUS_REST_CLIENT_PLAYER_SERVICE_URL: http://player-service:8102
+      # A rained-out booking waits this long for an indoor court (prod: 10 min). The lab's RAIN run waits 90 s.
+      DEUCE_BOOKING_WAITLIST_WAIT: PT20S
+  player-service:
+    port: 8102
+    database: player
+    env:
+      QUARKUS_REST_CLIENT_PAYMENT_SERVICE_URL: http://payment-service:8103
+  payment-service:
+    port: 8103
+    database: payment
+    env:
+      QUARKUS_REST_CLIENT_BOOKING_SERVICE_URL: http://booking-service:8101
+  saga-orchestrator:
+    port: 8104
+    temporal: true
+    env:
+      QUARKUS_REST_CLIENT_BOOKING_SERVICE_URL: http://booking-service:8101
+      QUARKUS_REST_CLIENT_PLAYER_SERVICE_URL: http://player-service:8102
+      # Through Toxiproxy, so the lab can cut the link (ADR 0011)
+      QUARKUS_REST_CLIENT_PAYMENT_SERVICE_URL: http://toxiproxy:18103
+  notification-service:
+    port: 8105
+    database: notification
+  weather-service:
+    port: 8106
+    database: weather
+  lab-service:
+    port: 8107
+    database: lab
+    env:
+      QUARKUS_REST_CLIENT_BOOKING_SERVICE_URL: http://booking-service:8101
+      QUARKUS_REST_CLIENT_PLAYER_SERVICE_URL: http://player-service:8102
+      QUARKUS_REST_CLIENT_PAYMENT_SERVICE_URL: http://payment-service:8103
+      QUARKUS_REST_CLIENT_WEATHER_SERVICE_URL: http://weather-service:8106
+      QUARKUS_REST_CLIENT_TOURNAMENT_SERVICE_URL: http://tournament-service:8108
+      QUARKUS_REST_CLIENT_COACHING_SERVICE_URL: http://coaching-service:8109
+      DEUCE_LAB_GATEWAY_URL: http://gateway:8080
+      DEUCE_LAB_TOXIPROXY_HOST: toxiproxy
+  tournament-service:
+    port: 8108
+    database: tournament
+    redis: true
+    env:
+      QUARKUS_REST_CLIENT_PLAYER_SERVICE_URL: http://player-service:8102
+  coaching-service:
+    port: 8109
+    database: coaching
+    temporal: true
+    env:
+      QUARKUS_REST_CLIENT_BOOKING_SERVICE_URL: http://booking-service:8101
+      QUARKUS_REST_CLIENT_PAYMENT_SERVICE_URL: http://payment-service:8103
+  gateway:
+    port: 8080
+    env:
+      DEUCE_GATEWAY_BACKENDS_BOOKING_URL: http://booking-service:8101
+      DEUCE_GATEWAY_BACKENDS_PLAYER_URL: http://player-service:8102
+      DEUCE_GATEWAY_BACKENDS_NOTIFICATION_URL: http://notification-service:8105
+      DEUCE_GATEWAY_BACKENDS_WEATHER_URL: http://weather-service:8106
+      DEUCE_GATEWAY_BACKENDS_LAB_URL: http://lab-service:8107
+      DEUCE_GATEWAY_BACKENDS_TOURNAMENT_URL: http://tournament-service:8108
+      DEUCE_GATEWAY_BACKENDS_COACHING_URL: http://coaching-service:8109
+      DEUCE_GATEWAY_RATE_LIMIT_REDIS_URL: redis://redis:6379
+
+# The gateway is the only way in (ADR 0014). k3d maps host port 9080 to Traefik.
+ingress:
+  enabled: true
+  className: traefik
+  host: ""           # empty: any host

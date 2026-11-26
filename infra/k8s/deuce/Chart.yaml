@@ -1,0 +1,6 @@
+apiVersion: v2
+name: deuce
+description: The Deuce services (ADR 0024) - one Deployment and Service per service from the Jib images (ADR 0023), the gateway behind an Ingress. Needs deuce-infra (or the same host names) in the namespace.
+type: application
+version: 0.1.0
+appVersion: "0.1.0-SNAPSHOT"

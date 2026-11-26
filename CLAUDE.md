@@ -15,6 +15,7 @@ docker compose -f infra/compose/compose.yaml run --rm schema-registry-init   # a
 ./mvnw -pl load gatling:test -Dsimulation=RushHourSimulation -Dsaga=epic   # 200 players, one slot, through the gateway
 ./mvnw -pl services/booking-service -am quarkus:dev   # one service in dev mode, against the compose stack
 ./mvnw package -DskipTests -Dquarkus.container-image.build=true   # images deuce/<service>:<version> with Jib (ADR 0023)
+infra/k8s/k3d-up.sh                                   # local cluster: k3d + both Helm charts, gateway on :9080 (ADR 0024)
 cd frontend && nvm use && npm ci && npm start         # frontend on :4200 (Node 24)
 cd frontend && npx ng test --watch=false              # frontend tests (Vitest)
 ```
@@ -24,11 +25,12 @@ cd frontend && npx ng test --watch=false              # frontend tests (Vitest)
 - `services/*`: Quarkus 3.33 LTS services (Java 25). Base package `io.github.caidue.deuce.<service>`.
 - `libs/*`: small technical libraries, group `io.github.caidue.deuce.libs`, package `io.github.caidue.deuce.lib.<name>`. `libs/test-support`: ArchUnit rules (`DeuceArchitectureRules`, `BoundaryRules`, `ModuleClasses`) plus a reference hexagon and broken fixtures in its tests. `libs/inbox`: idempotent consumer. `libs/saga-telemetry`: saga step reports to `lab.saga-steps` (`SagaStep.v2`: step names are free, ADR 0019).
 - `contracts/`: event schemas (`events/<owner>/<event>.v<n>.json`), command schemas (`commands/<participant>/<command>.v<n>.json`, sent by saga-orchestrator) and `asyncapi.yaml`; services generate classes from them with `jsonschema2pojo-maven-plugin`.
+- `infra/k8s/`: Helm charts (ADR 0024). `deuce-infra` (Postgres, Kafka, Redis, Temporal, Connect, Toxiproxy; init SQL and connectors are symlinks into `infra/compose`), `deuce` (one entry per service under `services:` in `values.yaml`; a new service adds one, with env as in `DeuceStack`).
 - `infra/compose/debezium/<service>-outbox.json`: one Debezium connector per service with an outbox (booking, player, payment, weather, tournament, coaching).
 - `contracts/openapi/*.yaml`: HTTP between services. Providers implement generated interfaces (`quarkus-openapi-generator-server`, `use=openapitools`), consumers use generated REST clients. `contracts/pacts/`: consumer pacts, committed.
 - `system-tests`: starts the landscape once (`DeuceStack.shared()`) with Testcontainers from the built `quarkus-app` folders, runs the saga failure suite for every variant and a lab run per variant. Needs `./mvnw package` (or a full build) first.
 - Every service has an `ArchitectureTest` with `@AnalyzeClasses(locations = ModuleClasses.class)`, `BoundaryRules.service("<package>")` and `DeuceArchitectureRules`. A new service copies it.
-- `pom.xml`: Quarkus BOM and all backend versions. `services/pom.xml`: common extensions, the service isolation rule and the image settings (Jib, base `eclipse-temurin:25-jre`, user 185, ADR 0023). Container image versions are pinned in `infra/compose/compose.yaml`.
+- `pom.xml`: Quarkus BOM and all backend versions. `services/pom.xml`: common extensions, the service isolation rule and the image settings (Jib, base `eclipse-temurin:25-jre`, user 185, ADR 0023). Container image versions are pinned in `infra/compose/compose.yaml`; `infra/k8s/deuce-infra/values.yaml` uses the same ones (CI checks it).
 - `load`: Gatling simulation (one saga variant per run, end to end); not run by `verify`. `docs/sagas/`: one page per saga variant.
 - `frontend`: Angular 22 + Phaser 4. Phaser renders only the world (`src/app/world`), Angular renders all panels.
 - `context/`: OKF v0.3 knowledge base. `docs/adr/`: architecture decisions.
@@ -72,6 +74,7 @@ cd frontend && npx ng test --watch=false              # frontend tests (Vitest)
 | | weather API (`contracts/openapi/weather-service.yaml`): `POST /weather/rain` (`{startsAt, endsAt}`), `GET /weather/rain` (ADR 0013) |
 | | lab API: `POST /lab/runs` (`{scenario, sagaType}`; scenarios `EVERYONE_PAYS`, `PAYMENT_DECLINED`, `NO_MEMBERSHIP`, `SLOW_PAYMENT`, `MUDDY_ROAD`, `BANK_UNREACHABLE`, `RAIN`, `RUSH_HOUR` through the gateway; `LESSON_COACH_UNREACHABLE`, `LESSON_DECLINED`, `LESSON_CANCELLED`, `LESSON_CANCELLED_LATE`, `TOURNAMENT_ENTRIES` with a fixed saga type, ADR 0019), `GET /lab/runs`, `GET /lab/runs/{id}` (recording), `GET /lab/sagas/{id}/steps`, `GET /lab/stream` (SSE) |
 | 4200 | frontend dev server |
+| 9080 | k3d cluster `deuce`: gateway through the Ingress |
 | 29092 | Kafka (host listener; `kafka:9092` inside compose) |
 | 5432 / 6379 | Postgres / Redis |
 | 8083 | Kafka Connect + Debezium |

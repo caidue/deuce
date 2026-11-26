@@ -6,12 +6,12 @@ tags: [operations, ports]
 status: stable
 generated:
   by: claude-code/claude-opus-5-5
-  at: "2026-11-26T19:30:00Z"
+  at: "2026-11-27T00:10:00Z"
 ---
 
 | Port | Component |
 |---|---|
-| 8080 | gateway (public paths of booking, player, notification, weather, lab; ADR 0014) |
+| 8080 | gateway (public paths of booking, player, notification, weather, lab, tournaments, lessons; ADR 0014) |
 | 8101 | booking-service |
 | 8102 | player-service |
 | 8103 | payment-service |
@@ -34,3 +34,4 @@ generated:
 | 4317 / 4318 | OTLP gRPC / HTTP |
 | 8474 | Toxiproxy API |
 | 18103 | Toxiproxy proxy `orchestrator-to-payment` (saga-orchestrator calls payment-service through it) |
+| 9080 | k3d cluster `deuce`: the gateway through the Traefik Ingress (ADR 0024) |

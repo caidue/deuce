@@ -6,7 +6,7 @@ tags: [technology, versions]
 status: stable
 generated:
   by: claude-code/claude-opus-5-5
-  at: "2026-11-26T17:00:00Z"
+  at: "2026-11-27T00:10:00Z"
 ---
 
 # Backend
@@ -50,6 +50,18 @@ Pinned in `infra/compose/compose.yaml`.
 | apicurio/apicurio-registry | 3.3.5 |
 
 Postgres 19 exists, but 18 is used until Debezium support for 19 is confirmed.
+
+The Helm charts in `infra/k8s` use the same images (values of `deuce-infra`).
+
+# Local cluster
+
+Installed on the developer machine, not pinned in the repo (ADR 0024).
+
+| Tool | Version |
+|---|---|
+| k3d | 5.9.0 |
+| k3s (node image) | v1.35.5+k3s1 |
+| Helm | 4.3.2 |
 
 # Frontend
 

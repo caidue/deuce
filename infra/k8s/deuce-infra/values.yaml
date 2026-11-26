@@ -1,0 +1,29 @@
+# Same images as infra/compose/compose.yaml; k3d imports them from the local Docker daemon (ADR 0024).
+images:
+  postgres: postgres:18.7
+  kafka: apache/kafka:4.4.0
+  redis: redis:8.8.4
+  temporal: temporalio/temporal:1.10.1
+  connect: quay.io/debezium/connect:3.7.1.Final
+  toxiproxy: ghcr.io/shopify/toxiproxy:2.13.0
+
+postgres:
+  # Admin login of the development database; each service has its own login from files/postgres-init (ADR 0003).
+  user: deuce
+  password: deuce
+  # The services' pools (30 each, ADR 0014) and Debezium must fit.
+  maxConnections: 300
+  storage: 2Gi
+
+kafka:
+  storage: 2Gi
+  # Topics no Debezium connector owns (as kafka-init in compose)
+  topics: [lab.saga-steps, player.commands, payment.commands, booking.commands]
+
+# saga-orchestrator reaches payment-service only through Toxiproxy, so the lab can cut the link (ADR 0011).
+toxiproxy:
+  proxies:
+    - name: orchestrator-to-payment
+      listen: 0.0.0.0:18103
+      upstream: payment-service:8103
+      enabled: true

@@ -1,5 +1,9 @@
 # Directory Update Log
 
+## 2026-11-27
+
+**Updated** deployment: the local cluster with k3d and two Helm charts (ADR 0024); ports: 9080.
+
 ## 2026-11-26
 
 **Added** deployment: container images with Jib (ADR 0023).

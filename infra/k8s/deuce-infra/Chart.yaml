@@ -1,0 +1,6 @@
+apiVersion: v2
+name: deuce-infra
+description: The infrastructure of Deuce for a development cluster (ADR 0024) - Postgres, Kafka, Redis, the Temporal dev server, Debezium Connect and Toxiproxy, from the same images and init files as infra/compose. Single replicas, no HA.
+type: application
+version: 0.1.0
+appVersion: "0.1.0"
