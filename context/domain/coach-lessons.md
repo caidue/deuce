@@ -7,7 +7,7 @@ status: stable
 resource: ../../docs/adr/0018-coach-lessons-pivot-and-payouts.md
 generated:
   by: claude-code/claude-opus-5-5
-  at: "2026-11-26T22:30:00Z"
+  at: "2026-11-26T23:00:00Z"
 ---
 
 # Rules
@@ -42,4 +42,8 @@ Scenarios `LESSON_COACH_UNREACHABLE` and `LESSON_DECLINED` (ADR 0019) check that
 
 # Cancellation (ADR 0021)
 
-Undoing a lesson past its pivot is a new saga, not the booking saga's compensations. Its pivot comes first: only a SETTLED lesson, up to 24 hours before it starts (LESSON_NOT_SETTLED, CANCELLATION_TOO_LATE); the lesson becomes CANCELLED (the coach's hour is free) and `LessonCancelled.v1` goes out. Then, retried until done: cancel the court, refund the player at once, take the payouts back from coach and club side by side (`POST /payout-reversals`), close as REFUNDED. A job restarts the workflow for cancellations older than 30 s that are not REFUNDED.
+Undoing a lesson past its pivot is a new saga, not the booking saga's compensations. Its pivot comes first: only a SETTLED lesson, before it starts (LESSON_NOT_SETTLED, CANCELLATION_TOO_LATE); free until 24 hours before, later the club keeps its court fee (ADR 0022); the lesson becomes CANCELLED (the coach's hour is free) and `LessonCancelled.v1` goes out. Then, retried until done: cancel the court, refund the player at once, take the payouts back from coach and club side by side (`POST /payout-reversals`), close as REFUNDED. A job restarts the workflow for cancellations older than 30 s that are not REFUNDED.
+
+# Late cancellation fee (ADR 0022)
+
+Within 24 hours of the lesson the club keeps its court fee: the player gets `price − court fee` back through a partial refund (`POST /refunds` with `amountCents`, the charge becomes PARTIALLY_REFUNDED), and only the coach's payout is taken back. `cancellationFeeCents` on the lesson, `feeCents` on `LessonCancelled.v1`.

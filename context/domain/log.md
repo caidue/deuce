@@ -2,6 +2,8 @@
 
 ## 2026-11-26
 
+**Updated** coach lessons: late cancellation fee (ADR 0022).
+
 **Updated** coach lessons and glossary: cancellation (ADR 0021).
 
 **Updated** booking lifecycle (idempotent hold), coach lessons (events) and tournaments (recorded boards), ADR 0020.

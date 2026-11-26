@@ -100,7 +100,7 @@ Two more services, each about one pattern.
 
   The court is confirmed before the money moves, so the charge is the last step that may say no; nothing after it is ever undone. Each payout is a Temporal activity that is retried until the provider pays. In `LessonSystemTest`, the lesson stays booked while the coach cannot be reached, and the club is paid anyway.
 
-A settled lesson can be cancelled up to 24 hours ahead (ADR 0021): a saga of its own whose pivot comes first. Once accepted, the court is given back, the player refunded at once, and the payouts taken back from coach and club, all retried until done.
+A settled lesson can be cancelled until it starts (ADR 0021): a saga of its own whose pivot comes first. Once accepted, the court is given back, the player refunded at once, and the payouts taken back from coach and club, all retried until done. Within 24 hours the club keeps its court fee: a partial refund, and only the coach gives back (ADR 0022).
 
 Both play in the lab (ADR 0019). *Lesson: coach unreachable* shows the pivot at the bank and the club's coin going out while the coach has no signal. *Cup: 16 enter a draw of 8* fills the entry board live: stronger players push the weakest of the draw down (↓), and a withdrawal moves the first waiting player up (↑).
 

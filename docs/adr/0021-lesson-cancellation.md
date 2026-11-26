@@ -50,4 +50,4 @@ Option 2, pivot first, refund before the reversals.
 
 - Money adds up in every end state: SETTLED (charge = payouts), FAILED (nothing moved), REFUNDED (all back).
 - A payee who stays unreachable keeps the lesson CANCELLED, not REFUNDED: the club is owed money, and the lab and the API show it.
-- A late cancellation (within 24 hours) is refused. A cancellation with a fee would be the next rule: refund less, keep the court fee.
+- A late cancellation (within 24 hours) is refused (since ADR 0022: allowed until the start, and the club keeps its court fee).
