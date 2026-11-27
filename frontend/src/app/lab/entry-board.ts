@@ -1,5 +1,4 @@
 import { Component, computed, inject } from '@angular/core';
-import { MenuBox } from '../ui/menu-box';
 import { BoardPlace, BoardUpdate } from './lab-types';
 import { playerName } from './narration';
 import { SagaLab } from './saga-lab';
@@ -22,70 +21,114 @@ interface Row {
  */
 @Component({
   selector: 'deuce-entry-board',
-  imports: [MenuBox],
   template: `
     @if (lab.board(); as board) {
-      <deuce-menu-box [title]="'Entry board · ' + board.name">
-        <div class="columns">
-          <section>
-            <h3>Draw {{ board.draw.length }}/{{ board.drawSize }}</h3>
+      <div class="head">
+        <span class="eyebrow">Entry board · {{ board.name }}</span>
+        <span class="muted">served from a Redis sorted set, rewritten under the row lock</span>
+      </div>
+      <div class="columns">
+        <section>
+          <h3>Draw <span>{{ board.draw.length }} / {{ board.drawSize }}</span></h3>
+          <ol>
             @for (row of draw(); track row.place) {
-              <div class="row" [class.latest]="row.latest" [class.up]="row.move === 'up'" [class.down]="row.move === 'down'">
+              <li [class.latest]="row.latest" [attr.data-move]="row.move">
                 <span class="place">{{ row.place }}</span>
                 <span class="name">{{ row.name }}</span>
                 <span class="rating">{{ row.rating ?? '' }}</span>
                 <span class="move">{{ symbol(row.move) }}</span>
-              </div>
+              </li>
             }
-          </section>
-          <section>
-            <h3>Waitlist {{ board.waitlist.length }}</h3>
+          </ol>
+        </section>
+        <section>
+          <h3>Waitlist <span>{{ board.waitlist.length }}</span></h3>
+          <ol>
             @for (row of waitlist(); track row.place) {
-              <div class="row" [class.latest]="row.latest" [class.up]="row.move === 'up'" [class.down]="row.move === 'down'">
+              <li [class.latest]="row.latest" [attr.data-move]="row.move">
                 <span class="place">{{ row.place }}</span>
                 <span class="name">{{ row.name }}</span>
                 <span class="rating">{{ row.rating }}</span>
                 <span class="move">{{ symbol(row.move) }}</span>
-              </div>
+              </li>
             } @empty {
-              <span class="muted">Nobody waits.</span>
+              <li class="none">Nobody waits.</li>
             }
-          </section>
-        </div>
-      </deuce-menu-box>
+          </ol>
+        </section>
+      </div>
+    } @else {
+      <div class="head"><span class="eyebrow">Entry board</span></div>
+      <p class="muted">The draw and the waitlist appear here as the entries come in.</p>
     }
   `,
   styles: `
+    :host {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .head {
+      display: flex;
+      justify-content: space-between;
+      gap: 12px;
+      font-size: 11.5px;
+    }
     .columns {
       display: grid;
       grid-template-columns: 1fr 1fr;
       gap: 16px;
     }
     h3 {
-      font: inherit;
-      margin: 0 0 4px;
-      opacity: 0.7;
+      display: flex;
+      justify-content: space-between;
+      font: 700 12px/1 var(--sans);
+      margin-bottom: 6px;
     }
-    .row {
+    h3 span {
+      font: 500 11px/1 var(--mono);
+      color: var(--muted);
+    }
+    ol {
+      list-style: none;
+      margin: 0;
+      padding: 0;
       display: grid;
-      grid-template-columns: 1.6em 1fr auto 1em;
+      grid-template-columns: 1fr 1fr;
+      gap: 3px 10px;
+    }
+    li {
+      display: grid;
+      grid-template-columns: 18px 1fr auto 12px;
       gap: 6px;
-      font-size: 18px;
+      align-items: center;
+      padding: 3px 6px;
+      border-radius: 6px;
+      font: 500 11.5px/1.2 var(--mono);
+      background: var(--surface-2);
+      transition: background 0.3s;
     }
-    .latest {
-      background: var(--ink);
-      color: var(--paper);
+    li.latest {
+      background: var(--brand);
+      box-shadow: inset 0 0 0 1.25px var(--ink);
     }
-    .up .move {
+    li.none {
+      display: block;
+      background: none;
+      color: var(--muted);
+    }
+    .place,
+    .rating {
+      color: var(--muted);
+    }
+    [data-move='up'] .move {
       color: var(--ok);
     }
-    .down .move {
+    [data-move='down'] .move {
       color: var(--undo);
     }
-    .rating,
-    .place,
-    .muted {
-      opacity: 0.7;
+    [data-move='new'] .move {
+      color: var(--sync);
     }
   `,
 })

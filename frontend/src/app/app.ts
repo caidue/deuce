@@ -1,53 +1,47 @@
-import { Component, inject } from '@angular/core';
+import { Component, computed, inject } from '@angular/core';
+import { Architecture } from './about/architecture';
 import { EntryBoard } from './lab/entry-board';
-import { LabControls } from './lab/lab-controls';
-import { RunStats } from './lab/run-stats';
-import { SagaLab } from './lab/saga-lab';
+import { RunHeader } from './lab/run-header';
+import { RunResult } from './lab/run-result';
 import { SagaComparison } from './lab/saga-comparison';
-import { SagaSteps } from './lab/saga-steps';
-import { TextBox } from './ui/text-box';
-import { ClubWorld } from './world/club-world';
+import { SagaLab } from './lab/saga-lab';
+import { ScenarioList } from './lab/scenario-list';
+import { StepDetail } from './lab/step-detail';
+import { StepTimeline } from './lab/step-timeline';
+import { SystemStage } from './stage/system-stage';
+import { Icon } from './ui/icons';
+import { Logo } from './ui/logo';
 
+/**
+ * The lab page (docs/VISUAL_DESIGN.md): the scenario on the left (step 1), the saga switches and the run buttons above
+ * the map (steps 2 and 3), the map in the middle, and on the right what the current step means and how the run ended.
+ */
 @Component({
   selector: 'deuce-root',
-  imports: [ClubWorld, EntryBoard, LabControls, RunStats, SagaComparison, SagaSteps, TextBox],
+  imports: [
+    Architecture, EntryBoard, Icon, Logo, RunHeader, RunResult, SagaComparison, ScenarioList, StepDetail,
+    StepTimeline, SystemStage,
+  ],
   templateUrl: './app.html',
-  styles: `
-    :host {
-      display: grid;
-      grid-template-columns: minmax(0, 3fr) minmax(260px, 1fr);
-      grid-template-rows: auto auto;
-      align-items: start;
-      gap: 12px;
-      max-width: 1400px;
-      margin: 0 auto;
-      padding: 12px;
-    }
-    .top {
-      grid-column: 1 / -1;
-      display: flex;
-      gap: 24px;
-      align-items: baseline;
-    }
-    .live {
-      color: var(--ok);
-    }
-    .offline {
-      color: var(--fail);
-    }
-    .replay {
-      color: var(--async);
-    }
-    main,
-    aside {
-      display: flex;
-      flex-direction: column;
-      gap: 12px;
-    }
-  `,
+  styleUrl: './app.css',
 })
 export class App {
   protected readonly lab = inject(SagaLab);
+  protected readonly tournament = computed(() => this.lab.runType() === 'tournament');
+  protected readonly mode = computed(() => {
+    const shown = this.lab.played().length > 0 || this.lab.board() !== null;
+    if (this.lab.mode() === 'replay' && shown) return { tone: 'async', text: 'recorded run' };
+    if (this.lab.playing()) return { tone: 'ok', text: 'live run' };
+    return shown ? { tone: 'neutral', text: 'finished' } : { tone: 'neutral', text: 'ready' };
+  });
+  protected readonly status = computed(() => {
+    if (this.lab.mode() === 'replay' && this.lab.playing()) {
+      return { tone: 'async', text: 'Playing a recording', hint: 'A recorded run plays; live events wait' };
+    }
+    return this.lab.connected()
+      ? { tone: 'ok', text: 'Live · lab-service', hint: 'Connected to the lab’s event stream' }
+      : { tone: 'fail', text: 'Offline · recordings only', hint: 'lab-service does not answer; recorded runs still play' };
+  });
 
   constructor() {
     this.lab.connect();

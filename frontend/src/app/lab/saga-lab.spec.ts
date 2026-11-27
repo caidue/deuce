@@ -79,7 +79,7 @@ describe('SagaLab', () => {
     const fault = { link: 'orchestrator-to-payment', kind: 'CUT' as const, millis: 4000, active: true };
     lab.receive({ type: 'fault', step: null, run: null, fault, at: '' });
     expect(lab.faults()).toEqual([fault]);
-    expect(lab.message()).toContain('A fence blocks the road from the umpire to the bank for 4 s');
+    expect(lab.message()).toBe('Toxiproxy cuts the link from the orchestrator to payment-service for 4 s. Temporal keeps retrying.');
 
     lab.receive({ type: 'fault', step: null, run: null, fault: { ...fault, active: false }, at: '' });
     expect(lab.faults()).toEqual([]);
@@ -89,7 +89,7 @@ describe('SagaLab', () => {
     const rain = { link: 'outdoor-courts', kind: 'RAIN' as const, millis: 3_600_000, active: true };
     lab.receive({ type: 'fault', step: null, run: null, fault: rain, at: '' });
     expect(lab.faults()).toEqual([rain]);
-    expect(lab.message()).toBe('It starts to rain on the outdoor courts!');
+    expect(lab.message()).toBe('It starts to rain on the outdoor courts.');
     lab.receive({ type: 'fault', step: null, run: null, fault: { ...rain, active: false }, at: '' });
     expect(lab.message()).toBe('The rain is over.');
   });
@@ -115,7 +115,7 @@ describe('SagaLab', () => {
       lab.receive({ type: 'gate', step: null, run: null, fault: null, gate: { playerId: 'p', courtId: 'clay-1', status }, at: '' });
     }
     expect(lab.gate()).toEqual({ passed: 2, taken: 3, turnedBack: 1 });
-    expect(lab.message()).toContain('1 were turned back at the gate');
+    expect(lab.message()).toContain('1 were turned back by the rate limit');
 
     const run = { runId: 'r', scenario: 'RUSH_HOUR' as const, sagaType: 'anthology' as const, status: 'RUNNING' as const,
       bookingId: 'w1', playerIds: [], outcome: null, failureReason: null, invariantsHold: null, error: null };
@@ -188,7 +188,7 @@ describe('SagaLab', () => {
       ['CONFIRM_BOOKING', 'epic'],
     ]);
     expect(lab.result()?.outcome).toBe('CONFIRMED');
-    expect(lab.message()).toBe('Booked! Every invariant holds.');
+    expect(lab.message()).toBe('Booked. Every invariant holds.');
   });
 
   it('follows a lesson from its first step, which arrives before the lab says which saga it runs', () => {
@@ -275,5 +275,43 @@ describe('SagaLab', () => {
     expect(lab.board()).toEqual(next);
     expect(lab.previousBoard()).toEqual(board);
     expect(lab.message()).toBe('Ana (1500) enters and is in the draw at 1.');
+  });
+
+  it('picks a scenario and a saga only while nothing plays, and runs lessons and cups with their own saga', () => {
+    lab.select('NO_MEMBERSHIP', 'anthology');
+    expect([lab.scenario(), lab.runType()]).toEqual(['NO_MEMBERSHIP', 'anthology']);
+    lab.select('LESSON_DECLINED');
+    expect(lab.runType()).toBe('lesson');
+    lab.select('TOURNAMENT_ENTRIES');
+    expect(lab.runType()).toBe('tournament');
+
+    lab.receive({ type: 'step', step: step('p', 'HOLD_SLOT', 0), run: null, fault: null, at: '' });
+    expect(lab.playing()).toBe(true);
+    lab.select('EVERYONE_PAYS', 'epic');
+    expect(lab.scenario()).toBe('TOURNAMENT_ENTRIES');
+  });
+
+  it('shows the step picked on the timeline, or else the latest one', () => {
+    lab.receive({ type: 'step', step: step('f', 'HOLD_SLOT', 0), run: null, fault: null, at: '' });
+    lab.receive({ type: 'step', step: step('f', 'RESERVE_QUOTA', 10, { service: 'player-service' }), run: null, fault: null, at: '' });
+    lab.beat();
+    lab.beat();
+    expect(lab.current()?.step.step).toBe('RESERVE_QUOTA');
+    lab.focused.set(lab.played()[0].step.stepId);
+    expect(lab.current()?.step.step).toBe('HOLD_SLOT');
+  });
+
+  it('follows a recording with the scenario and saga it was recorded with', () => {
+    lab.replay({
+      version: 1,
+      run: {
+        id: 'run', scenario: 'PAYMENT_DECLINED', sagaType: 'anthology', status: 'FINISHED', requestedAt: '', bookingId: 'a',
+        startedAt: null, finishedAt: null, outcome: 'FAILED', failureReason: null, error: null, invariants: [], metrics: null,
+      },
+      steps: [step('a', 'HOLD_SLOT', 0)],
+    });
+    expect([lab.scenario(), lab.sagaType(), lab.queued()]).toEqual(['PAYMENT_DECLINED', 'anthology', 1]);
+    lab.beat();
+    expect(lab.queued()).toBe(0);
   });
 });

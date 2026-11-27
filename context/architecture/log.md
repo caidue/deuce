@@ -1,5 +1,9 @@
 # Directory Update Log
 
+## 2026-11-27
+
+**Replaced** the visual metaphor with the system map (ADR 0026).
+
 ## 2026-11-26
 
 **Updated** service landscape: coaching-service's outbox (ADR 0020).

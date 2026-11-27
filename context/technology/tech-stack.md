@@ -6,7 +6,7 @@ tags: [technology, versions]
 status: stable
 generated:
   by: claude-code/claude-opus-5-5
-  at: "2026-11-27T00:10:00Z"
+  at: "2026-11-27T19:30:00Z"
 ---
 
 # Backend
@@ -70,5 +70,4 @@ Defined in `frontend/package.json`. Node 24 (`frontend/.nvmrc`; Angular 22 needs
 | Package | Version |
 |---|---|
 | Angular | 22.3 |
-| Phaser | 4.2.1 |
 | Vitest | 5 |

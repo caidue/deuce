@@ -8,4 +8,4 @@
 * [Saga telemetry](saga-telemetry.md) - Participants report saga steps to lab.saga-steps after the commit (libs/saga-telemetry)
 * [Service boundaries](service-boundaries.md) - What services may share, contracts first, and how boundaries are enforced
 * [Architecture rules](architecture-rules.md) - Fitness functions enforced by the build
-* [Visual metaphor](visual-metaphor.md) - How the pixel town in the UI maps to system components
+* [System map](visual-metaphor.md) - How the lab UI's isometric map shows the components and every saga step

@@ -12,9 +12,11 @@ import {
   RunUpdate,
   RunView,
   SagaStep,
+  SagaType,
   Scenario,
+  scenarioKind,
 } from './lab-types';
-import { narrate, narrateBoard } from './narration';
+import { narrate, narrateBoard, playerName } from './narration';
 
 /** A step as the UI plays it: with the real time since the saga's first step. */
 export interface PlayedStep {
@@ -44,7 +46,7 @@ export class SagaLab {
   readonly mode = signal<Mode>('live');
   readonly followed = signal<string | null>(null);
   readonly played = signal<PlayedStep[]>([]);
-  readonly message = signal('Pick a scenario and a saga, then press START.');
+  readonly message = signal(IDLE_MESSAGE);
   readonly run = signal<RunUpdate | null>(null);
   readonly result = signal<RunView | null>(null);
   /** Faults active right now, by link. The world draws them (mud, fence, rain). */
@@ -58,6 +60,26 @@ export class SagaLab {
   readonly busy = computed(() => {
     const status = this.run()?.status;
     return status === 'QUEUED' || status === 'RUNNING';
+  });
+  /** The scenario and saga picked in the setup panel. */
+  readonly scenario = signal<Scenario>('PAYMENT_DECLINED');
+  readonly sagaType = signal<SagaType>('epic');
+  /** The saga type a run of the picked scenario uses: the picked variant, or the lesson's or tournament's own. */
+  readonly runType = computed<RunType>(() => {
+    const kind = scenarioKind(this.scenario());
+    return kind === 'doubles' ? this.sagaType() : kind;
+  });
+  /** Steps that arrived and wait for their beat. */
+  readonly queued = signal(0);
+  /** A run is going, or its steps are still being played. */
+  readonly playing = computed(() => this.busy() || this.queued() > 0);
+  /** Counts fresh starts (a new run, a new saga followed, a new pick); the map clears itself when it changes. */
+  readonly epoch = signal(0);
+  /** The step picked on the timeline; null follows the latest one. */
+  readonly focused = signal<string | null>(null);
+  readonly current = computed(() => {
+    const steps = this.played();
+    return steps.find((p) => p.step.stepId === this.focused()) ?? steps.at(-1) ?? null;
   });
 
   private readonly queue: SagaStep[] = [];
@@ -101,18 +123,25 @@ export class SagaLab {
     this.boardTimer = undefined;
   }
 
-  async start(scenario: Scenario, sagaType: RunType): Promise<void> {
+  /** Picks a scenario or a saga in the setup panel; the map and panels start over for it. Ignored while a run plays. */
+  select(scenario: Scenario, sagaType: SagaType = this.sagaType()): void {
+    if (this.playing()) return;
+    this.scenario.set(scenario);
+    this.sagaType.set(sagaType);
+    this.clear();
+    this.message.set(IDLE_MESSAGE);
+  }
+
+  /** Starts a lab run of the picked scenario and saga. */
+  async start(scenario: Scenario = this.scenario(), sagaType: RunType = this.runType()): Promise<void> {
     this.mode.set('live');
-    this.result.set(null);
-    this.gate.set(null);
-    this.board.set(null);
-    this.previousBoard.set(null);
-    this.boards.length = 0;
-    this.message.set(`Starting ${sagaType.toUpperCase()}: ${scenario.replaceAll('_', ' ').toLowerCase()}…`);
+    this.showing(scenario, sagaType);
+    this.clear();
+    this.message.set(`Starting a run: ${scenario.replaceAll('_', ' ').toLowerCase()}, ${sagaType}…`);
     try {
       await this.api.startRun(scenario, sagaType);
     } catch {
-      this.message.set('The lab does not answer. Is lab-service running on port 8107?');
+      this.message.set('lab-service does not answer, so live runs are off. Recorded runs still play.');
     }
   }
 
@@ -120,11 +149,10 @@ export class SagaLab {
   replay(recording: RunRecording): void {
     this.mode.set('replay');
     const saga = recording.run.bookingId;
+    this.showing(recording.run.scenario, recording.run.sagaType);
     this.run.set(null);
-    this.result.set(null);
-    this.board.set(null);
-    this.previousBoard.set(null);
-    this.boards.length = 0;
+    this.clear();
+    this.message.set('Playing a recorded run.');
     if (!saga) return;
     this.sagaTypes.set(saga, recording.run.sagaType);
     this.replayFaults = recording.run.faults ?? [];
@@ -151,6 +179,7 @@ export class SagaLab {
   beat(): void {
     this.applyFaultsBefore(this.queue[0]);
     const step = this.queue.shift();
+    this.queued.set(this.queue.length);
     if (!step) {
       this.showResultWhenDone();
       return;
@@ -203,7 +232,7 @@ export class SagaLab {
       });
       const now = this.gate()!;
       this.message.set(
-        `Rush hour! ${now.passed} groups got a court, ${now.taken} found theirs taken, ${now.turnedBack} were turned back at the gate.`,
+        `Rush hour: ${now.passed} groups got a court, ${now.taken} found theirs taken, ${now.turnedBack} were turned back by the rate limit.`,
       );
       this.gateListeners.forEach((listener) => listener(update));
     }
@@ -220,6 +249,7 @@ export class SagaLab {
     }
     if (event.type === 'run' && event.run) {
       this.run.set(event.run);
+      if (event.run.status === 'QUEUED' || event.run.status === 'RUNNING') this.showing(event.run.scenario, event.run.sagaType);
       // In a rush several sagas start at once; the run says which one it follows.
       const saga = event.run.bookingId;
       if (event.run.status === 'RUNNING' && saga && saga !== this.followed() && event.run.sagaType !== 'tournament') {
@@ -253,7 +283,10 @@ export class SagaLab {
     this.applyFaultsBefore(undefined);
     this.followed.set(sagaId);
     this.queue.length = 0;
+    this.queued.set(0);
     this.played.set([]);
+    this.focused.set(null);
+    this.epoch.update((n) => n + 1);
     // Steps of this saga that came before it was followed (a lesson's first steps arrive before its run).
     (this.unfollowed.get(sagaId) ?? []).forEach((s) => this.enqueue(s));
     this.unfollowed.delete(sagaId);
@@ -265,6 +298,27 @@ export class SagaLab {
     const at = Date.parse(step.occurredAt);
     const index = this.queue.findIndex((s) => Date.parse(s.occurredAt) > at);
     this.queue.splice(index < 0 ? this.queue.length : index, 0, step);
+    this.queued.set(this.queue.length);
+  }
+
+  /** Empties the map and the panels for the next run. */
+  private clear(): void {
+    this.result.set(null);
+    this.gate.set(null);
+    this.board.set(null);
+    this.previousBoard.set(null);
+    this.boards.length = 0;
+    this.played.set([]);
+    this.focused.set(null);
+    this.faults.set([]);
+    this.pendingResult = null;
+    this.epoch.update((n) => n + 1);
+  }
+
+  /** Shows the setup of a run that plays: its scenario and, for a doubles run, its saga. */
+  private showing(scenario: Scenario, sagaType: RunType): void {
+    this.scenario.set(scenario);
+    if (sagaType !== 'lesson' && sagaType !== 'tournament') this.sagaType.set(sagaType);
   }
 
   /** A recorded fault is shown while the replayed steps happened inside its window. */
@@ -288,16 +342,19 @@ export class SagaLab {
     } else {
       const ok = result.invariants.every((i) => i.holds);
       const outcome = result.sagaType === 'lesson' && result.outcome === 'FAILED' ? 'NO_LESSON' : (result.outcome ?? 'FAILED');
-      this.message.set(`${OUTCOME_MESSAGES[outcome]} ${ok ? 'Every invariant holds.' : 'An invariant is broken!'}`);
+      this.message.set(`${OUTCOME_MESSAGES[outcome]} ${ok ? 'Every invariant holds.' : 'An invariant is broken.'}`);
     }
   }
 }
 
+export const IDLE_MESSAGE =
+  'Pick a scenario and a saga, then run it live or watch a recording. Hover any component on the map to see what it does.';
+
 const OUTCOME_MESSAGES = {
-  CONFIRMED: 'Booked!',
-  FAILED: 'No booking.',
-  CANCELLED: 'Rained off.',
-  SETTLED: 'Lesson on! Coach and club are paid.',
+  CONFIRMED: 'Booked.',
+  FAILED: 'No booking, and nothing left behind.',
+  CANCELLED: 'Rained off and refunded.',
+  SETTLED: 'Lesson booked: coach and club are paid.',
   NO_LESSON: 'No lesson, and nothing to refund.',
   REFUNDED: 'Cancelled: everyone has their money back.',
   DRAWN: 'The draw is made.',
@@ -315,18 +372,18 @@ function chronological(steps: PlayedStep[]): PlayedStep[] {
   return sorted.map((p) => ({ ...p, sinceStartMillis: Date.parse(p.step.occurredAt) - first }));
 }
 
-function faultMessage(fault: FaultUpdate): string {
+export function faultMessage(fault: FaultUpdate): string {
   if (fault.kind === 'RAIN') {
-    return fault.active ? 'It starts to rain on the outdoor courts!' : 'The rain is over.';
+    return fault.active ? 'It starts to rain on the outdoor courts.' : 'The rain is over.';
   }
   if (fault.kind === 'UNREACHABLE') {
     return fault.active
-      ? `The bank cannot reach the coach (${fault.link}) for a while. Payouts to them wait.`
-      : 'The bank reaches the coach again.';
+      ? `The bank cannot reach coach ${playerName(fault.link)} for a while: their payout waits and is retried.`
+      : `The bank reaches coach ${playerName(fault.link)} again.`;
   }
-  const road = fault.link === 'orchestrator-to-payment' ? 'the road from the umpire to the bank' : fault.link;
-  if (!fault.active) return `The way is clear again on ${road}.`;
+  const link = fault.link === 'orchestrator-to-payment' ? 'the link from the orchestrator to payment-service' : fault.link;
+  if (!fault.active) return `Toxiproxy restores ${link}.`;
   return fault.kind === 'CUT'
-    ? `A fence blocks ${road} for ${fault.millis / 1000} s! The umpire keeps trying.`
-    : `Mud on ${road}: every trip takes ${fault.millis} ms longer each way.`;
+    ? `Toxiproxy cuts ${link} for ${fault.millis / 1000} s. Temporal keeps retrying.`
+    : `Toxiproxy adds ${fault.millis} ms each way on ${link}.`;
 }

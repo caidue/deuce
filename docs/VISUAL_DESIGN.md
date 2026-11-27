@@ -1,164 +1,133 @@
 # Deuce: Visual Design
 
-> The club is a small pixel town. Every backend component is a building or an object in that town, and every message is someone or something moving between them. Each picture maps to one real mechanism, so the scene is not just decoration.
+> The lab shows the real system as an isometric map: every component is a solid on the floor, every saga step a packet that travels between them. Each picture maps to one real mechanism. Decided in [ADR 0026](adr/0026-isometric-system-map.md), which replaced the pixel-art club town.
 
 ---
 
 ## 1. Principles
 
-1. **Honest:** every animation comes from a real event (saga step, Kafka record, REST call, Redis key, trace span). Nothing is scripted.
-2. **One picture per concept:** each technology has exactly one visual metaphor, used the same way everywhere.
-3. **Slow enough to follow:** real sagas finish in milliseconds, so the UI replays them with **time dilation**. The real duration is always shown next to the animation.
-4. **Readable without the art:** colour is never the only carrier of meaning (icons and shapes too), and there is always a text log. Reduced-motion mode is supported.
-5. **Original art:** inspired by 8-bit handhelds (Game Boy Color era). No sprites, characters, fonts or UI copied from existing games.
+1. **Honest:** every animation comes from a real event: a saga step a service reported, a fault the lab injected, an answer of the gateway, a change of a tournament's board. Nothing is scripted.
+2. **One picture per concept:** a REST call, a Kafka event, a compensation and a refusal each have one colour and one shape, used the same way everywhere.
+3. **Slow enough to follow:** real sagas finish in milliseconds, so the UI plays one step per 1.1 s beat. The real time since the first step is always shown next to it.
+4. **Clear what to do:** the page reads as three numbered steps (scenario, saga, run). Everything clickable looks pressable; information does not.
+5. **Readable without colour:** icons and words carry the meaning too (✓, ✕, ↺, ◆), every step is also text, and reduced motion is respected.
 
 ---
 
-## 2. Screen layout (desktop, 16:9)
+## 2. Look
 
-```
-┌──────────────────────────────────────────────────────────────────────────────┐
-│ DEUCE   [LIVE ● | REPLAY]   Scenario: Doubles split payment ▾   ▶ ❚❚ ⏩ ×200 │  top bar
-├───────────────────────────────────────────────────┬──────────────────────────┤
-│                                                   │  SAGA CUBE               │
-│                                                   │  [3D pixel cube] + 3     │
-│              CLUB WORLD (Phaser canvas)           │  toggles: SYNC/ASYNC,    │
-│              320×180 base, scaled ×3–×4           │  ATOMIC/EVENTUAL,        │
-│                                                   │  ORCH/CHOREO             │
-│                                                   ├──────────────────────────┤
-│                                                   │  SAGA STEPS (followed    │
-│                                                   │  saga): ✓ hold court     │
-│                                                   │  ✓ quota  ✗ pay P3       │
-│                                                   │  ↺ refund P1, P2 …       │
-├───────────────────────────────────────────────────┼──────────────────────────┤
-│ ▼ TEXT BOX: "PAYMENT declined for P3!             │  STATS: latency bars,    │
-│   REFEREE sends UNDO to BANK…"   (typewriter)     │  inconsistency window,   │
-│                                                   │  orphaned holds, msgs    │
-├───────────────────────────────────────────────────┴──────────────────────────┤
-│ FAULTS: [PSP decline ▢] [PSP slow ▢] [Kill orchestrator] [Mud on road ▢] …   │  lab controls
-└──────────────────────────────────────────────────────────────────────────────┘
-```
+| Element | Choice |
+|---|---|
+| Ground | Warm paper `#f1ece3`, panels `#fdfbf7`, faint isometric grid on the map |
+| Lines | Ink `#201e1b` outlines, 1.5–1.8 px, round joins |
+| Solids | Pastel faces lit from the left: top light, left face mid, right face dark |
+| Type | System sans for text, system mono for technical labels and numbers; small uppercase mono "eyebrows" for section labels |
+| Buttons | Ink border, hard 2 px shadow, lift on hover, sink when pressed; primary in court green |
+| Switches | Segmented controls; the selected half is white with an ink border |
+| Information | Chips and tags without shadow; numbers in mono |
 
-Secondary screens (Angular routes):
-- **Compare:** one stat card per saga variant, showing the book's qualitative rating next to the measured values.
-- **Trace:** a pixel-style sequence diagram of one saga (services are swimlanes), synchronized with the world view.
-- **Kafka post office:** a close-up of topics, partitions, offsets and consumer lag.
+Message colours (`styles.css`, `data-tone`):
 
----
-
-## 3. World map: what each part of the town means
-
-| System part | In the world | Behaviour |
+| Kind | Colour | Shape |
 |---|---|---|
-| `gateway` | **Club gate** with a gatekeeper | Players queue at the gate. With rate limiting active, some get turned back (red "!" bubble) |
-| `booking-service` | **Clubhouse** (reception desk) | Saga entry point. Players walk in, get a ticket |
-| `player-service` | **Locker room / member registry** | Quota checks appear as a stamp |
-| `payment-service` | **Bank** | Coins fly in (charge) and out (refund). Simulated failures show as a "CLOSED" sign or a slow cashier |
-| `saga-orchestrator` (Temporal) | **Umpire chair** with an umpire sprite | Orchestrated sagas: the umpire whistles and sends runners. Choreographed sagas: the chair is empty and buildings talk to each other directly |
-| `notification-service` | **Pigeon loft** | Pigeons fly off to players |
-| `weather-service` | **Weather station** (windsock, vane) | Rain overlay over the whole map, outdoor courts get puddles |
-| Kafka | **Post office** with one pigeonhole per topic (partitions = slots) | Letters pile up per consumer = **consumer lag**. The mail carrier delivers from the pigeonholes to the buildings |
-| Outbox + Debezium | **Outgoing-mail tray** at each building + the **mail carrier** (Debezium) | A service only drops a letter into its own tray (same DB transaction). The carrier picks it up and brings it to the post office |
-| Postgres (one DB per service) | **Filing cabinet** inside each building | Flashes on write. Cabinets are never shared between buildings (database per service is visible on screen) |
-| Redis | **Scoreboard** next to the courts | Shows holds with countdown timers (TTL). A hold expiring = the entry blinks and disappears. Redis restart = the board goes blank |
-| Courts | 4 outdoor courts (clay / hard), 2 indoor courts in a hall | Free (empty), held (players waiting, timer on scoreboard), booked (players playing, ball moving), cancelled (net drops) |
-| Network faults (Toxiproxy) | **Mud** on a path (latency), **fence** across a path (partition) | Runners slow down or bounce back |
-| Crashed service | Building dark, smoke, "ZZZ" | Messages to it pile up at the door |
-
-### Messengers: how communication looks
-| Mechanism | Sprite | Meaning |
-|---|---|---|
-| **Sync REST call** | Blue-shirt **runner** walks directly from caller to callee and back | The caller shows a "…" bubble and **waits** (blocking is visible) |
-| **Async Kafka message** | Yellow **envelope** goes to the outbox tray → mail carrier → post office → consumer | The sender keeps working (no "…" bubble) |
-| **Orchestrator command** | Runner leaves from the **umpire chair** | Central control is visible |
-| **Compensation** | Same messenger in **purple/magenta** with an "UNDO" arrow icon | Always paired with the step it undoes |
-| **Failure** | Red **"✗"** burst at the target building | Plus a text-box line |
-| **Duplicate message** | Two identical envelopes; the second one bounces off the building | Shows the idempotent consumer at work |
+| REST call | blue | packet on the floor; a hollow packet brings the answer back when the caller waits |
+| Kafka event | amber | packet up a pipe, along the Kafka shelf, down a pipe; fills one record of the log |
+| Compensation | violet | packet and record; ↺ in badges and the timeline |
+| Refused | red | ✕ badge, red ring, red state |
+| Done | green | ✓ badge, green state |
+| Pivot | ink | ◆ in the timeline |
 
 ---
 
-## 4. Time and density
-
-- **Follow mode** (default for demos): one saga is followed in slow motion with **time dilation** (e.g. ×200, adjustable). The text box narrates each step, and the real time (`12 ms`) is shown next to the dilated animation.
-- **Traffic mode** (under load): individual sagas can't be shown. Paths become **particle streams** (density = throughput, colour = success/compensation share), lag shows as letter piles, and the scoreboard fills up. Click any particle to switch into Follow mode for that saga.
-- **Replay:** recorded runs (JSON) play back through the same pipeline: play, pause, step forward, step back, speed.
-
----
-
-## 5. Panels
-
-**Saga cube**
-- A pixel-art isometric cube. Its axes are communication, consistency and coordination, and each corner is labelled with the saga name.
-- Clicking a corner, or flipping one of the 3 toggles, selects the variant.
-- Corners that are anti-patterns (Horror Story) get a small skull icon.
-
-**Saga steps**
-- An RPG-style menu list: `▶ HOLD COURT ✓`, `▶ CHECK QUOTA ✓`, `▶ CHARGE P3 ✗`, `↺ REFUND P1`.
-- Each row shows the service icon, channel (REST/Kafka/Temporal) and duration.
-
-**Stats**
-- Metrics as **HP-style bars**: latency p95, inconsistency window, messages per saga, compensations.
-- Red counters for invariant violations: orphaned holds, double charges, missed refunds. These should stay at 0 for every variant except the ones that are meant to break.
-
-**Compare screen: stat cards**
-- One card per saga variant.
-- **Book rating** (coupling, complexity, responsiveness/availability, scalability, from the book's tables) next to **measured** values.
-- A small "★ fits when…" note per card.
-
-**Text box**
-- Classic RPG dialog box at the bottom, typewriter text, "▼" to advance in step mode. It is also the accessible log (full history scrollable).
-
----
-
-## 6. Art direction
-
-- **Base resolution:** 320×180 (16:9, a widescreen reading of the handheld format), integer scaling ×3/×4, `image-rendering: pixelated`, no sub-pixel movement.
-- **Tiles:** 16×16. Sprites: 16×16 (characters), 32×32 (buildings at minimum; buildings are composed from tiles).
-- **Palette:** 4 colours per sprite (including transparent), one global palette of 24–32 colours in `frontend/src/theme/palette.ts`, shared by the Phaser scenes and the CSS variables.
-- **Semantic colours:**
-
-| Token | Use | Day palette |
-|---|---|---|
-| `ink` | Outlines, text | `#1b1b2f` |
-| `paper` | UI boxes | `#f4ecd6` |
-| `grass` / `grass-dark` | Ground | `#8fd16a` / `#4f9a3f` |
-| `clay` / `hard` | Courts | `#d9733f` / `#3f7fbf` |
-| `sync` | REST runners | `#3d8bd8` |
-| `async` | Kafka envelopes | `#f2c94c` |
-| `ok` | Success | `#3fae5a` |
-| `fail` | Failure | `#d64545` |
-| `undo` | Compensation | `#b24fc6` |
-
-- **UI chrome (Angular):** "menu boxes" with a 2px ink border and 1px inner highlight, no rounded corners, pixel font at 8px base scaled ×2. Buttons look like menu entries with a `▶` cursor. Keyboard navigation works like an RPG menu (arrows + Enter).
-- **Fonts:** CC0 pixel font (Kenney) or Press Start 2P (SIL OFL), listed in `assets/CREDITS.md`.
-- **Night theme (later):** a darksynth palette swap (deep purple sky, neon pink/cyan court lines, synthwave sun over the club). It needs no extra art, only a second palette and a few light sprites.
-- **Sound (optional, later):** chiptune blips for message sent, success and failure, plus a short loop. Off by default. A good place to bring in your own music production.
-
----
-
-## 7. Technical architecture of the UI
+## 3. Layout (desktop)
 
 ```
-services ──► Kafka (domain topics + lab.saga-steps) ──► lab-service ──SSE──► Angular
-                                                         │                     │
-                                                    run recorder        LabEventStore (signals)
-                                                    (JSON replays)       ├─► Phaser WorldScene (director + animation queue)
-                                                                         ├─► Panels (cube, steps, stats, text box)
-                                                                         └─► Trace screen
+┌─ Deuce  SAGA LAB  Eight saga patterns, live on ten microservices ── Lab · Compare · Architecture ── ● Live ┐
+├───────────────┬───────────────────────────────────────────────────────────┬────────────────────────────┤
+│ ① Choose a    │ DOUBLES BOOKING · SCENARIO 2 OF 8                ③ [Watch │ [This step | The saga]      │
+│   scenario    │ Payment declined  COMPENSATION          recording] [Run live]│ STEP 5 OF 9   REJECTED     │
+│ ○ Everyone    │ What the scenario does, in one or two lines               │ Charge Carla               │
+│ ● Payment     │ ② Communication [Sync|Async]  Consistency [Atomic|Eventual] │ payment-service   +79 ms  │
+│   declined    │    Coordination [Orchestrated|Choreographed]   SAGA: Epic  │ what happened              │
+│ ○ …           │ ┌ legend ─────────────────────────── slow motion · LIVE ┐ │ ┌ KEY IDEA ─────────────┐  │
+│               │ │  KAFKA ▢▢▢▢▢▢▢▢▢▢▢▢▢▢▢▢▢▢▢▢▢ (records)                  │ │ └───────────────────────┘  │
+│ Recorded runs │ │      ┊        ┊        ┊        ┊                      │ │ WHAT CHANGED               │
+│ ↻ Payment     │ │  [booking] [player] [payment] [notification]          │ │ [← Back]        [Next →]   │
+│   declined ·  │ │ [players]→[gateway]   ⬡ orchestrator  ◯ temporal       │ ├────────────────────────────┤
+│   Epic        │ └───────────────────────────────────────────────────────┘ │ RESULT        NOT BOOKED   │
+│ ↻ …           │ ⓘ caption: faults, the rush, the outcome                  │ latency · window · steps   │
+│               │ SAGA STEPS ①─②─③─④─✕─↺─↺─↺─↺  (click one to read it)     │ ☑ invariants               │
+├───────────────┴───────────────────────────────────────────────────────────┴────────────────────────────┤
+│ Compare the eight sagas: per scenario, median latency and inconsistency window as bars, outcomes, runs │
+│ The system behind the map: the ten services, the infrastructure, the rules the code follows            │
+└────────────────────────────────────────────────────────────────────────────────────────────────────────┘
 ```
 
-- **One event model:** `VisualEvent { runId, sagaId, sagaType, ts, kind, from, to, channel, topic?, step?, durationMs?, summary }`. `kind` is one of: `STEP_STARTED`, `MESSAGE_SENT`, `MESSAGE_RECEIVED`, `STEP_COMPLETED`, `STEP_FAILED`, `COMPENSATION_STARTED`, `COMPENSATION_COMPLETED`, `HOLD_CREATED`, `HOLD_EXPIRED`, `FAULT_CHANGED`, `METRIC_SNAPSHOT`.
-- **Director:** a Phaser-side queue that converts timestamps into animation time (dilation factor), so live and replay modes behave the same.
-- **Angular only renders panels; Phaser only renders the world.** They communicate through `LabEventStore` (signals), never directly.
-- **Asset pipeline:** Aseprite → PNG sprite sheets + JSON. Tiled → JSON maps. Placeholder assets from CC0 packs go into `frontend/src/assets/pixel/placeholder/`, so it's clear what still needs replacing.
+Under 1360 px the right column moves below the map; under 900 px everything stacks.
 
 ---
 
-## 8. Build order for the visuals
+## 4. The map
 
-1. **Phase 0:** static club map from placeholder tiles, one walking sprite, the menu-box CSS, the text box.
-2. **Phase 1:** clubhouse, scoreboard (Redis holds with countdown) and the outbox → mail carrier → post office path for a single booking.
-3. **Phase 2:** bank, locker room, umpire chair; runners vs envelopes; compensation in purple.
-4. **Phase 3:** lab controls, Follow mode with dilation, stats bars, replay.
-5. **Phase 4:** saga cube, compare screen, trace screen.
-6. **Later:** traffic mode, rain, night theme, sound.
+| Component | Shape | Place | Shown when |
+|---|---|---|---|
+| players | white platform | front left | always (the lab plays the client) |
+| gateway | stone box | front left | always; in a rush every answer pulses it (✓ in, taken, 429) and its label counts them |
+| booking-service | green box, court on top | back row | doubles and lessons |
+| player-service | blue box | back row | doubles |
+| payment-service | gold box | back row | doubles and lessons; lesson payees (club, coach) sit in front of it |
+| notification-service | peach box | back row, right | always; outcome events reach it through Kafka |
+| saga-orchestrator | lavender hexagon | front centre | orchestrated sagas |
+| coaching-service | teal hexagon | same place | lessons |
+| tournament-service | pink hexagon | same place | the cup |
+| Temporal | lavender cylinder | beside the hexagon | orchestrated sagas and lessons; "retrying" while a link is cut |
+| Postgres | blue cylinder | same place | the cup (one row lock per tournament) |
+| Redis | coral cylinder | front | rush hour (rate-limit buckets) and the cup (the board) |
+| weather-service | sky box | front right | rain; rain falls on booking-service's courts |
+| Kafka | floating shelf with 21 record cubes | above everything | always; pipes down to the services that send or read events |
+| Toxiproxy | a chip on the orchestrator-to-payment link | on the link | the two network scenarios with an orchestrated saga |
+
+How a step travels:
+
+| Saga | Step |
+|---|---|
+| Orchestrated, sync (Epic, Fairy Tale) | REST call from the orchestrator, the answer back (red when refused) |
+| Orchestrated, async (Fantasy Fiction, Parallel) | command from the orchestrator through Kafka |
+| Choreographed, sync (Phone Tag, Time Travel) | REST call from the service that acted last (the call chain) |
+| Choreographed, async (Horror Story, Anthology) | event from the service that acted last through Kafka |
+| Epic's first step | the players' request through the gateway to booking-service, handed to the orchestrator, which holds the court |
+| After the rain | booking-service acts by itself; refunds follow its events, whatever saga made the booking |
+| Lessons | coaching-service calls booking-service and payment-service; payouts are coins to the club and the coach |
+
+On arrival a component lifts, a ring pulses in the step's colour, and a badge with the step's name rises above it. The step shown in the side panel keeps a dashed ring on its component. Outcome events (booked, failed, rained off, lesson booked or cancelled) go from their service through Kafka to notification-service.
+
+Under every component its state, derived from the steps played so far (`stage-state.ts`): court held / booked / released, quota reserved / released, charged / refunded, workflow running / compensating / completed, the payees' money, the rush's tally, the cup's draw and waitlist.
+
+---
+
+## 5. Explaining a step
+
+The side panel shows the current step (the latest, or the one clicked on the timeline):
+
+- a tag for what it does to the saga: forward, rejected, compensation, pivot;
+- the step, the service that did the work, the real time since the first step;
+- one sentence in plain words (`narration.ts`);
+- a **key idea**: the saga variant at the first step, then what the moment teaches (a rejection is a business answer, compensation is not rollback, the pivot, retriable steps, choreography, eventual consistency);
+- **what changed** in the club's data.
+
+The other tab shows the picked saga: what it does, its trade-off, and the saga cube with all eight corners to click.
+
+---
+
+## 6. Implementation
+
+| Path | Role |
+|---|---|
+| `src/app/stage/iso.ts` | Projection, prisms over a plan outline (boxes, hexagons, cylinders) with per-face shading, routes along the two axes with rounded bends |
+| `src/app/stage/topology.ts` | Places, names and colours of the components; which take part per scenario and saga; links and Kafka routes |
+| `src/app/stage/stage-state.ts` | The state under each component, from the played steps |
+| `src/app/stage/system-stage.ts` | The SVG map, the HTML labels over it, the packets (requestAnimationFrame) and the effects |
+| `src/app/lab/*` | Store (`saga-lab.ts`), texts, scenario list, header and switches, timeline, step panel, result, comparison, entry board |
+| `src/styles.css` | Tokens (colours, type, tones) and shared parts (panel, button, segmented control, tag) |
+
+No game engine and no icon library: the icons are drawn on a 24 × 24 grid in `src/app/ui/icons.ts`.

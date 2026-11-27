@@ -1,6 +1,6 @@
 # Deuce: Project Plan
 
-> **Deuce** — distributed sagas on a pixel-art tennis court.
+> **Deuce** — distributed sagas, played step by step on an isometric map of the real system.
 > A learning and showcase project: a tennis/padel club booking platform built from Java microservices on Kafka, Redis and Postgres. All 8 saga patterns from *Software Architecture: The Hard Parts* run on real infrastructure, and a Game Boy Color–style Angular UI shows what actually happens.
 
 ---
@@ -73,9 +73,9 @@ io.github.caidue.deuce.<service>
 | Concern | Choice |
 |---|---|
 | Framework | **Angular** (current version), standalone components, signals, zoneless |
-| Pixel world | **Phaser** inside an Angular component, maps built in **Tiled** |
-| UI panels | Custom CSS in a GBC style (bordered "menu boxes", pixel font, limited palette) |
-| Charts | ECharts (`ngx-echarts`) themed with the pixel palette |
+| System map | Isometric **SVG** from a small geometry module of our own, labels as HTML on top (ADR 0026; the Phaser pixel world before it) |
+| UI panels | Custom CSS: warm paper, ink outlines, pastel solids, one colour per kind of message |
+| Charts | Plain HTML and CSS bars (no chart library) |
 | Live data | **Server-Sent Events** from `lab-service` (one-way stream, simpler than WebSockets) |
 | Replay mode | Recorded runs as static JSON, so the public demo needs no backend |
 
@@ -159,37 +159,27 @@ ADR-0002 explains these boundaries using the book's **granularity disintegrators
 
 ---
 
-## 6. Visualization (Game Boy Color style)
+## 6. Visualization (isometric system map, ADR 0026)
 
 **Views**
-1. **Club view (Phaser):** a tile-map club with courts. Player sprites walk to a court when it is held, the court tile changes colour when the booking is confirmed, and players walk back away from the court on compensation. Rain shows as an overlay.
-2. **Saga view:** the active saga as a pixel "route map". Each service is a building, and messages are envelopes carried along the paths: Kafka is a mail carrier, REST is a direct runner. Compensation steps are shown in red.
-3. **Saga cube:** a clickable 2×2×2 cube for choosing the saga type; the current corner is highlighted.
-4. **Stats panel:** GBC-style menu boxes with the metrics from §5, plus a comparison of the last runs per saga type.
-5. **Lab controls:** a scenario picker, fault toggles and a load slider (needs the admin token; hidden in replay mode).
+1. **System map:** the services, Kafka, Temporal, Postgres and Redis as isometric solids. The scenario and the saga switches decide which take part; each played step travels as a packet: REST calls on the floor, events up into the Kafka log and down to their consumer, compensations in violet, refusals in red. Under each component its state (court held, charged, compensating).
+2. **Step panel:** the current step explained (what happened, the service, the idea behind it, what changed) and a clickable timeline of all steps.
+3. **Saga switches and cube:** three segmented switches (communication, consistency, coordination) and the 2×2×2 cube with a corner per saga.
+4. **Result and comparison:** the run's metrics from §5 and its invariants; the comparison of all eight sagas from every finished run.
+5. **Lab controls:** a scenario list, *Run live*, and recorded runs that play without a backend.
 
-**Style rules**
-- Base resolution 160×144 (or 320×288), scaled with nearest-neighbour, `image-rendering: pixelated`
-- Limited palette, 4 colours per sprite, pixel font
-- **Original art in this style only.** No sprites, characters, fonts or UI copied from Nintendo games.
+**Style rules** (docs/VISUAL_DESIGN.md)
+- Clean and technical: system fonts, ink outlines, pastel solids lit from the left
+- One colour and shape per kind of message, used everywhere
+- Everything clickable looks pressable; information does not
 
 **Data path:** services → `lab.saga-steps` topic (via the small `libs/saga-telemetry` library) and domain topics → `lab-service` → SSE → Angular. Grafana/Tempo is the deep-dive view next to it.
 
 ---
 
-## 7. Pixel art assets (placeholders)
+## 7. Assets
 
-Only **CC0** (public domain) assets at first, so no attribution or share-alike obligations. Each asset is recorded in `frontend/public/assets/pixel/CREDITS.md` (source URL, author, licence, download date).
-
-| Source | What to look for | Licence |
-|---|---|---|
-| **Kenney.nl** | Tiny Town (club buildings, ground tiles), Tiny Dungeon (characters), 1-Bit Pack, UI Pack Pixel Adventure, Kenney Fonts | CC0 |
-| **OpenGameArt.org** | Filter by CC0: tennis/sports sprites, top-down characters, weather effects | Check each item |
-| **itch.io** | Tag "cc0" + "pixel-art" + "top-down" / "sports" | Check each item |
-| Pixel fonts | Kenney fonts (CC0), or "Press Start 2P" (SIL OFL, allowed with attribution) | |
-
-Avoid at first: LPC (Liberated Pixel Cup; CC-BY-SA/GPL, share-alike) and anything without a clear licence.
-A tennis court and ball you will probably have to draw yourself in Aseprite. That's a good small art task and makes the project more original.
+None: the map, the icons and the logo are drawn in code (SVG). The CC0 pixel placeholders (Kenney) of phases 0–5 were removed with ADR 0026. An asset added later must be original or CC0.
 
 ---
 
@@ -219,8 +209,7 @@ deuce/
 │   ├── notification-service/
 │   ├── weather-service/
 │   └── lab-service/
-├── frontend/                 # Angular + Phaser
-│   └── src/assets/pixel/
+├── frontend/                 # Angular lab UI with the isometric system map
 ├── load/                     # Gatling simulations
 ├── infra/
 │   ├── compose/              # docker-compose.yml, debezium connector JSON, toxiproxy.json
@@ -245,8 +234,8 @@ Each phase ends with something working, an updated README and at least one ADR.
 - Service boundary enforcement (ADR-0008): libs group and allowlist, ArchUnit service and library rules, one Postgres login per service
 - `infra/compose`: Kafka (KRaft), Kafka UI, Postgres, Redis, Kafka Connect + Debezium, Temporal + Temporal UI, otel-lgtm, Toxiproxy
 - GitHub Actions: build, test, ArchUnit, frontend lint/build
-- Angular skeleton with a Phaser scene that renders a placeholder court
-- Download placeholder assets and fill in `frontend/public/assets/pixel/CREDITS.md`
+- Angular skeleton with a Phaser scene that renders a placeholder court (replaced by the isometric map, ADR 0026)
+- Download placeholder assets and fill in `frontend/public/assets/pixel/CREDITS.md` (removed with ADR 0026)
 - **Done when:** `docker compose up` starts everything, and CI is green.
 
 ### Phase 1: Core domain, no saga yet

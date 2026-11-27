@@ -2,6 +2,8 @@
 
 ## 2026-11-27
 
+**Redesigned** the UI: an isometric map of the real system replaces the pixel-art club, with a numbered lab layout (ADR 0026).
+
 **Started** phase 6: container images (ADR 0023), a local Kubernetes cluster with two Helm charts (ADR 0024), the UI in it (ADR 0025).
 
 ## 2026-11-26

@@ -7,7 +7,7 @@ status: stable
 resource: http://localhost:8233
 generated:
   by: claude-code/claude-opus-5-5
-  at: "2026-11-26T19:30:00Z"
+  at: "2026-11-27T19:30:00Z"
 ---
 
 # Setup
@@ -18,7 +18,7 @@ Temporal CLI dev server (`temporal server start-dev`), in-memory, namespace `deu
 
 Orchestrated saga variants (Epic, Fairy Tale, Fantasy Fiction, Parallel) are Temporal workflows. Activities call services via REST (sync) or via Kafka (async). Compensations are explicit workflow steps written by hand.
 
-In the UI, the orchestrator is the umpire on the chair.
+In the UI, the orchestrator is the lavender hexagon on the system map, with Temporal beside it; Temporal shows "retrying" while a network fault holds an activity up.
 
 # Implementation
 

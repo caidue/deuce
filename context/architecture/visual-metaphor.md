@@ -1,43 +1,44 @@
 ---
 type: Design Concept
-title: Visual metaphor
-description: How the pixel-art club town in the UI maps to services, infrastructure and messages.
+title: System map
+description: How the lab UI's isometric map shows services, infrastructure and every saga step.
 tags: [architecture, frontend, visualization]
 status: stable
 generated:
   by: claude-code/claude-opus-5-5
-  at: "2026-11-26T21:00:00Z"
+  at: "2026-11-27T19:30:00Z"
 ---
 
 # Mapping
 
-| System part | In the world |
+The UI draws the real system, not a metaphor (ADR 0026; before it, a pixel-art club town).
+
+| System part | On the map |
 |---|---|
-| gateway | Club gate |
-| booking-service | Clubhouse |
-| player-service | Locker room |
-| payment-service | Bank |
-| saga-orchestrator (Temporal) | Umpire on the chair; empty chair in choreographed sagas |
-| notification-service | Pigeon loft |
-| weather-service | Weather station |
-| Kafka | Post office, one pigeonhole per topic; letter piles = consumer lag |
-| Outbox + Debezium | Outgoing-mail tray per building + mail carrier |
-| Postgres | Filing cabinet inside each building |
-| Redis | Scoreboard with hold countdowns |
-| REST call | Blue runner; caller shows a waiting bubble |
-| Kafka message | Yellow envelope |
-| Compensation | Purple "undo" messenger |
-| Network fault | Mud (latency) or fence (partition) on a path |
-| Gateway (ADR 0014) | The club gate with a gatekeeper on the path's left end; in a rush every answer pops up there: ✓ got a court, ✗ court taken, red ! turned back; a tally below |
-| Rain (ADR 0013) | Grey veil, falling drops and puddles on the courts; the players wait at the clubhouse, then go inside (indoor court) or home |
+| lab-service as the client | White platform "players" at the front left |
+| gateway | Stone box; in a rush it pulses with every answer and counts them: in, taken, 429 |
+| booking-service, player-service, payment-service, notification-service | Boxes in the back row (green, blue, gold, peach), icons on top |
+| saga-orchestrator, coaching-service, tournament-service | A hexagon at the front centre: whichever conducts the run |
+| Temporal, Postgres, Redis | Cylinders beside the conductor or the gateway |
+| weather-service | Sky box at the front right, only in the rain |
+| Kafka | A floating shelf with 21 records above the services; dotted pipes down to every service that sends or reads events |
+| Toxiproxy | A chip on the orchestrator-to-payment link: idle, "+400 ms each way", or "link cut" |
+| REST call | Blue packet on the floor; a hollow packet brings the answer back when the caller waits |
+| Kafka event or command | Amber packet up a pipe, a record filled in the log, down another pipe |
+| Compensation | Violet packet and record |
+| Refusal | Red answer, ✕ badge, red ring |
+| State | A tag under each component: court held, quota reserved, charged 18.00 €, compensating, retrying, draw 8/8 |
 
-Every animation must come from a real event. The full concept is in `docs/VISUAL_DESIGN.md`; the frontend implementation is described in [frontend](../technology/frontend.md).
+The scenario and the saga switches decide what is on the map: the orchestrator and Temporal only for orchestrated sagas, REST links for synchronous ones, pipes for asynchronous ones. Flipping a switch moves components in and out.
 
-# Current state
+Every animation must come from a real event. The full concept is in `docs/VISUAL_DESIGN.md`; the implementation is described in [frontend](../technology/frontend.md).
 
-The scene is driven by saga steps from lab-service (phase 3): Club (booking), Players (player-service), Kafka post office and Bank (payment) along one path, the Redis scoreboard and court 1 with the umpire (saga-orchestrator, dimmed for choreography). Epic steps are blue runners sent by the umpire; Anthology steps are yellow envelopes from the service that acted last via the post office; compensations are purple. Network faults on the road from the umpire to the bank show as mud (latency) or a fence (cut). The RAIN scenario draws rain over the club; after `RAIN_OUT` every step is drawn as choreography (envelopes), because the cancellation and its refunds follow booking-service's event whatever the saga type. Still placeholder art; crashed buildings and the cube are not there yet.
+# Steps
 
-# Lessons and the cup (ADR 0019)
-
-- A lesson: one player on court 1 and the coach beside it. The umpire stands for coaching-service's Temporal workflow and sends runners; CHARGE_LESSON flashes PIVOT at the bank; PAY_OUT sends a coin from the bank to the clubhouse (court fee) or to the coach. An unreachable coach is greyed out with a red "!" and "no signal".
-- A tournament: the entry board panel (draw and waitlist, + entered, ↑ moved up, ↓ pushed down), one change per 650 ms; the Redis board in the world shows `Cup <draw>+<waitlist>`.
+- Epic: the players' request reaches booking-service through the gateway, booking-service hands the booking to the orchestrator, and the orchestrator calls each service in turn.
+- Other orchestrated sagas: booking-service holds the court itself; then the orchestrator calls (sync) or sends commands through Kafka (async).
+- Choreography: the service that acted last calls the next one (Phone Tag, Time Travel) or publishes an event it reacts to (Horror Story, Anthology).
+- Rain: weather-service's event reaches booking-service through Kafka; from then on booking-service acts by itself and the rest follows its events.
+- Lessons: coaching-service calls booking-service and payment-service; the charge is the pivot (◆); payouts go as coins to the club and the coach; an unreachable coach is marked red.
+- The cup: each entry comes through the gateway, the row lock in Postgres decides, Redis gets the new board, and an event goes to Kafka. The entry board replaces the timeline.
+- Outcomes (booked, failed, rained off, lesson booked or cancelled) travel through Kafka to notification-service.

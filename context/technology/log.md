@@ -2,6 +2,8 @@
 
 ## 2026-11-27
 
+**Updated** frontend: isometric SVG system map and the new lab layout; Phaser and the pixel assets removed (ADR 0026). Updated tech stack and Temporal.
+
 **Updated** frontend: image and serving in the cluster (ADR 0025).
 
 **Updated** tech stack: k3d, k3s and Helm for the local cluster (ADR 0024).
