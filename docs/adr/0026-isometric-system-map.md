@@ -1,6 +1,6 @@
 # 0026: An isometric system map instead of the pixel world
 
-- Status: accepted
+- Status: accepted (colours replaced by [0027](0027-light-and-dark-themes.md))
 - Date: 2026-11-27
 
 ## Context

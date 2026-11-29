@@ -115,11 +115,11 @@ import { SagaLab } from './saga-lab';
       cursor: pointer;
     }
     .scenarios button:hover {
-      border-color: var(--ink);
+      border-color: var(--edge);
     }
     .scenarios button[aria-checked='true'] {
       background: var(--ink);
-      border-color: var(--ink);
+      border-color: var(--edge);
       color: var(--surface);
     }
     .table {

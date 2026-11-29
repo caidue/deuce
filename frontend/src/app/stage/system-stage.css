@@ -26,14 +26,15 @@
 }
 
 .shelf-shadow {
-  fill: rgba(70, 50, 25, 0.13);
+  fill: var(--cast);
+  opacity: 0.75;
   animation: breathe 6s ease-in-out infinite;
   transform-box: fill-box;
   transform-origin: center;
 }
 
 .shadow {
-  fill: rgba(70, 50, 25, 0.2);
+  fill: var(--cast);
   opacity: 0;
   transition: opacity 0.5s;
 }
@@ -45,7 +46,7 @@
 
 .link {
   fill: none;
-  stroke: var(--ink);
+  stroke: var(--edge);
   stroke-width: 1.8;
   stroke-linecap: round;
   stroke-linejoin: round;
@@ -96,22 +97,33 @@
 .outline,
 .top-line {
   fill: none;
-  stroke: var(--ink);
+  stroke: var(--edge);
   stroke-width: 1.6;
   stroke-linejoin: round;
 }
 .edge {
-  stroke: var(--ink);
+  stroke: var(--edge);
   stroke-width: 1.2;
   opacity: 0.45;
 }
+.side {
+  stroke-width: 0.6;
+  transition: fill 0.3s;
+}
+.face-top {
+  fill: var(--top);
+  transition: fill 0.3s;
+}
+.sheen-stop {
+  stop-color: var(--sheen);
+}
 .sheen {
-  opacity: 0.6;
+  opacity: var(--sheen-opacity);
   pointer-events: none;
 }
 .glyph {
   fill: none;
-  stroke: var(--ink);
+  stroke: var(--edge);
   stroke-width: 1.5;
   stroke-linecap: round;
   stroke-linejoin: round;
@@ -140,13 +152,13 @@
   transform-origin: center;
 }
 .node.shown:hover .body {
-  filter: brightness(1.04) drop-shadow(0 4px 0 rgba(32, 30, 27, 0.12));
+  filter: brightness(1.04) drop-shadow(0 4px 0 var(--cast));
 }
 
 /* ---- Kafka ---- */
 
 .pipe {
-  stroke: var(--ink);
+  stroke: var(--edge);
   stroke-width: 1.5;
   stroke-dasharray: 3 4;
   opacity: 0.45;
@@ -154,34 +166,34 @@
 }
 .port {
   fill: var(--surface);
-  stroke: var(--ink);
+  stroke: var(--edge);
   stroke-width: 1.4;
 }
 .shelf {
   animation: float 6s ease-in-out infinite;
 }
 .shelf-top {
-  fill: #f8f4ec;
-  stroke: var(--ink);
+  fill: var(--shelf-top);
+  stroke: var(--edge);
   stroke-width: 1.6;
 }
 .shelf-front {
-  fill: #ddd3c3;
-  stroke: var(--ink);
+  fill: var(--shelf-front);
+  stroke: var(--edge);
   stroke-width: 1.6;
 }
 .r-top {
-  fill: #fdfbf6;
+  fill: var(--record-top);
 }
 .r-left {
-  fill: #ebe4d8;
+  fill: var(--record-left);
 }
 .r-right {
-  fill: #d8cebf;
+  fill: var(--record-right);
 }
 .r-outline {
   fill: none;
-  stroke: var(--ink);
+  stroke: var(--edge);
   stroke-width: 1.1;
   stroke-linejoin: round;
   opacity: 0.55;
@@ -189,32 +201,15 @@
 .record polygon {
   transition: fill 0.25s;
 }
-.record[data-tone='async'] .r-top {
-  fill: #fbe9b6;
+/* A filled record takes its message's colour: light top, full left face, deep right face. */
+.record:not([data-tone='empty']) .r-top {
+  fill: color-mix(in oklab, var(--c) 38%, var(--surface));
 }
-.record[data-tone='async'] .r-left {
-  fill: #f2d27d;
+.record:not([data-tone='empty']) .r-left {
+  fill: color-mix(in oklab, var(--c) 78%, var(--surface));
 }
-.record[data-tone='async'] .r-right {
-  fill: #d9b04e;
-}
-.record[data-tone='undo'] .r-top {
-  fill: #eee6fc;
-}
-.record[data-tone='undo'] .r-left {
-  fill: #d3c4f4;
-}
-.record[data-tone='undo'] .r-right {
-  fill: #ad97e2;
-}
-.record[data-tone='fail'] .r-top {
-  fill: #f9ddd7;
-}
-.record[data-tone='fail'] .r-left {
-  fill: #eeb3a8;
-}
-.record[data-tone='fail'] .r-right {
-  fill: #d78778;
+.record:not([data-tone='empty']) .r-right {
+  fill: color-mix(in oklab, var(--c) 82%, black);
 }
 .record:not([data-tone='empty']) .r-outline {
   opacity: 1;
@@ -230,7 +225,7 @@
   fill: var(--c);
 }
 .packets ::ng-deep .dot {
-  stroke: var(--ink);
+  stroke: var(--edge);
   stroke-width: 1.5;
 }
 .packets ::ng-deep .glow {
@@ -246,7 +241,7 @@
 }
 
 .rain line {
-  stroke: #5d9bd3;
+  stroke: var(--rain);
   stroke-width: 1.7;
   stroke-linecap: round;
   opacity: 0;
@@ -276,14 +271,14 @@
   font: 600 10.5px/1 var(--mono);
   padding: 4px 7px;
   background: var(--surface);
-  border: 1.25px solid var(--ink);
+  border: 1.25px solid var(--edge);
   border-radius: 7px;
-  box-shadow: 0 1.5px 0 var(--ink);
+  box-shadow: var(--lift-sm);
   white-space: nowrap;
   transition: background 0.3s;
 }
 .chip.lit .name {
-  background: #fff8d9;
+  background: var(--highlight);
 }
 .chip .state {
   font: 600 10px/1 var(--mono);
@@ -319,9 +314,9 @@
   font: 600 10.5px/1 var(--mono);
   padding: 5px 8px;
   border-radius: 999px;
-  border: 1.25px solid var(--ink);
+  border: 1.25px solid var(--edge);
   background: var(--surface);
-  box-shadow: 0 1.5px 0 var(--ink);
+  box-shadow: var(--lift-sm);
 }
 .fault[data-kind='cut'] {
   background: var(--fail-soft);
@@ -340,8 +335,8 @@
   padding: 3px 9px 3px 3px;
   border-radius: 999px;
   background: var(--surface);
-  border: 1.25px solid var(--ink);
-  box-shadow: 0 2px 0 var(--ink);
+  border: 1.25px solid var(--edge);
+  box-shadow: var(--lift);
   font: 600 11px/1 var(--mono);
   white-space: nowrap;
   animation: rise 1.7s ease forwards;
@@ -353,7 +348,7 @@
   display: grid;
   place-items: center;
   background: var(--c);
-  color: #fff;
+  color: var(--on-c);
   --icon-stroke: 2.6;
 }
 .tip {
@@ -365,8 +360,8 @@
   gap: 4px;
   padding: 10px 12px;
   border-radius: 10px;
-  background: var(--ink);
-  color: #f7f2ea;
+  background: var(--inverse);
+  color: var(--inverse-fg);
   font-size: 12px;
   line-height: 1.4;
   box-shadow: 0 12px 30px -12px rgba(0, 0, 0, 0.5);
@@ -378,7 +373,7 @@
 }
 .tip code {
   font-size: 11px;
-  color: #c9bfae;
+  color: var(--inverse-muted);
 }
 
 @keyframes rise-in {

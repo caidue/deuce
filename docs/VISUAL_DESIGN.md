@@ -1,6 +1,6 @@
 # Deuce: Visual Design
 
-> The lab shows the real system as an isometric map: every component is a solid on the floor, every saga step a packet that travels between them. Each picture maps to one real mechanism. Decided in [ADR 0026](adr/0026-isometric-system-map.md), which replaced the pixel-art club town.
+> The lab shows the real system as an isometric map: every component is a solid on the floor, every saga step a packet that travels between them. Each picture maps to one real mechanism. Decided in [ADR 0026](adr/0026-isometric-system-map.md), which replaced the pixel-art club town; light and dark themes in [ADR 0027](adr/0027-light-and-dark-themes.md).
 
 ---
 
@@ -16,15 +16,19 @@
 
 ## 2. Look
 
-| Element | Choice |
-|---|---|
-| Ground | Warm paper `#f1ece3`, panels `#fdfbf7`, faint isometric grid on the map |
-| Lines | Ink `#201e1b` outlines, 1.5–1.8 px, round joins |
-| Solids | Pastel faces lit from the left: top light, left face mid, right face dark |
-| Type | System sans for text, system mono for technical labels and numbers; small uppercase mono "eyebrows" for section labels |
-| Buttons | Ink border, hard 2 px shadow, lift on hover, sink when pressed; primary in court green |
-| Switches | Segmented controls; the selected half is white with an ink border |
-| Information | Chips and tags without shadow; numbers in mono |
+Two themes (ADR 0027). A switch in the top bar flips between them and remembers the choice; without a choice the page follows the system setting.
+
+| Element | Light | Dark (night session) |
+|---|---|---|
+| Ground | Cool court white `#eaefec`, white panels, faint isometric grid on the map | Deep slate `#0a1015`, panels `#121b23`, faint blue grid |
+| Lines | Ink `#14201a` outlines, 1.5–1.8 px, round joins | Light outlines like court lines, slightly transparent |
+| Solids | Clear mid tones lit from the left: top light, left face mid, right face dark | Deep tones, the same lighting |
+| Buttons | Ink border, hard 2 px shadow, lift on hover, sink when pressed; primary in optic yellow `#dcf23c` | Light border, soft shadow, a faint yellow glow on hover; primary in optic yellow |
+| Type | System sans for text, system mono for technical labels and numbers; small uppercase mono "eyebrows" for section labels | Same |
+| Switches | Segmented controls; the selected half is raised with a border | Same |
+| Information | Chips and tags without shadow; numbers in mono | Same |
+
+Every colour is a token in `styles.css`, defined for both themes. Components never use a colour of their own. The solids take theirs from `[data-solid]`.
 
 Message colours (`styles.css`, `data-tone`):
 
@@ -128,6 +132,7 @@ The other tab shows the picked saga: what it does, its trade-off, and the saga c
 | `src/app/stage/stage-state.ts` | The state under each component, from the played steps |
 | `src/app/stage/system-stage.ts` | The SVG map, the HTML labels over it, the packets (requestAnimationFrame) and the effects |
 | `src/app/lab/*` | Store (`saga-lab.ts`), texts, scenario list, header and switches, timeline, step panel, result, comparison, entry board |
-| `src/styles.css` | Tokens (colours, type, tones) and shared parts (panel, button, segmented control, tag) |
+| `src/styles.css` | Tokens for both themes (colours, type, tones, solids) and shared parts (panel, button, segmented control, tag) |
+| `src/app/ui/theme.ts`, `theme-toggle.ts` | The theme: the reader's choice or the system setting, and the switch in the top bar |
 
 No game engine and no icon library: the icons are drawn on a 24 × 24 grid in `src/app/ui/icons.ts`.

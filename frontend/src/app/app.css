@@ -39,9 +39,10 @@
   letter-spacing: 0.08em;
   padding: 5px 8px;
   border-radius: 7px;
-  border: 1.25px solid var(--ink);
+  border: 1.25px solid var(--edge);
   background: var(--brand);
-  box-shadow: 0 1.5px 0 var(--ink);
+  color: var(--on-brand);
+  box-shadow: var(--lift-sm);
 }
 .tagline {
   font-size: 13px;
@@ -68,7 +69,7 @@ nav a {
     color 0.15s;
 }
 nav a:hover {
-  background: rgba(32, 30, 27, 0.06);
+  background: var(--hover);
   color: var(--ink);
 }
 .status {
@@ -165,7 +166,7 @@ nav a:hover {
   height: 8px;
   border-radius: 50%;
   background: var(--c);
-  border: 1.25px solid var(--ink);
+  border: 1.25px solid var(--edge);
 }
 .legend i.dashed {
   border-top-style: dashed;

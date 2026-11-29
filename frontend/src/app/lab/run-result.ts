@@ -87,7 +87,7 @@ const OUTCOMES: Record<string, { text: string; tone: string }> = {
       width: 18px;
       height: 18px;
       border-radius: 5px;
-      border: 1.25px solid var(--ink);
+      border: 1.25px solid var(--edge);
       background: var(--c-soft);
       color: var(--c-ink);
       display: grid;

@@ -110,7 +110,8 @@ interface Row {
     }
     li.latest {
       background: var(--brand);
-      box-shadow: inset 0 0 0 1.25px var(--ink);
+      color: var(--on-brand);
+      box-shadow: inset 0 0 0 1.25px var(--edge);
     }
     li.none {
       display: block;

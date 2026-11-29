@@ -70,13 +70,13 @@ const poly = (...corners: [number, number, number][]) =>
       stroke: none;
     }
     .face.top {
-      fill: #f3f8ec;
+      fill: color-mix(in oklab, var(--brand) 14%, var(--surface));
     }
     .face.front {
-      fill: rgba(201, 232, 162, 0.22);
+      fill: color-mix(in srgb, var(--brand) 20%, transparent);
     }
     .face.right {
-      fill: rgba(150, 190, 110, 0.2);
+      fill: color-mix(in srgb, var(--brand) 34%, transparent);
     }
     line {
       stroke: var(--ink);

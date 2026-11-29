@@ -12,6 +12,7 @@ import {
 interface NodeView {
   id: NodeId;
   node: StageNode;
+  /** Side faces; each mixes the solid's side and dark colour by how far it turns from the light. */
   sides: { points: string; fill: string }[];
   top: string;
   outline: string;
@@ -76,8 +77,8 @@ export function nodeOf(step: SagaStep): NodeId {
             <path d="M0 0 L51.96 30 M51.96 0 L0 30" class="grid" />
           </pattern>
           <linearGradient id="sheen" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0" stop-color="#fff" stop-opacity=".75" />
-            <stop offset="1" stop-color="#fff" stop-opacity="0" />
+            <stop offset="0" class="sheen-stop" stop-opacity=".75" />
+            <stop offset="1" class="sheen-stop" stop-opacity="0" />
           </linearGradient>
           <radialGradient id="floor-fade" cx=".5" cy=".46" r=".64">
             <stop offset=".5" class="fade" stop-opacity="0" />
@@ -109,11 +110,11 @@ export function nodeOf(step: SagaStep): NodeId {
              (pointerenter)="hovered.set(n.id)" (pointerleave)="hovered.set(null)">
             <path class="ring" [attr.d]="n.ring" />
             <path class="pulse" [attr.data-pulse]="n.id" [attr.d]="n.ring" />
-            <g class="body" [attr.data-body]="n.id">
+            <g class="body" [attr.data-body]="n.id" [attr.data-solid]="n.node.theme">
               @for (f of n.sides; track $index) {
-                <polygon [attr.points]="f.points" [attr.fill]="f.fill" [attr.stroke]="f.fill" stroke-width=".6" />
+                <polygon class="side" [attr.points]="f.points" [style.fill]="f.fill" [style.stroke]="f.fill" />
               }
-              <polygon [attr.points]="n.top" [attr.fill]="n.node.theme.top" />
+              <polygon class="face-top" [attr.points]="n.top" />
               <polygon class="sheen" [attr.points]="n.top" fill="url(#sheen)" />
               @for (e of n.edges; track $index) {
                 <path class="edge" [attr.d]="e" />
@@ -607,7 +608,10 @@ function nodeView(node: StageNode): NodeView {
   return {
     id: node.id,
     node,
-    sides: solid.sides.map((f) => ({ points: f.points, fill: mix(node.theme.side, node.theme.dark, f.shade) })),
+    sides: solid.sides.map((f) => ({
+      points: f.points,
+      fill: `color-mix(in oklab, var(--side), var(--dark) ${Math.round(f.shade * 100)}%)`,
+    })),
     top: solid.top,
     outline: solid.outline,
     edges: solid.edges,
@@ -628,11 +632,3 @@ const RECORD_SHAPES = Array.from({ length: RECORDS }, (_, i) => {
   const shaded = solid.sides.find((f) => f.shade >= 0.5);
   return { top: solid.top, left: lit?.points ?? '', right: shaded?.points ?? '', outline: solid.outline };
 });
-
-function mix(a: string, b: string, t: number): string {
-  const pa = parseInt(a.slice(1), 16);
-  const pb = parseInt(b.slice(1), 16);
-  const channel = (shift: number) => Math.round(((pa >> shift) & 255) * (1 - t) + ((pb >> shift) & 255) * t);
-  return `#${((channel(16) << 16) | (channel(8) << 8) | channel(0)).toString(16).padStart(6, '0')}`;
-}
-

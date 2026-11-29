@@ -12,7 +12,9 @@ Deuce is a tennis and padel club booking platform, built to learn and show how d
 |---|---|
 | ![Epic run in the lab: Carla's card is declined](docs/screenshots/lab-epic-payment-declined.webp) | ![Anthology run in the lab: events through Kafka and the compensations](docs/screenshots/lab-anthology-payment-declined.webp) |
 
-Screenshots of live runs against the local cluster (`http://localhost:9080`).
+Screenshots of live runs against the local cluster (`http://localhost:9080`). The switch in the top bar flips to the dark theme (ADR 0027):
+
+![Rain after booking in the dark theme: weather-service's event puts the match on the indoor waitlist](docs/screenshots/lab-dark-mode.webp)
 
 ## The eight sagas, measured
 

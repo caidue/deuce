@@ -171,7 +171,7 @@ const TONE: Record<string, string> = { forward: 'ok', rejected: 'fail', compensa
       padding: 10px 12px;
       border-radius: 10px;
       background: var(--undo-soft);
-      border: 1px solid #d9cdf5;
+      border: 1px solid color-mix(in srgb, var(--undo) 28%, transparent);
     }
     .idea strong {
       display: block;
@@ -190,7 +190,7 @@ const TONE: Record<string, string> = { forward: 'ok', rejected: 'fail', compensa
       border-radius: 7px;
       display: grid;
       place-items: center;
-      border: 1.25px solid var(--ink);
+      border: 1.25px solid var(--edge);
       background: var(--surface);
     }
     .changes {
@@ -259,8 +259,9 @@ const TONE: Record<string, string> = { forward: 'ok', rejected: 'fail', compensa
       width: 20px;
       height: 20px;
       border-radius: 50%;
-      border: 1.25px solid var(--ink);
+      border: 1.25px solid var(--edge);
       background: var(--brand);
+      color: var(--on-brand);
       display: grid;
       place-items: center;
       font: 700 10.5px/1 var(--mono);

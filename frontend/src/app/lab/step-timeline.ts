@@ -121,7 +121,7 @@ const TONE: Record<string, string> = { forward: 'ok', rejected: 'fail', compensa
       border-radius: 50%;
       display: grid;
       place-items: center;
-      border: 1.5px solid var(--ink);
+      border: 1.5px solid var(--edge);
       background: var(--c-soft);
       color: var(--c-ink);
       font: 700 11px/1 var(--mono);
@@ -132,11 +132,11 @@ const TONE: Record<string, string> = { forward: 'ok', rejected: 'fail', compensa
     }
     button:hover .dot {
       transform: translateY(-2px);
-      box-shadow: 0 2px 0 var(--ink);
+      box-shadow: var(--lift);
     }
     li.current .dot {
       background: var(--c);
-      color: #fff;
+      color: var(--on-c);
       transform: scale(1.12);
       box-shadow: 0 0 0 4px color-mix(in srgb, var(--c) 22%, transparent);
     }

@@ -1,5 +1,9 @@
 # Directory Update Log
 
+## 2026-11-29
+
+**Updated** frontend: light and dark themes, a palette of its own (ADR 0027).
+
 ## 2026-11-27
 
 **Updated** frontend: isometric SVG system map and the new lab layout; Phaser and the pixel assets removed (ADR 0026). Updated tech stack and Temporal.

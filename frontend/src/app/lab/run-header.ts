@@ -116,12 +116,13 @@ type Switch = 'sync' | 'atomic' | 'orchestrated';
       width: 24px;
       height: 24px;
       border-radius: 50%;
-      border: 1.5px solid var(--ink);
+      border: 1.5px solid var(--edge);
       background: var(--brand);
+      color: var(--on-brand);
       display: grid;
       place-items: center;
       font: 700 12px/1 var(--mono);
-      box-shadow: 0 1.5px 0 var(--ink);
+      box-shadow: var(--lift-sm);
     }
     .btn.primary {
       min-width: 128px;
@@ -130,7 +131,7 @@ type Switch = 'sync' | 'atomic' | 'orchestrated';
       width: 13px;
       height: 13px;
       border-radius: 50%;
-      border: 2px solid var(--ink);
+      border: 2px solid var(--edge);
       border-right-color: transparent;
       animation: spin 0.8s linear infinite;
     }

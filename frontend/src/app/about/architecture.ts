@@ -17,7 +17,7 @@ import { Icon, IconName } from '../ui/icons';
       @for (s of services; track s.name) {
         <article>
           <div class="top">
-            <span class="ic" [style.background]="s.color"><deuce-icon [name]="s.icon" [size]="16" /></span>
+            <span class="ic" [attr.data-solid]="s.solid"><deuce-icon [name]="s.icon" [size]="16" /></span>
             <code>:{{ s.port }}</code>
           </div>
           <h3>{{ s.name }}</h3>
@@ -85,8 +85,8 @@ import { Icon, IconName } from '../ui/icons';
     }
     article:hover {
       transform: translateY(-2px);
-      border-color: var(--ink);
-      box-shadow: 0 3px 0 var(--ink);
+      border-color: var(--edge);
+      box-shadow: var(--lift-lg);
     }
     .top {
       display: flex;
@@ -97,7 +97,8 @@ import { Icon, IconName } from '../ui/icons';
       width: 30px;
       height: 30px;
       border-radius: 8px;
-      border: 1.25px solid var(--ink);
+      border: 1.25px solid var(--edge);
+      background: var(--top);
       display: grid;
       place-items: center;
     }
@@ -120,8 +121,8 @@ import { Icon, IconName } from '../ui/icons';
       gap: 8px 18px;
       padding: 14px 16px;
       border-radius: 12px;
-      background: var(--ink);
-      color: #f3eee6;
+      background: var(--inverse);
+      color: var(--inverse-fg);
     }
     .item {
       display: flex;
@@ -130,7 +131,7 @@ import { Icon, IconName } from '../ui/icons';
     }
     .item deuce-icon {
       margin-top: 2px;
-      color: var(--brand);
+      color: var(--inverse-accent);
     }
     .item strong {
       display: block;
@@ -138,7 +139,7 @@ import { Icon, IconName } from '../ui/icons';
     }
     .item span {
       font-size: 12px;
-      color: #c9bfae;
+      color: var(--inverse-muted);
     }
     .rules {
       display: grid;
@@ -174,17 +175,17 @@ import { Icon, IconName } from '../ui/icons';
   `,
 })
 export class Architecture {
-  protected readonly services: { name: string; port: number; role: string; icon: IconName; color: string }[] = [
-    { name: 'gateway', port: 8080, role: 'Routes every client request; rate-limits each player with a token bucket in Redis.', icon: 'shield', color: '#f1ece3' },
-    { name: 'booking-service', port: 8101, role: 'Courts: holds, confirms, releases; the indoor waitlist when it rains.', icon: 'court', color: '#e1f1cd' },
-    { name: 'player-service', port: 8102, role: 'Memberships, ratings and the weekly booking quota.', icon: 'user', color: '#dfe9f8' },
-    { name: 'payment-service', port: 8103, role: 'Charges, refunds and payouts against a payment provider.', icon: 'card', color: '#fbefc8' },
-    { name: 'saga-orchestrator', port: 8104, role: 'The orchestrated sagas, as Temporal workflows.', icon: 'flow', color: '#ebe5fa' },
-    { name: 'notification-service', port: 8105, role: 'Tells players what happened, from Kafka, through an inbox.', icon: 'bell', color: '#fbe7d9' },
-    { name: 'weather-service', port: 8106, role: 'Publishes rain on the outdoor courts as an event.', icon: 'cloud', color: '#e0f2fa' },
-    { name: 'lab-service', port: 8107, role: 'Runs scenarios, injects faults, checks invariants, streams steps.', icon: 'pulse', color: '#fadcd5' },
-    { name: 'tournament-service', port: 8108, role: 'Entry lists decided under a row lock, served from Redis.', icon: 'trophy', color: '#f9e1ea' },
-    { name: 'coaching-service', port: 8109, role: 'Coach lessons: a pivot saga on Temporal.', icon: 'cap', color: '#d8f1ea' },
+  protected readonly services: { name: string; port: number; role: string; icon: IconName; solid: string }[] = [
+    { name: 'gateway', port: 8080, role: 'Routes every client request; rate-limits each player with a token bucket in Redis.', icon: 'shield', solid: 'stone' },
+    { name: 'booking-service', port: 8101, role: 'Courts: holds, confirms, releases; the indoor waitlist when it rains.', icon: 'court', solid: 'green' },
+    { name: 'player-service', port: 8102, role: 'Memberships, ratings and the weekly booking quota.', icon: 'user', solid: 'blue' },
+    { name: 'payment-service', port: 8103, role: 'Charges, refunds and payouts against a payment provider.', icon: 'card', solid: 'gold' },
+    { name: 'saga-orchestrator', port: 8104, role: 'The orchestrated sagas, as Temporal workflows.', icon: 'flow', solid: 'lavender' },
+    { name: 'notification-service', port: 8105, role: 'Tells players what happened, from Kafka, through an inbox.', icon: 'bell', solid: 'peach' },
+    { name: 'weather-service', port: 8106, role: 'Publishes rain on the outdoor courts as an event.', icon: 'cloud', solid: 'sky' },
+    { name: 'lab-service', port: 8107, role: 'Runs scenarios, injects faults, checks invariants, streams steps.', icon: 'pulse', solid: 'coral' },
+    { name: 'tournament-service', port: 8108, role: 'Entry lists decided under a row lock, served from Redis.', icon: 'trophy', solid: 'pink' },
+    { name: 'coaching-service', port: 8109, role: 'Coach lessons: a pivot saga on Temporal.', icon: 'cap', solid: 'teal' },
   ];
 
   protected readonly infra: { name: string; role: string; icon: IconName }[] = [

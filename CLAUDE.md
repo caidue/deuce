@@ -33,7 +33,7 @@ cd frontend && npm run image                          # UI image deuce/frontend:
 - Every service has an `ArchitectureTest` with `@AnalyzeClasses(locations = ModuleClasses.class)`, `BoundaryRules.service("<package>")` and `DeuceArchitectureRules`. A new service copies it.
 - `pom.xml`: Quarkus BOM and all backend versions. `services/pom.xml`: common extensions, the service isolation rule and the image settings (Jib, base `eclipse-temurin:25-jre`, user 185, ADR 0023). Container image versions are pinned in `infra/compose/compose.yaml`; `infra/k8s/deuce-infra/values.yaml` uses the same ones (CI checks it).
 - `load`: Gatling simulation (one saga variant per run, end to end); not run by `verify`. `docs/sagas/`: one page per saga variant.
-- `frontend`: Angular 22, standalone components, signals, zoneless. The isometric system map is SVG from our own geometry module (`src/app/stage`: `iso.ts`, `topology.ts`, `system-stage.ts`), driven by the `SagaLab` store (`src/app/lab`); design tokens in `src/styles.css`. No game engine, no icon library (ADR 0026).
+- `frontend`: Angular 22, standalone components, signals, zoneless. The isometric system map is SVG from our own geometry module (`src/app/stage`: `iso.ts`, `topology.ts`, `system-stage.ts`), driven by the `SagaLab` store (`src/app/lab`); design tokens for the light and dark theme in `src/styles.css` (ADR 0027). No game engine, no icon library (ADR 0026).
 - `context/`: OKF v0.3 knowledge base. `docs/adr/`: architecture decisions.
 
 ## Rules
@@ -54,7 +54,7 @@ cd frontend && npm run image                          # UI image deuce/frontend:
 - Config: `%dev,prod` point at the compose stack with the service's own login; `%test` uses Dev Services (no URLs set).
 - Prefer established libraries for mechanisms (Debezium outbox + `debezium-quarkus-outbox`, Temporal, SmallRye Fault Tolerance, Quarkus Redis client). Saga steps, compensations and idempotency rules are written by hand on purpose.
 - New significant decision → new ADR from `docs/adr/0000-template.md`.
-- UI: map, icons and logo are drawn in code; an added asset must be original or CC0. One colour per kind of message (REST blue, Kafka amber, compensation violet, refused red); every animation comes from a reported step. A new component gets a fixed place in `topology.ts`.
+- UI: map, icons and logo are drawn in code; an added asset must be original or CC0. One colour per kind of message (REST blue, Kafka amber, compensation violet, refused red); colours only as tokens defined for both themes; every animation comes from a reported step. A new component gets a fixed place in `topology.ts`.
 
 ## Workflow
 

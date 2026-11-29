@@ -22,11 +22,9 @@ export type NodeId =
   | 'notification'
   | 'weather';
 
-export interface Theme {
-  top: string;
-  side: string;
-  dark: string;
-}
+/** A solid's colour set; its top, side and dark faces come from styles.css per theme. */
+export type Theme =
+  | 'stone' | 'green' | 'blue' | 'gold' | 'lavender' | 'teal' | 'pink' | 'peach' | 'sky' | 'coral' | 'slate' | 'paper';
 
 export interface StageNode {
   id: NodeId;
@@ -62,20 +60,11 @@ const HEX = polygon(1.25, 6, Math.PI / 6);
 const CYLINDER = polygon(0.82, 28);
 const PLATFORM = roundedRect(2.5, 2.5, 0.5);
 
+/** The colours of the solids live in styles.css (data-solid), one set per light and dark theme. */
 const THEMES = {
-  stone: { top: '#f1ece3', side: '#e2dacb', dark: '#c6baa6' },
-  green: { top: '#e1f1cd', side: '#c5e2a3', dark: '#98c46f' },
-  blue: { top: '#dfe9f8', side: '#c2d6f2', dark: '#91afdc' },
-  gold: { top: '#fbefc8', side: '#f3dc96', dark: '#d9b75e' },
-  lavender: { top: '#ebe5fa', side: '#d5caf2', dark: '#ad9cde' },
-  teal: { top: '#d8f1ea', side: '#b5e1d4', dark: '#80c2ae' },
-  pink: { top: '#f9e1ea', side: '#efc4d4', dark: '#d697ae' },
-  peach: { top: '#fbe7d9', side: '#f4ceb2', dark: '#dea47c' },
-  sky: { top: '#e0f2fa', side: '#bfe2f2', dark: '#88c3df' },
-  coral: { top: '#fadcd5', side: '#f0bcaf', dark: '#d6897a' },
-  slate: { top: '#e1e6f4', side: '#c6cfea', dark: '#95a3cf' },
-  paper: { top: '#fffdf8', side: '#eee6d9', dark: '#d2c5b1' },
-} satisfies Record<string, Theme>;
+  stone: 'stone', green: 'green', blue: 'blue', gold: 'gold', lavender: 'lavender', teal: 'teal', pink: 'pink',
+  peach: 'peach', sky: 'sky', coral: 'coral', slate: 'slate', paper: 'paper',
+} as const satisfies Record<string, string>;
 
 export const NODES: StageNode[] = [
   {

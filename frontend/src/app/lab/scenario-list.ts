@@ -71,12 +71,13 @@ import { SagaLab } from './saga-lab';
       width: 24px;
       height: 24px;
       border-radius: 50%;
-      border: 1.5px solid var(--ink);
+      border: 1.5px solid var(--edge);
       background: var(--brand);
+      color: var(--on-brand);
       display: grid;
       place-items: center;
       font: 700 12px/1 var(--mono);
-      box-shadow: 0 1.5px 0 var(--ink);
+      box-shadow: var(--lift-sm);
     }
     .group {
       display: flex;
@@ -108,12 +109,13 @@ import { SagaLab } from './saga-lab';
         border-color 0.15s;
     }
     .item:hover:not(:disabled) {
-      background: rgba(32, 30, 27, 0.05);
+      background: var(--hover);
     }
     .item[aria-checked='true'] {
-      background: var(--brand);
-      border-color: var(--ink);
-      box-shadow: 0 1.5px 0 var(--ink);
+      background: var(--selected);
+      color: var(--on-selected);
+      border-color: var(--edge);
+      box-shadow: var(--lift-sm);
     }
     .item:disabled {
       cursor: not-allowed;
@@ -133,7 +135,7 @@ import { SagaLab } from './saga-lab';
     }
     .item[aria-checked='true'] .ic {
       background: var(--surface);
-      border-color: var(--ink);
+      border-color: var(--edge);
       color: var(--ink);
     }
     .label {

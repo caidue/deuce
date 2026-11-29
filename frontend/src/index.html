@@ -6,7 +6,15 @@
   <base href="/">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="description" content="Eight saga patterns, live on ten microservices: watch every call, event and compensation of a distributed booking travel through Kafka, Temporal, Postgres and Redis.">
-  <meta name="theme-color" content="#f1ece3">
+  <meta name="theme-color" content="#eaefec">
+  <script>
+    // The theme before the first paint (ThemeService takes over): the reader's pick, else the system setting.
+    try {
+      var t = localStorage.getItem('deuce.theme');
+      if (t !== 'light' && t !== 'dark') t = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+      document.documentElement.dataset.theme = t;
+    } catch (e) {}
+  </script>
   <link rel="icon" type="image/svg+xml" href="favicon.svg">
 </head>
 <body>

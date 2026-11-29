@@ -11,6 +11,7 @@ import { StepTimeline } from './lab/step-timeline';
 import { SystemStage } from './stage/system-stage';
 import { Icon } from './ui/icons';
 import { Logo } from './ui/logo';
+import { ThemeToggle } from './ui/theme-toggle';
 
 /**
  * The lab page (docs/VISUAL_DESIGN.md): the scenario on the left (step 1), the saga switches and the run buttons above
@@ -20,7 +21,7 @@ import { Logo } from './ui/logo';
   selector: 'deuce-root',
   imports: [
     Architecture, EntryBoard, Icon, Logo, RunHeader, RunResult, SagaComparison, ScenarioList, StepDetail,
-    StepTimeline, SystemStage,
+    StepTimeline, SystemStage, ThemeToggle,
   ],
   templateUrl: './app.html',
   styleUrl: './app.css',
